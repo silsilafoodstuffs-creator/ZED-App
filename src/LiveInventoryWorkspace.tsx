@@ -15,7 +15,7 @@ const money=(value:number)=>new Intl.NumberFormat("ar-EG",{minimumFractionDigits
 const emptyTransfer:TransferForm={itemId:"",sourceId:"",targetId:"",quantity:"1",notes:""};
 
 export default function LiveInventoryWorkspace({mode="balances"}:{mode?:"balances"|"transfers"}){
- const companyId=sessionStorage.getItem("silsila-company-id")||"";
+ const companyId=sessionStorage.getItem("zed-company-id")||"";
  const live=Boolean(supabase&&companyId);
  const [warehouses,setWarehouses]=useState<Warehouse[]>([]);
  const [items,setItems]=useState<Item[]>([]);
@@ -107,7 +107,7 @@ export default function LiveInventoryWorkspace({mode="balances"}:{mode?:"balance
  });
  const movementLabels:Record<string,string>={opening:"رصيد افتتاحي",purchase_receipt:"استلام مشتريات",sales_issue:"صرف مبيعات",customer_return:"مرتجع عميل",supplier_return:"مرتجع مورد",transfer_in:"تحويل وارد",transfer_out:"تحويل صادر",adjustment:"تسوية مخزنية",waste:"هالك"};
  return <section className="live-inventory" dir="rtl">
-  <div className="live-inventory-hero"><div className="live-inventory-mark"><Boxes size={24}/></div><div><small>المخازن · دفتر المخزون الفعلي</small><h2>{mode==="transfers"?"التحويلات المخزنية":"أرصدة المخزون"}</h2><p>الأرصدة والتكلفة والحركات تُقرأ مباشرة من دفتر الحركات المعتمد في قاعدة سلسلة.</p></div><span className="live-inventory-status">{live?"متصل بقاعدة البيانات":"يتطلب تسجيل الدخول"}</span></div>
+  <div className="live-inventory-hero"><div className="live-inventory-mark"><Boxes size={24}/></div><div><small>المخازن · دفتر المخزون الفعلي</small><h2>{mode==="transfers"?"التحويلات المخزنية":"أرصدة المخزون"}</h2><p>الأرصدة والتكلفة والحركات تُقرأ مباشرة من دفتر الحركات المعتمد في قاعدة زد.</p></div><span className="live-inventory-status">{live?"متصل بقاعدة البيانات":"يتطلب تسجيل الدخول"}</span></div>
   {!live&&<div className="live-inventory-alert">سجّل الدخول إلى المنشأة لعرض أرصدة المخزون الفعلية.</div>}
   {message&&<div className="live-inventory-message">{message}</div>}
   {live&&<>
