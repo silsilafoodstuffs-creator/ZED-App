@@ -14,8 +14,8 @@ const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+
 const roles=["owner","admin","accountant"];
 const emptyLine=():DraftLine=>({accountId:"",debit:"",credit:"",partyId:"",description:""});
 export default function JournalWorkspace(){
- const companyId=sessionStorage.getItem("silsila-company-id")||"";
- const role=sessionStorage.getItem("silsila-member-role")||"viewer";
+ const companyId=sessionStorage.getItem("zed-company-id")||"";
+ const role=sessionStorage.getItem("zed-member-role")||"viewer";
  const live=Boolean(supabase&&companyId);
  const canManage=roles.includes(role);
  const [entries,setEntries]=useState<Entry[]>([]);
@@ -90,7 +90,7 @@ export default function JournalWorkspace(){
   const {data,error}=await supabase.rpc("erp_save_journal_draft",{p_company_id:companyId,p_entry_date:draftDate,p_description:draftDescription.trim(),p_lines:lines,p_entry_id:editingId});
   setSaving(false);
   if(error){setMessage("لم يتم حفظ مسودة القيد: "+error.message);return false;}
-  setMessage("تم حفظ مسودة القيد في قاعدة سلسلة.");
+  setMessage("تم حفظ مسودة القيد في قاعدة زد.");
   closeEditor();await load();return true;
  };
  const post=async(entry:Entry)=>{
@@ -104,10 +104,10 @@ export default function JournalWorkspace(){
   if(error){setMessage("تعذر ترحيل القيد: "+error.message);return;}
   setMessage("تم ترحيل القيد بنجاح إلى دفتر الأستاذ.");await load();
  };
- const exportCsv=()=>{const data=[["رقم القيد","الحالة","التاريخ","البيان","الطرف","الحساب","مدين","دائن"],...rows.map(r=>[r.entry,entries.find(e=>e.number===r.entry)?.status==="draft"?"مسودة":"مرحل",r.date,r.description,r.party,r.account,r.debit,r.credit])];const csv=data.map(a=>a.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="silsila-journal.csv";a.click();URL.revokeObjectURL(url)};
+ const exportCsv=()=>{const data=[["رقم القيد","الحالة","التاريخ","البيان","الطرف","الحساب","مدين","دائن"],...rows.map(r=>[r.entry,entries.find(e=>e.number===r.entry)?.status==="draft"?"مسودة":"مرحل",r.date,r.description,r.party,r.account,r.debit,r.credit])];const csv=data.map(a=>a.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="zed-journal.csv";a.click();URL.revokeObjectURL(url)};
 
  return <section className="journal-workspace" dir="rtl">
-  <div className="journal-hero"><span className="journal-hero-icon"><BookOpen size={22}/></span><div className="journal-hero-copy"><small>{live?"الإدارة المالية · دفتر الأستاذ الفعلي":"الإدارة المالية · غير متصل"}</small><h2>قيود اليومية</h2><p>مسودات القيود وحركات دفتر الأستاذ من قاعدة سلسلة مع فصل الحفظ عن الترحيل.</p></div></div>
+  <div className="journal-hero"><span className="journal-hero-icon"><BookOpen size={22}/></span><div className="journal-hero-copy"><small>{live?"الإدارة المالية · دفتر الأستاذ الفعلي":"الإدارة المالية · غير متصل"}</small><h2>قيود اليومية</h2><p>مسودات القيود وحركات دفتر الأستاذ من قاعدة زد مع فصل الحفظ عن الترحيل.</p></div></div>
   <div className="journal-stats"><div><span>القيود المرحلة</span><b>{entries.filter(e=>e.status==="posted").length}</b></div><div><span>إجمالي المدين المرحل</span><b>{money(debit)} ج.م</b></div><div><span>إجمالي الدائن المرحل</span><b>{money(credit)} ج.م</b></div><div><span>فرق المراجعة</span><b>{money(debit-credit)} ج.م</b><small>{Math.abs(debit-credit)<0.01?"الحركة المرحلة متوازنة":"توجد فروق تحتاج مراجعة"}</small></div></div>
   <div className="journal-list">
    <div className="journal-list-head"><div><h3><BookOpen size={17}/> دفتر القيود</h3><span>{live?"عرض آخر 500 قيد؛ ميزان المراجعة من إجماليات الدفتر الكامل":"يلزم تسجيل الدخول لعرض قيود المنشأة"}</span></div><div className="journal-actions"><button className="journal-action" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> تحديث</button><button className="journal-action primary" onClick={exportCsv} disabled={!rows.length}><Download size={14}/> تصدير CSV</button><button className="journal-action primary" onClick={openNew} disabled={!live||!canManage}><Plus size={14}/> قيد جديد</button></div></div>
@@ -128,10 +128,10 @@ export default function JournalWorkspace(){
     <td><button className="journal-remove-line" onClick={()=>setDraftLines(old=>old.filter((_,n)=>n!==i))} disabled={draftLines.length<=2} title="حذف السطر"><Trash2 size={14}/></button></td>
    </tr>)}</tbody></table></div>
    <div className="journal-editor-foot"><button className="journal-action" onClick={()=>setDraftLines(old=>[...old,emptyLine()])}><Plus size={14}/> إضافة سطر</button><div><span>إجمالي المدين: <b>{money(draftDebit)}</b></span><span>إجمالي الدائن: <b>{money(draftCredit)}</b></span><span className={draftBalanced?"balanced":"unbalanced"}>الفرق: <b>{money(draftDebit-draftCredit)}</b></span></div></div>
-   <div className="journal-editor-actions"><button className="journal-action primary" onClick={()=>window.dispatchEvent(new Event("silsila:edit-save"))} disabled={saving}><Save size={14}/>{saving?"جارٍ الحفظ":"حفظ المسودة"}</button><button className="journal-action" onClick={()=>window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))}>إلغاء</button></div>
+   <div className="journal-editor-actions"><button className="journal-action primary" onClick={()=>window.dispatchEvent(new Event("zed:edit-save"))} disabled={saving}><Save size={14}/>{saving?"جارٍ الحفظ":"حفظ المسودة"}</button><button className="journal-action" onClick={()=>window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))}>إلغاء</button></div>
   </div></EditDrawer>}
   {error&&<div className="operation-feedback warning">{error}</div>}{message&&<div className="operation-feedback">{message}</div>}
   <div className="journal-list"><div className="journal-list-head"><div><h3><Scale size={17}/> ميزان المراجعة</h3><span>تجميع حركة القيود المرحلة فقط، دون المسودات أو الأرصدة الافتتاحية.</span></div></div><div className="journal-table-scroll"><table><thead><tr><th>الحساب</th><th>مدين</th><th>دائن</th><th>صافي الحركة</th></tr></thead><tbody>{trial.map(([account,v])=><tr key={account}><td>{account}</td><td>{money(v.debit)}</td><td>{money(v.credit)}</td><td>{money(v.debit-v.credit)}</td></tr>)}<tr><th>الإجمالي</th><th>{money(trial.reduce((s,[,v])=>s+v.debit,0))}</th><th>{money(trial.reduce((s,[,v])=>s+v.credit,0))}</th><th>{money(trial.reduce((s,[,v])=>s+v.debit-v.credit,0))}</th></tr></tbody></table></div></div>
-  <div className="journal-footnote"><Scale size={15}/> {live?"القيود والمسودات تُقرأ من قاعدة سلسلة. الترحيل يتحقق من توازن القيد والفترة المالية والحسابات من خلال إجراء قاعدة البيانات.":"دفتر القيود يتطلب تسجيل الدخول إلى المنشأة ولا يعرض بيانات محلية بديلة."}</div>
+  <div className="journal-footnote"><Scale size={15}/> {live?"القيود والمسودات تُقرأ من قاعدة زد. الترحيل يتحقق من توازن القيد والفترة المالية والحسابات من خلال إجراء قاعدة البيانات.":"دفتر القيود يتطلب تسجيل الدخول إلى المنشأة ولا يعرض بيانات محلية بديلة."}</div>
  </section>;
 }
