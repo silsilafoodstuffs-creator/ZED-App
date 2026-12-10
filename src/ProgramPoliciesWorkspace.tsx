@@ -10,9 +10,9 @@ const codePolicy=(p:Policy)=>p.category==="تكويدية"||String(p.policy_key|
 const text=(v:any)=>v==null?"":String(v);
 const parseObject=(v:any)=>{try{const x=JSON.parse(text(v));return x&&typeof x==="object"&&!Array.isArray(x)?x:null;}catch{return null;}};
 export default function ProgramPoliciesWorkspace(){
- const companyId=sessionStorage.getItem("silsila-company-id")||"";
- const userId=sessionStorage.getItem("silsila-user-id")||"";
- const role=sessionStorage.getItem("silsila-member-role")||"viewer";
+ const companyId=sessionStorage.getItem("zed-company-id")||"";
+ const userId=sessionStorage.getItem("zed-user-id")||"";
+ const role=sessionStorage.getItem("zed-member-role")||"viewer";
  const [rows,setRows]=useState<Policy[]>([]),[category,setCategory]=useState("الكل"),[query,setQuery]=useState(""),[columnFilters,setColumnFilters]=useState<Record<string,string>>({});
  const [selected,setSelected]=useState<Policy|null>(null),[selectedOriginal,setSelectedOriginal]=useState<Policy|null>(null),[draft,setDraft]=useState<Policy>({});
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
@@ -20,7 +20,7 @@ export default function ProgramPoliciesWorkspace(){
  const [lockedCodes,setLockedCodes]=useState<Set<string>>(new Set()),[lockCheckReady,setLockCheckReady]=useState(false);
  const [users,setUsers]=useState<Policy[]>([]);
  const [programSettings,setProgramSettings]=useState<Policy>({});
- const [programName,setProgramName]=useState("سلسلة"),[logoBase64,setLogoBase64]=useState(""),[logoMime,setLogoMime]=useState("");
+ const [programName,setProgramName]=useState("زد"),[logoBase64,setLogoBase64]=useState(""),[logoMime,setLogoMime]=useState("");
  const [editMode,setEditMode]=useState(false),[previewOpen,setPreviewOpen]=useState(false);
  const load=useCallback(async()=>{
   if(!supabase){setError("اتصال قاعدة البيانات غير مهيأ.");setLoading(false);return;}
@@ -39,12 +39,12 @@ export default function ProgramPoliciesWorkspace(){
    if(!settingsError){
     const saved=settings||{};
     setProgramSettings(saved);
-    setProgramName(text(saved.program_name)||"سلسلة");
+    setProgramName(text(saved.program_name)||"زد");
     setLogoBase64(text(saved.logo_base64));
     setLogoMime(text(saved.logo_mime_type));
    }
    setRows((data||[]).filter((p:any)=>!hiddenKeys.has(text(p.policy_key))).map((p:any)=>{
-    if(p.policy_key==="visual_identity.program_name")return {...p,policy_value:text(settings?.program_name)||"سلسلة"};
+    if(p.policy_key==="visual_identity.program_name")return {...p,policy_value:text(settings?.program_name)||"زد"};
     if(p.policy_key==="visual_identity.logo")return {...p,policy_value:settings?.logo_base64?"تم تحديد الشعار":"لم يتم تحديد شعار"};
     return p;
    }));
@@ -72,23 +72,23 @@ export default function ProgramPoliciesWorkspace(){
   const sub3=get("appearance.subheading_3",{font:"Tajawal",size:15,color:"#3E007D"});
   const body=get("appearance.body_text",{font:"Tajawal",size:14,color:"#241735"});
   const header=get("appearance.header_text",{font:"Tajawal",size:15,color:"#FFFFFF"});
-  root.setProperty("--silsila-policy-font","'"+fontName(body.font)+"',sans-serif");
-  root.setProperty("--silsila-main-font","'"+fontName(main.font)+"',sans-serif");
-  root.setProperty("--silsila-subheading-font","'"+fontName(sub1.font)+"',sans-serif");
-  root.setProperty("--silsila-secondary-font","'"+fontName(sub2.font)+"',sans-serif");
-  root.setProperty("--silsila-screen-title-size",size(main.size,24,22,32)+"px");
-  root.setProperty("--silsila-title-color",color(main.color,"#3E007D"));
-  root.setProperty("--silsila-section-title-size",size(sub1.size,17,14,22)+"px");
-  root.setProperty("--silsila-subheading-size",size(sub2.size,15,12,18)+"px");
-  root.setProperty("--silsila-table-head-size",size(sub1.size,15,14,18)+"px");
-  root.setProperty("--silsila-topbar-size",size(header.size,15,12,20)+"px");
-  root.setProperty("--silsila-table-body-size",size(body.size,14,12,18)+"px");
-  root.setProperty("--silsila-body-size",size(body.size,14,12,18)+"px");
-  root.setProperty("--silsila-body-color",color(body.color,"#241735"));
-  root.setProperty("--silsila-subheading-color",color(sub1.color,"#3E007D"));
-  root.setProperty("--silsila-secondary-heading-color",color(sub2.color,"#51445C"));
-  root.setProperty("--silsila-tertiary-heading-color",color(sub3.color,"#51445C"));
-  root.setProperty("--silsila-header-font","'"+fontName(header.font)+"',sans-serif");
+  root.setProperty("--zed-policy-font","'"+fontName(body.font)+"',sans-serif");
+  root.setProperty("--zed-main-font","'"+fontName(main.font)+"',sans-serif");
+  root.setProperty("--zed-subheading-font","'"+fontName(sub1.font)+"',sans-serif");
+  root.setProperty("--zed-secondary-font","'"+fontName(sub2.font)+"',sans-serif");
+  root.setProperty("--zed-screen-title-size",size(main.size,24,22,32)+"px");
+  root.setProperty("--zed-title-color",color(main.color,"#3E007D"));
+  root.setProperty("--zed-section-title-size",size(sub1.size,17,14,22)+"px");
+  root.setProperty("--zed-subheading-size",size(sub2.size,15,12,18)+"px");
+  root.setProperty("--zed-table-head-size",size(sub1.size,15,14,18)+"px");
+  root.setProperty("--zed-topbar-size",size(header.size,15,12,20)+"px");
+  root.setProperty("--zed-table-body-size",size(body.size,14,12,18)+"px");
+  root.setProperty("--zed-body-size",size(body.size,14,12,18)+"px");
+  root.setProperty("--zed-body-color",color(body.color,"#241735"));
+  root.setProperty("--zed-subheading-color",color(sub1.color,"#3E007D"));
+  root.setProperty("--zed-secondary-heading-color",color(sub2.color,"#51445C"));
+  root.setProperty("--zed-tertiary-heading-color",color(sub3.color,"#51445C"));
+  root.setProperty("--zed-header-font","'"+fontName(header.font)+"',sans-serif");
  },[rows]);
  const visible=useMemo(()=>rows.filter((p,index)=>{
   if(category!=="الكل"&&p.category!==category)return false;
@@ -117,7 +117,7 @@ export default function ProgramPoliciesWorkspace(){
   setSaving(true);setError("");setNotice("");
   try{
    if(key==="visual_identity.program_name"||key==="visual_identity.logo"){
-    const nextSettings={...programSettings,company_id:companyId,program_name:programName.trim()||"سلسلة",logo_base64:logoBase64||null,logo_mime_type:logoMime||null,updated_at:new Date().toISOString()};
+    const nextSettings={...programSettings,company_id:companyId,program_name:programName.trim()||"زد",logo_base64:logoBase64||null,logo_mime_type:logoMime||null,updated_at:new Date().toISOString()};
     const {error:settingsError}=await supabase.from("erp_program_settings").upsert(nextSettings,{onConflict:"company_id"});
     if(settingsError)throw settingsError;
     setProgramSettings(nextSettings);
@@ -178,7 +178,7 @@ export default function ProgramPoliciesWorkspace(){
   const lines=[headers,...visible.map((p,i)=>[String(i+1),text(p.policy_code),fieldLabel(p),text(p.policy_value),p.is_enabled?"مفعلة":"متوقفة",p.apply_to_all?"كل المستخدمين":"مستخدمون محددون",String((p.user_ids||[]).length)])];
   const html="<html><head><meta charset='utf-8'></head><body><table border='1'>"+lines.map(row=>"<tr>"+row.map(v=>"<td>"+String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+"</td>").join("")+"</tr>").join("")+"</table></body></html>";
   const url=URL.createObjectURL(new Blob([html],{type:"application/vnd.ms-excel;charset=utf-8"}));
-  const a=document.createElement("a");a.href=url;a.download="Silsila_Program_Policies.xls";a.click();URL.revokeObjectURL(url);
+  const a=document.createElement("a");a.href=url;a.download="zed_Program_Policies.xls";a.click();URL.revokeObjectURL(url);
  };
  const printPolicies=()=>window.print();
  const valueKind=(p:Policy)=>{const key=text(p.policy_key);if(codePolicy(p)&&parseObject(p.policy_value))return "codeConfig";if(key==="visual_identity.program_name")return "programName";if(key==="visual_identity.logo")return "logo";if(["appearance.header_text","appearance.main_heading","appearance.subheading_1","appearance.subheading_2","appearance.subheading_3","appearance.body_text","visual_identity.heading_1"].includes(key))return "fontStyle";if(key==="ui_layout_standard")return "layout";if(key==="appearance.dark_mode")return "boolean";if(key==="appearance.theme_preset")return "theme";if(key==="appearance.language")return "language";if(key==="appearance.header_background"||key==="appearance.screen_background"||key.startsWith("visual_identity.")&&key.endsWith("_color"))return "color";if(["inventory_valuation","inventory_count","depreciation","inventory.stocktake.valuation_basis","trader_market.story_duration_unit"].includes(key))return "choice";return "text";};
@@ -189,7 +189,7 @@ export default function ProgramPoliciesWorkspace(){
  return <section className="program-policies" dir="rtl">
   <style>{`
   .program-policies{color:#241735;display:flex;flex-direction:column;gap:14px;min-width:0}.pp-head{display:flex;align-items:center;gap:13px;padding:18px 20px;border:1px solid #eadff4;border-radius:18px;background:linear-gradient(120deg,#fff 0%,#faf6ff 100%)}.pp-head-icon{width:46px;height:46px;border-radius:14px;background:#3E007D;color:#fff;display:grid;place-items:center}.pp-head h2{margin:0;color:#3E007D;font-size:22px;font-weight:900}.pp-head p{margin:4px 0 0;color:#756984;font-size:13px}.pp-count{margin-inline-start:auto;display:flex;align-items:center;gap:7px;color:#3E007D;font-weight:800;white-space:nowrap}.pp-alert,.pp-notice{display:flex;align-items:center;gap:8px;padding:10px 13px;border-radius:10px;font-size:13px}.pp-alert{background:#fff1ef;color:#a52b20}.pp-notice{background:#eefaf2;color:#176b38}.pp-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pp-search{display:flex;align-items:center;gap:8px;flex:1;min-width:210px;background:#fff;border:1px solid #e7ddec;border-radius:10px;padding:0 12px;height:42px}.pp-search input{border:0;outline:0;flex:1;min-width:0;font:inherit}.pp-refresh,.pp-btn{height:40px;border:1px solid #e5d9ec;border-radius:10px;background:#fff;color:#49345d;padding:0 13px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font:inherit;cursor:pointer}.pp-tabs{display:flex;gap:7px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin}.pp-tab{border:1px solid #e8ddec;border-radius:999px;background:#fff;padding:9px 14px;white-space:nowrap;color:#5b4a69;font:inherit;cursor:pointer}.pp-tab.active{background:#3E007D;color:#fff;border-color:#3E007D}.pp-tab small{margin-inline-start:7px;opacity:.75}.pp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px}.pp-card{border:1px solid #eadff0;border-radius:13px;background:#fff;padding:13px;display:flex;flex-direction:column;gap:9px;min-width:0}.pp-card-top{display:flex;align-items:flex-start;gap:8px}.pp-card h3{margin:0;font-size:14px;color:#38234e;line-height:1.6}.pp-card code{font-size:12px;color:#51445C;direction:ltr;overflow-wrap:anywhere}.pp-card-value{background:#faf8fc;border-radius:8px;padding:8px 10px;color:#655574;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:76px;overflow:hidden}.pp-card-foot{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;color:#51445C}.pp-state{border-radius:999px;padding:4px 8px;background:#f1edf5}.pp-state.on{background:#eaf8ef;color:#237445}.pp-state.off{background:#fff1ef;color:#a33a31}.pp-state.lock{background:#fff5e5;color:#8a5a10}.pp-edit{margin-inline-start:auto;border:0;background:#f4edf9;color:#3E007D;border-radius:8px;padding:7px 10px;display:flex;align-items:center;gap:6px;font:inherit;cursor:pointer}.pp-edit:disabled{opacity:.45;cursor:not-allowed}.pp-empty{padding:34px;text-align:center;color:#84758f;background:#faf8fc;border-radius:12px}.pp-editor{border:1px solid #d8c5e7;border-radius:16px;background:#fff;padding:16px;display:flex;flex-direction:column;gap:13px;box-shadow:0 12px 35px #3e007d12}.pp-editor-head{display:flex;align-items:center;gap:10px}.pp-editor-head h3{margin:0;color:#3E007D;font-size:17px}.pp-editor-head button{margin-inline-start:auto;border:0;background:#f5effb;border-radius:8px;padding:7px;cursor:pointer}.pp-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pp-field{display:flex;flex-direction:column;gap:6px;min-width:0}.pp-field.full{grid-column:1/-1}.pp-field label{font-size:12px;font-weight:800;color:#574365}.pp-field input,.pp-field select,.pp-field textarea{width:100%;box-sizing:border-box;border:1px solid #e3d8ea;border-radius:9px;padding:10px 11px;font:inherit;color:#38244c;background:#fff;min-height:40px}.pp-field textarea{min-height:90px;resize:vertical}.pp-color{display:flex;gap:9px;align-items:center}.pp-color input[type=color]{width:52px;padding:3px;min-height:40px}.pp-toggle{display:flex;gap:8px;align-items:center;font-size:13px;color:#4e3b5d}.pp-toggle input{accent-color:#3E007D;width:17px;height:17px}.pp-meta{display:flex;gap:14px;flex-wrap:wrap;color:#7d6c89;font-size:11px}.pp-meta code{direction:ltr}.pp-actions{display:flex;gap:8px;justify-content:flex-start}.pp-save{background:#3E007D;color:#fff;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer}.pp-save:disabled{opacity:.5;cursor:not-allowed}@media(max-width:680px){.pp-head{padding:13px}.pp-head h2{font-size:18px}.pp-count{font-size:11px}.pp-fields{grid-template-columns:1fr}.pp-editor{padding:12px}.pp-list{grid-template-columns:1fr}}`}</style>
-  <header className="pp-head"><div className="pp-head-icon"><SlidersHorizontal size={23}/></div><div><h2>سياسات البرنامج</h2><p>نقل شاشة السياسات إلى React مع ربط مباشر ببيانات سلسلة الأصلية</p></div><div className="pp-count"><Database size={16}/>{rows.length.toLocaleString("ar-EG")} سياسة</div></header>
+  <header className="pp-head"><div className="pp-head-icon"><SlidersHorizontal size={23}/></div><div><h2>سياسات البرنامج</h2><p>نقل شاشة السياسات إلى React مع ربط مباشر ببيانات زد الأصلية</p></div><div className="pp-count"><Database size={16}/>{rows.length.toLocaleString("ar-EG")} سياسة</div></header>
   {error&&<div className="pp-alert"><AlertTriangle size={16}/>{error}</div>}{notice&&<div className="pp-notice"><CheckCircle2 size={16}/>{notice}</div>}
   <div className="pp-toolbar"><label className="pp-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث باسم السياسة أو الكود أو القيمة"/></label></div>
   <div className="pp-quick-actions">
@@ -204,7 +204,7 @@ export default function ProgramPoliciesWorkspace(){
    <button onClick={printPolicies}><FileText size={15}/> PDF</button>
   </div>
   <nav className="pp-tabs" aria-label="تصنيفات سياسات البرنامج">{categories.map(c=><button key={c} className={"pp-tab"+(category===c?" active":"")} onClick={()=>{setCategory(c);setSelected(null);}}>{c}<small>{counts[c]||0}</small></button>)}</nav>
-  {selected&&<EditDrawer initialMode="view" title={fieldLabel(selected)} dirty={JSON.stringify(draft)!==JSON.stringify(selectedOriginal)||((selected.policy_key==="visual_identity.program_name")&&programName!==text(programSettings.program_name))||((selected.policy_key==="visual_identity.logo")&&logoBase64!==text(programSettings.logo_base64))} saving={saving} error={error} onSaveError={()=>setSaving(false)} onSave={update} onDiscard={()=>{setDraft({...((selectedOriginal||selected)||{})});setProgramName(text(programSettings.program_name)||"سلسلة");setLogoBase64(text(programSettings.logo_base64));setLogoMime(text(programSettings.logo_mime_type));setError("");setNotice("");}} onClose={closeEditor}><div className="pp-editor"><div className="pp-editor-head"><Settings2 size={19}/><h3>{fieldLabel(selected)}</h3><button onClick={()=>window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))} aria-label="إغلاق"><X size={17}/></button></div>
+  {selected&&<EditDrawer initialMode="view" title={fieldLabel(selected)} dirty={JSON.stringify(draft)!==JSON.stringify(selectedOriginal)||((selected.policy_key==="visual_identity.program_name")&&programName!==text(programSettings.program_name))||((selected.policy_key==="visual_identity.logo")&&logoBase64!==text(programSettings.logo_base64))} saving={saving} error={error} onSaveError={()=>setSaving(false)} onSave={update} onDiscard={()=>{setDraft({...((selectedOriginal||selected)||{})});setProgramName(text(programSettings.program_name)||"زد");setLogoBase64(text(programSettings.logo_base64));setLogoMime(text(programSettings.logo_mime_type));setError("");setNotice("");}} onClose={closeEditor}><div className="pp-editor"><div className="pp-editor-head"><Settings2 size={19}/><h3>{fieldLabel(selected)}</h3><button onClick={()=>window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))} aria-label="إغلاق"><X size={17}/></button></div>
    <div className="pp-fields">
     <div className="pp-field full"><label>قيمة السياسة</label>
      {valueKind(selected)==="codeConfig"&&json?<div className="pp-code-editor">
@@ -230,7 +230,7 @@ export default function ProgramPoliciesWorkspace(){
    </div>
    {isLocked(selected)&&<div className="pp-alert"><LockKeyhole size={16}/>سياسة التكويد مقفلة للحفاظ على الأكواد الحالية، أو تعذر التحقق من حالة القفل. لا يمكن تعديلها الآن.</div>}
    <div className="pp-meta"><span>كود السياسة: <b>{text(selected.policy_code)||"—"}</b></span><span>المفتاح: <code>{text(selected.policy_key)}</code></span><span>التصنيف: {text(selected.category)}</span></div>
-   <div className="pp-actions"><button className="pp-save" disabled={saving||!canEdit||!editMode||isLocked(selected)} onClick={()=>window.dispatchEvent(new Event("silsila:edit-save"))}><Save size={16}/>{saving?"جارٍ الحفظ...":"حفظ التعديلات"}</button><button className="pp-btn" onClick={()=>window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))}>إلغاء</button></div>
+   <div className="pp-actions"><button className="pp-save" disabled={saving||!canEdit||!editMode||isLocked(selected)} onClick={()=>window.dispatchEvent(new Event("zed:edit-save"))}><Save size={16}/>{saving?"جارٍ الحفظ...":"حفظ التعديلات"}</button><button className="pp-btn" onClick={()=>window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))}>إلغاء</button></div>
   </div></EditDrawer>}
   {loading?<div className="pp-empty">جارٍ تحميل السياسات المحفوظة...</div>:!canRead?<div className="pp-empty">لا تملك صلاحية عرض هذه الشاشة.</div>:visible.length===0?<div className="pp-empty">لا توجد سياسات مطابقة.</div>:<div className="pp-table-wrap"><table className="pp-table"><thead><tr className="column-filter-row">{["م","كود السياسة","بيانات السياسة","القيمة / التركيب",...(category==="تكويدية"?["البادئة","مثال الكود"]:[]),"التفعيل","نطاق التطبيق","عدد المستخدمين"].map((label,n)=><th key={label}><input aria-label={"بحث "+label} placeholder={"بحث "+label} value={columnFilters[String(n)]||""} onChange={e=>setColumnFilters(v=>({...v,[String(n)]:e.target.value}))}/></th>)}<th><span className="filter-disabled">—</span></th></tr><tr><th>م</th><th>كود السياسة</th><th>بيانات السياسة</th><th>القيمة / التركيب</th>{category==="تكويدية"&&<><th>البادئة</th><th>مثال الكود</th></>}<th>التفعيل</th><th>نطاق التطبيق</th><th>عدد المستخدمين</th><th>الإجراء</th></tr></thead><tbody>{visible.map((p,i)=>{const details=codeDetails(p);return <tr key={p.id}><td>{i+1}</td><td dir="ltr">{text(p.policy_code)||"—"}</td><td><strong>{fieldLabel(p)}</strong><small dir="ltr">{text(p.policy_key)}</small></td><td className="pp-value-cell">{details?details.structure:(text(p.policy_value)||"—")}</td>{category==="تكويدية"&&<><td dir="ltr">{details?.prefix||"—"}</td><td dir="ltr">{details?.example||"—"}</td></>}<td><span className={"pp-state "+(p.is_enabled?"on":"off")}>{p.is_enabled?"مفعّلة":"متوقفة"}</span></td><td>{p.apply_to_all?"كل المستخدمين":"مستخدمون محددون"}</td><td>{(p.user_ids||[]).length}</td><td><button className="pp-edit" disabled={!canEdit||!editMode||isLocked(p)} onClick={()=>openEditor(p)}><Palette size={14}/> تعديل</button>{isLocked(p)&&<small className="pp-lock-note">محمية بعد بدء التكويد</small>}</td></tr>})}</tbody></table></div>}
   {previewOpen&&<div className="pp-modal-backdrop" onClick={()=>setPreviewOpen(false)}><div className="pp-preview-modal" onClick={e=>e.stopPropagation()}><div className="pp-editor-head"><h3>معاينة سياسات البرنامج — {category}</h3><button onClick={()=>setPreviewOpen(false)}><X size={17}/></button></div><p>عدد السياسات المعروضة: {visible.length} من إجمالي {rows.length} سياسة.</p><div className="pp-preview-list">{visible.map(p=><div key={p.id}><b>{text(p.policy_code)} · {fieldLabel(p)}</b><span>{text(p.policy_value)||"—"}</span></div>)}</div><div className="pp-actions"><button className="pp-btn" onClick={printPolicies}>طباعة المعاينة</button><button className="pp-save" onClick={()=>setPreviewOpen(false)}>إغلاق</button></div></div></div>}
