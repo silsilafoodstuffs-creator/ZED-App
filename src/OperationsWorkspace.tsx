@@ -5,7 +5,7 @@ import { Plus, Trash2, Save, RotateCcw, Package, ShoppingCart, ShoppingBag, Chec
 type Line = { id:number; name:string; unit:string; qty:number; price:number };
 type SavedDocument = { id:string; party:string; date:string; payment:string; total:number; lines:number; kind:string; savedAt:string; lineItems?:Line[]; discount?:number; tax?:number; notes?:string; status?:"draft"|"posted"; postedAt?:string };
 type StockMovement = { id:string; documentId:string; documentKind:string; date:string; party:string; item:string; unit:string; qty:number; direction:"in"|"out"; createdAt:string };
-const STOCK_MOVEMENTS_KEY="silsila-react-preview:stock-movements";
+const STOCK_MOVEMENTS_KEY="zed-react-preview:stock-movements";
 const seed:Line[] = [
  {id:1,name:"أرز مصري فاخر 1 كجم",unit:"كرتونة",qty:2,price:720},
  {id:2,name:"سكر أبيض 1 كجم",unit:"كرتونة",qty:1,price:650},
@@ -14,14 +14,14 @@ const fmt=(n:number)=>new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2}).f
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 const read=(key:string,fallback:any)=>{try{const v=localStorage.getItem(key);return v?JSON.parse(v):fallback;}catch{return fallback;}};
 export default function OperationsWorkspace({kind}:{kind:"sale"|"purchase"|"inventory"}){
- const key="silsila-react-preview:operations:"+kind;
- const docsKey="silsila-react-preview:documents";
+ const key="zed-react-preview:operations:"+kind;
+ const docsKey="zed-react-preview:documents";
  const [lines,setLines]=useState<Line[]>(()=>read(key,kind==="inventory"?seed:seed));
- const partyListKey="silsila-react-preview:"+(kind==="sale"?"العملاء":"الموردون");
+ const partyListKey="zed-react-preview:"+(kind==="sale"?"العملاء":"الموردون");
  const partyOptions=read(partyListKey,[]) as {name?:string}[];
- const itemOptions=read("silsila-react-preview:المخازن والأصناف",[]) as {name?:string}[];
- const itemListId="silsila-items-"+kind;
- const partyListId="silsila-parties-"+kind;
+ const itemOptions=read("zed-react-preview:المخازن والأصناف",[]) as {name?:string}[];
+ const itemListId="zed-items-"+kind;
+ const partyListId="zed-parties-"+kind;
  const [party,setParty]=useState(kind==="sale"?"مؤسسة النور التجارية":"شركة الأمل للتوريدات");
  const [discount,setDiscount]=useState(0); const [tax,setTax]=useState(14);
  const [date,setDate]=useState(today()); const [payment,setPayment]=useState("نقدي");
@@ -63,7 +63,7 @@ export default function OperationsWorkspace({kind}:{kind:"sale"|"purchase"|"inve
   if(!doc.lineItems?.length){setMessage("لا يمكن اعتماد مستند لا يحتوي تفاصيل أصناف.");return;}
   if(!window.confirm("اعتماد المستند "+doc.id+"؟ سيتم إنشاء قيد محاسبي وحركات مخزنية محلية مرتبطة بهما. لن تتغير بيانات الإنتاج."))return;
   const movements:StockMovement[]=doc.lineItems.map((line,index)=>({id:doc.id+"-"+index,documentId:doc.id,documentKind:doc.kind,date:doc.date,party:doc.party,item:line.name,unit:line.unit,qty:line.qty,direction:doc.kind==="purchase"?"in":"out",createdAt:new Date().toISOString()}));
-  if(doc.kind==="sale"){const prior=[...stockMovements,...read("silsila-react-preview:stock-adjustments",[])];const needed=new Map<string,{name:string;unit:string;qty:number}>();doc.lineItems.forEach(line=>{const k=line.name+"|"+line.unit;const v=needed.get(k)||{name:line.name,unit:line.unit,qty:0};v.qty+=line.qty;needed.set(k,v)});for(const v of needed.values()){const available=prior.filter((m:any)=>m.item===v.name&&m.unit===v.unit).reduce((sum:number,m:any)=>sum+(m.direction==="in"?Number(m.qty):-Number(m.qty)),0);if(available<v.qty){setMessage("لا يمكن اعتماد البيع؛ الرصيد المحلي غير كافٍ للصنف: "+v.name);return;}}}
+  if(doc.kind==="sale"){const prior=[...stockMovements,...read("zed-react-preview:stock-adjustments",[])];const needed=new Map<string,{name:string;unit:string;qty:number}>();doc.lineItems.forEach(line=>{const k=line.name+"|"+line.unit;const v=needed.get(k)||{name:line.name,unit:line.unit,qty:0};v.qty+=line.qty;needed.set(k,v)});for(const v of needed.values()){const available=prior.filter((m:any)=>m.item===v.name&&m.unit===v.unit).reduce((sum:number,m:any)=>sum+(m.direction==="in"?Number(m.qty):-Number(m.qty)),0);if(available<v.qty){setMessage("لا يمكن اعتماد البيع؛ الرصيد المحلي غير كافٍ للصنف: "+v.name);return;}}}
   try{const journaled=postDocumentJournal({sourceId:doc.id,sourceType:doc.kind as "sale"|"purchase",date:doc.date,party:doc.party,total:doc.total,subtotal:doc.lineItems.reduce((s,l)=>s+l.qty*l.price,0)-(doc.discount||0),tax:Math.max(0,doc.total-(doc.lineItems.reduce((s,l)=>s+l.qty*l.price,0)-(doc.discount||0))),payment:doc.payment});if(!journaled)throw new Error("يوجد قيد سابق بنفس رقم المستند؛ أوقفنا الاعتماد لمنع التكرار.");}catch(error){setMessage(error instanceof Error?error.message:"تعذر إنشاء القيد المحاسبي؛ لم تُضف أي حركة مخزنية.");return;}
   setStockMovements(old=>[...movements,...old.filter(m=>m.documentId!==doc.id)]);
   setDocuments(old=>old.map(d=>d.id===doc.id?{...d,status:"posted",postedAt:new Date().toISOString()}:d));
