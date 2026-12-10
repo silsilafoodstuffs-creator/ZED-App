@@ -11,9 +11,9 @@ type Party = { id:string; party_name:string; party_kind:string };
 const money=(n:number)=>new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2}).format(n);
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 export default function TreasuryWorkspace(){
- const companyId=sessionStorage.getItem("silsila-company-id")||"";
- const userId=sessionStorage.getItem("silsila-user-id")||"";
- const role=sessionStorage.getItem("silsila-member-role")||"viewer";
+ const companyId=sessionStorage.getItem("zed-company-id")||"";
+ const userId=sessionStorage.getItem("zed-user-id")||"";
+ const role=sessionStorage.getItem("zed-member-role")||"viewer";
  const live=Boolean(supabase&&companyId&&userId);
  const canCreate=["owner","admin","manager","operator","accountant"].includes(role);
  const [vouchers,setVouchers]=useState<Voucher[]>([]);
@@ -71,7 +71,7 @@ export default function TreasuryWorkspace(){
  const reset=()=>{setPartyId("");setDate(today());setAmount("0");setReference("");setNotes("");};
  const saveDraft=async()=>{
   const value=Number(amount);
-  if(!live||!supabase){setMessage("سندات الخزينة تتطلب تسجيل الدخول إلى قاعدة سلسلة؛ وضع المعاينة لا ينشئ سندات إنتاجية.");return;}
+  if(!live||!supabase){setMessage("سندات الخزينة تتطلب تسجيل الدخول إلى قاعدة زد؛ وضع المعاينة لا ينشئ سندات إنتاجية.");return;}
   if(!canCreate){setMessage("صلاحيات حسابك لا تسمح بإنشاء سند خزينة.");return;}
   if(!cashboxId||!selectedCashbox){setMessage("اختر خزينة مرتبطة بفرع متاح.");return;}
   if(kind==="transfer"){
@@ -90,7 +90,7 @@ export default function TreasuryWorkspace(){
    amount:value,description,status:"draft",created_by:userId
   }).select("*").single();
   if(error){setMessage("لم يتم حفظ المسودة: "+error.message);setSaving(false);return;}
-  setVouchers(old=>[data as Voucher,...old]);setMessage("تم حفظ سند حقيقي كمسودة في قاعدة سلسلة. لم تتغير أرصدة الخزينة أو دفتر الأستاذ بعد.");
+  setVouchers(old=>[data as Voucher,...old]);setMessage("تم حفظ سند حقيقي كمسودة في قاعدة زد. لم تتغير أرصدة الخزينة أو دفتر الأستاذ بعد.");
   reset();setSaving(false);
  };
  const cancelDraft=async(v:Voucher)=>{
@@ -107,14 +107,14 @@ export default function TreasuryWorkspace(){
  const post=async(v:Voucher)=>{
   if(!live||!supabase)return;
   if(v.status!=="draft")return;
-  if(!window.confirm("ترحيل السند "+v.voucher_number+" بمبلغ "+money(Number(v.amount))+" ج.م؟ سينشأ قيد يومية متوازن ويُغلق السند في قاعدة سلسلة."))return;
+  if(!window.confirm("ترحيل السند "+v.voucher_number+" بمبلغ "+money(Number(v.amount))+" ج.م؟ سينشأ قيد يومية متوازن ويُغلق السند في قاعدة زد."))return;
   setSaving(true);setMessage("");
   const {data,error}=await supabase.rpc("erp_post_cash_voucher",{p_voucher_id:v.id});
   if(error){setMessage("تعذر ترحيل السند؛ لم نغيّر حالته: "+error.message);setSaving(false);return;}
   await load();setMessage("تم ترحيل السند فعليًا وإنشاء قيد اليومية رقم "+String(data||"—")+" من خلال إجراء قاعدة البيانات الذري.");setSaving(false);
  };
  return <section className="treasury-workspace" dir="rtl">
-  <div className="operation-heading"><div className="operation-title"><span className="operation-icon"><Wallet size={22}/></span><div><small>{live?"اتصال مباشر بقاعدة سلسلة":"وضع المعاينة"}</small><h2>سندات القبض والصرف</h2><p>مسودات خزينة حقيقية وترحيل محاسبي من خلال إجراءات قاعدة البيانات المعتمدة.</p></div></div><span className="demo-pill">{live?"متصل بقاعدة المنشأة":"غير متصل — معاينة فقط"}</span></div>
+  <div className="operation-heading"><div className="operation-title"><span className="operation-icon"><Wallet size={22}/></span><div><small>{live?"اتصال مباشر بقاعدة زد":"وضع المعاينة"}</small><h2>سندات القبض والصرف</h2><p>مسودات خزينة حقيقية وترحيل محاسبي من خلال إجراءات قاعدة البيانات المعتمدة.</p></div></div><span className="demo-pill">{live?"متصل بقاعدة المنشأة":"غير متصل — معاينة فقط"}</span></div>
   <div className="treasury-kpis">
    <div><span>إجمالي سندات القبض المرحلة</span><b>{money(receipts)} ج.م</b></div>
    <div><span>إجمالي سندات الصرف المرحلة</span><b>{money(payments)} ج.م</b></div>
@@ -139,9 +139,9 @@ export default function TreasuryWorkspace(){
   {loading&&<div className="operation-feedback">جارٍ تحميل بيانات الخزائن والحسابات والسندات...</div>}
   {!loading&&live&&cashboxes.length===0&&<div className="operation-feedback warning">لا توجد خزائن فرعية متاحة في نطاق صلاحيتك؛ يلزم إعداد خزينة مرتبطة بفرع قبل إنشاء السندات.</div>}
   {!live&&<div className="operation-feedback warning">سجّل الدخول بحساب منشأة لاستخدام الخزينة الفعلية. لا تُنشأ أي بيانات إنتاجية في وضع المعاينة.</div>}
-  <div className="operation-history treasury-history"><div className="operation-table-head"><div><b><FileText size={15}/> سجل سندات القبض والصرف</b><small>الحالات والمبالغ تُقرأ مباشرة من قاعدة سلسلة.</small></div><div className="treasury-row-actions"><select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}><option value="all">كل السندات</option><option value="draft">المسودات فقط</option><option value="posted">المرحلة فقط</option></select><button className="operation-add" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> تحديث</button></div></div>
+  <div className="operation-history treasury-history"><div className="operation-table-head"><div><b><FileText size={15}/> سجل سندات القبض والصرف</b><small>الحالات والمبالغ تُقرأ مباشرة من قاعدة زد.</small></div><div className="treasury-row-actions"><select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}><option value="all">كل السندات</option><option value="draft">المسودات فقط</option><option value="posted">المرحلة فقط</option></select><button className="operation-add" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> تحديث</button></div></div>
    {visible.length?<div className="table-wrap"><table><thead><tr className="column-filter-row">{["رقم السند","النوع","الطرف / البيان","التاريخ","المبلغ","الخزينة","الحالة"].map((p,i)=><th key={p}><input placeholder={"بحث "+p} value={columnFilters[i]} onChange={e=>setColumnFilters(v=>v.map((x,j)=>j===i?e.target.value:x))}/></th>)}<th><span className="filter-disabled">—</span></th></tr><tr><th>رقم السند</th><th>النوع</th><th>الطرف / البيان</th><th>التاريخ</th><th>المبلغ</th><th>الخزينة</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>{visible.map(v=><tr key={v.id}><td><b>{v.voucher_number}</b></td><td>{voucherTypeLabel(v.voucher_type)}</td><td>{parties.find(p=>p.id===v.party_id)?.party_name||v.description}</td><td>{v.voucher_date}</td><td className="operation-amount">{money(Number(v.amount))} ج.م</td><td>{cashboxes.find(c=>c.id===v.source_cashbox_id)?.cashbox_name||"—"}</td><td><span className={v.status==="posted"?"treasury-status posted":"treasury-status draft"}>{v.status==="posted"?"مرحل فعليًا":v.status==="cancelled"?"ملغى":"مسودة"}</span></td><td>{v.status==="draft"&&["owner","admin","accountant"].includes(role)?<div className="treasury-row-actions"><button className="operation-add" onClick={()=>void post(v)} disabled={saving}><CheckCircle2 size={14}/> ترحيل وقيد</button><button className="operation-add" onClick={()=>void cancelDraft(v)} disabled={saving}>إلغاء المسودة</button></div>:v.journal_entry_id?<small className="treasury-ref">قيد: {v.journal_entry_id.slice(0,8)}</small>:<span className="treasury-lock">—</span>}</td></tr>)}</tbody></table></div>:<div className="operation-empty">{loading?"جارٍ التحميل...":"لا توجد سندات في هذا العرض."}</div>}
   </div>
-  <div className="operation-disclaimer">{live?"هذه الشاشة متصلة بقاعدة سلسلة. ترحيل السند يتم عبر erp_post_cash_voucher الذي ينشئ قيدًا متوازنًا ويربطه بالسند ذريًا.":"لا يوجد اتصال إنتاجي؛ البيانات غير متاحة في وضع المعاينة."} لا يُعرض صافي السندات على أنه رصيد خزينة شامل قبل إدخال الأرصدة الافتتاحية والتسويات.</div>
+  <div className="operation-disclaimer">{live?"هذه الشاشة متصلة بقاعدة زد. ترحيل السند يتم عبر erp_post_cash_voucher الذي ينشئ قيدًا متوازنًا ويربطه بالسند ذريًا.":"لا يوجد اتصال إنتاجي؛ البيانات غير متاحة في وضع المعاينة."} لا يُعرض صافي السندات على أنه رصيد خزينة شامل قبل إدخال الأرصدة الافتتاحية والتسويات.</div>
  </section>;
 }
