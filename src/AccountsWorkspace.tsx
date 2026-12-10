@@ -16,8 +16,8 @@ const money=(n:number)=>new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2})
 const normalFor=(t:string)=>t==="asset"||t==="expense"?"debit":"credit";
 const roles=["owner","admin","manager","operator","accountant"];
 export default function AccountsWorkspace(){
- const companyId=sessionStorage.getItem("silsila-company-id")||"";
- const role=sessionStorage.getItem("silsila-member-role")||"viewer";
+ const companyId=sessionStorage.getItem("zed-company-id")||"";
+ const role=sessionStorage.getItem("zed-member-role")||"viewer";
  const live=Boolean(supabase&&companyId);
  const canEdit=roles.includes(role);
  const [accounts,setAccounts]=useState<Account[]>([]);
@@ -79,7 +79,7 @@ export default function AccountsWorkspace(){
  };
  const seed=async()=>{
   if(!live||!supabase||!canEdit)return;
-  if(!window.confirm("سيتم إنشاء شجرة الحسابات القياسية للشركة داخل قاعدة سلسلة. الحسابات الموجودة لن تُكرر. هل تريد المتابعة؟"))return;
+  if(!window.confirm("سيتم إنشاء شجرة الحسابات القياسية للشركة داخل قاعدة زد. الحسابات الموجودة لن تُكرر. هل تريد المتابعة؟"))return;
   setSeeding(true);setMessage("");
   const {data,error}=await supabase.rpc("erp_seed_standard_chart_of_accounts",{p_company_id:companyId});
   setSeeding(false);
@@ -99,7 +99,7 @@ export default function AccountsWorkspace(){
  const depth=(a:Account)=>{let d=0,p=a.parent_id,guard=0;while(p&&guard++<12){const x=accounts.find(z=>z.id===p);if(!x)break;d++;p=x.parent_id;}return d;};
 
  return <section className="accounts-workspace" dir="rtl">
-  <div className="accounts-hero"><span className="accounts-icon"><BookOpen size={22}/></span><div><small>الإدارة المالية · الدليل المحاسبي</small><h2>دليل الحسابات</h2><p>شجرة الحسابات والأرصدة المرحلة من قاعدة سلسلة، مع توليد مركزي لأكواد الحسابات.</p></div><span className="accounts-local">{live?"اتصال مباشر":"غير متصل"}</span></div>
+  <div className="accounts-hero"><span className="accounts-icon"><BookOpen size={22}/></span><div><small>الإدارة المالية · الدليل المحاسبي</small><h2>دليل الحسابات</h2><p>شجرة الحسابات والأرصدة المرحلة من قاعدة زد، مع توليد مركزي لأكواد الحسابات.</p></div><span className="accounts-local">{live?"اتصال مباشر":"غير متصل"}</span></div>
   <div className="accounts-summary">
    <div><span>الحسابات النشطة</span><b>{active.length}</b></div>
    <div><span>الحسابات القابلة للترحيل</span><b>{active.filter(a=>a.is_postable).length}</b></div>
@@ -116,7 +116,7 @@ export default function AccountsWorkspace(){
     <label><span>الحساب الأب</span><select value={parent} onChange={e=>setParent(e.target.value)}><option value="">حساب رئيسي</option>{parentOptions.map(a=><option key={a.id} value={a.id}>{a.account_code} · {a.account_name}</option>)}</select></label>
     <label><span>الرصيد الطبيعي</span><select value={normal} onChange={e=>setNormal(e.target.value as "debit"|"credit")}><option value="debit">مدين</option><option value="credit">دائن</option></select></label>
     <label><span>قابل للترحيل</span><select value={postable?"yes":"no"} onChange={e=>setPostable(e.target.value==="yes")}><option value="yes">نعم — حساب حركة</option><option value="no">لا — حساب تجميعي</option></select></label>
-    <div className="accounts-form-actions"><button disabled={saving} onClick={()=>window.dispatchEvent(new Event("silsila:edit-save"))}>{saving?"جارٍ الحفظ":"حفظ الحساب وتوليد الكود"}</button><button className="cancel" onClick={()=>window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))}><X size={13}/> إلغاء</button></div>
+    <div className="accounts-form-actions"><button disabled={saving} onClick={()=>window.dispatchEvent(new Event("zed:edit-save"))}>{saving?"جارٍ الحفظ":"حفظ الحساب وتوليد الكود"}</button><button className="cancel" onClick={()=>window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))}><X size={13}/> إلغاء</button></div>
     <small className="accounts-code-note">كود الحساب لا يُكتب يدويًا؛ يتم توليده تلقائيًا من سياسة التكويد المركزية في قاعدة البيانات.</small>
    </div></EditDrawer>}
    <div className="accounts-filters"><div><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="بحث بالكود أو اسم الحساب"/></div>
@@ -126,11 +126,11 @@ export default function AccountsWorkspace(){
    </div>
    {error&&<div className="accounts-message">{error}</div>}
    <div className="accounts-table-scroll"><table><thead><tr><th>كود الحساب</th><th>اسم الحساب</th><th>النوع</th><th>الرصيد الطبيعي</th><th>مدين</th><th>دائن</th><th>صافي الحركة</th><th>الطبيعة</th><th>نشط أو لا / إجراء</th></tr></thead><tbody>
-    {visible.map(a=><tr key={a.id}><td className="accounts-code">{a.account_code}</td><td><span style={{paddingRight:depth(a)*16}}><b>{a.account_name}</b></span></td><td>{typeLabel(a.account_type)}</td><td>{a.normal_balance==="debit"?"مدين":"دائن"}</td><td>{money(a.own_debit_total)}</td><td>{money(a.own_credit_total)}</td><td className="accounts-balance">{money(a.own_net_balance)}</td><td>{a.is_postable?"حساب حركة":"حساب تجميعي"}</td><td><input className="silsila-bool-check" type="checkbox" checked={a.is_active===true} disabled readOnly aria-label={a.is_active===true?"نشط":"لا"}/>{a.is_active&&canEdit&&<button className="accounts-delete" title="إيقاف دون حذف" onClick={()=>void deactivate(a)}><Power size={14}/></button>}</td></tr>)}
+    {visible.map(a=><tr key={a.id}><td className="accounts-code">{a.account_code}</td><td><span style={{paddingRight:depth(a)*16}}><b>{a.account_name}</b></span></td><td>{typeLabel(a.account_type)}</td><td>{a.normal_balance==="debit"?"مدين":"دائن"}</td><td>{money(a.own_debit_total)}</td><td>{money(a.own_credit_total)}</td><td className="accounts-balance">{money(a.own_net_balance)}</td><td>{a.is_postable?"حساب حركة":"حساب تجميعي"}</td><td><input className="zed-bool-check" type="checkbox" checked={a.is_active===true} disabled readOnly aria-label={a.is_active===true?"نشط":"لا"}/>{a.is_active&&canEdit&&<button className="accounts-delete" title="إيقاف دون حذف" onClick={()=>void deactivate(a)}><Power size={14}/></button>}</td></tr>)}
     {!visible.length&&<tr><td colSpan={9} className="accounts-empty">{loading?"جارٍ تحميل دليل الحسابات...":error?"تعذر عرض البيانات":"لا توجد حسابات مطابقة في قاعدة الشركة."}</td></tr>}
    </tbody></table></div>
   </div>
   {message&&<div className="accounts-message" role="status">{message}</div>}
-  <div className="accounts-note"><ShieldCheck size={15}/> الحسابات والحركات لا تُحذف من هذه الشاشة. أكواد الحسابات تُولّد مركزيًا، وصلاحيات الحفظ والإيقاف محكومة بسياسات RLS في قاعدة سلسلة.</div>
+  <div className="accounts-note"><ShieldCheck size={15}/> الحسابات والحركات لا تُحذف من هذه الشاشة. أكواد الحسابات تُولّد مركزيًا، وصلاحيات الحفظ والإيقاف محكومة بسياسات RLS في قاعدة زد.</div>
  </section>;
 }
