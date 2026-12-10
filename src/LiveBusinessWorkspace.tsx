@@ -46,9 +46,9 @@ const defs:Record<string,Def>={
 };
 for(const [name,title] of [["عروض العملاء","عروض العملاء"],["عروض المناديب","عروض المناديب"],["عروض الرواكد الداخلية","عروض الرواكد الداخلية"],["العروض الترويجية الخارجية","العروض الترويجية الخارجية"]])defs[name]={...defs["الحملات التسويقية"],title,note:"العرض مرتبط بحملات البيع واستهداف العملاء والفروع والمناطق. تفاصيل الأصناف والحوافز من جدول بنود الحملة."};
 const money=(v:any)=>v==null?"—":new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2}).format(Number(v))+" ج.م";
-const val=(v:any,c:Col)=>c.key==="is_active"?<input className="silsila-bool-check" type="checkbox" checked={v===true} disabled readOnly aria-label={v===true?"نشط":"لا"}/>:v==null||v===""?"—":c.kind==="money"?money(v):c.kind==="date"?new Date(v).toLocaleDateString("ar-EG"):c.kind==="percent"?Number(v).toLocaleString("ar-EG")+"%":c.kind==="status"?(v===true?"نشط":v===false?"موقوف":String(v)):String(v);
+const val=(v:any,c:Col)=>c.key==="is_active"?<input className="zed-bool-check" type="checkbox" checked={v===true} disabled readOnly aria-label={v===true?"نشط":"لا"}/>:v==null||v===""?"—":c.kind==="money"?money(v):c.kind==="date"?new Date(v).toLocaleDateString("ar-EG"):c.kind==="percent"?Number(v).toLocaleString("ar-EG")+"%":c.kind==="status"?(v===true?"نشط":v===false?"موقوف":String(v)):String(v);
 export default function LiveBusinessWorkspace({name}:{name:string}){
- const d=defs[name]||defs["علاقات العملاء"],Icon=d.icon,companyId=sessionStorage.getItem("silsila-company-id")||"";
+ const d=defs[name]||defs["علاقات العملاء"],Icon=d.icon,companyId=sessionStorage.getItem("zed-company-id")||"";
  const [rows,setRows]=useState<any[]>([]),[query,setQuery]=useState(""),[columnFilters,setColumnFilters]=useState<Record<string,string>>({}),[loading,setLoading]=useState(true),[error,setError]=useState(""),[count,setCount]=useState(0),[page,setPage]=useState(0);
  const load=async()=>{if(!supabase||!companyId){setLoading(false);setError("تسجيل دخول المنشأة مطلوب لعرض البيانات الفعلية.");return;}setLoading(true);setError("");
   const {data,error,count}=await supabase.from(d.table).select(d.cols.map(c=>c.key).join(","),{count:"exact"}).eq("company_id",companyId).order(d.order,{ascending:false,nullsFirst:false}).range(page*50,page*50+49);
