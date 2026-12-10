@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode, type Fo
 import type { Session } from "@supabase/supabase-js";
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Building2 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./supabase";
-import SILSILA_LOGO from "./brand";
+import zed_LOGO from "./brand";
 
 type Company = { id: string; name: string; role: string };
 type AuthContextValue = { signOut: () => Promise<boolean>; preview: boolean };
@@ -22,8 +22,8 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const [pendingCompanyId, setPendingCompanyId] = useState("");
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [email, setEmail] = useState(() => { try { return localStorage.getItem("silsila-login-email") || ""; } catch { return ""; } });
-  const [rememberMe, setRememberMe] = useState(() => { try { return localStorage.getItem("silsila-remember-login") === "true"; } catch { return false; } });
+  const [email, setEmail] = useState(() => { try { return localStorage.getItem("zed-login-email") || ""; } catch { return ""; } });
+  const [rememberMe, setRememberMe] = useState(() => { try { return localStorage.getItem("zed-remember-login") === "true"; } catch { return false; } });
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
@@ -107,14 +107,14 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     setCompanies(choices);
     const chosen = choices.find((c) => c.id === companyId) || choices[0];
     setCompanyId(chosen.id);
-    sessionStorage.setItem("silsila-company-id", chosen.id);
-    sessionStorage.setItem("silsila-user-id", current.user.id);
+    sessionStorage.setItem("zed-company-id", chosen.id);
+    sessionStorage.setItem("zed-user-id", current.user.id);
     const metadata = current.user.user_metadata || {};
     const profileName = String(metadata.full_name || metadata.name || metadata.display_name || "").trim();
-    if (profileName) sessionStorage.setItem("silsila-user-name", profileName);
-    else sessionStorage.removeItem("silsila-user-name");
-    sessionStorage.setItem("silsila-member-role", chosen.role);
-    sessionStorage.removeItem("silsila-preview-mode");
+    if (profileName) sessionStorage.setItem("zed-user-name", profileName);
+    else sessionStorage.removeItem("zed-user-name");
+    sessionStorage.setItem("zed-member-role", chosen.role);
+    sessionStorage.removeItem("zed-preview-mode");
     setBusy(false);
     return true;
   };
@@ -122,7 +122,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     const client = supabase;
     if (!client) {
-      setPreview(sessionStorage.getItem("silsila-preview-mode") === "true");
+      setPreview(sessionStorage.getItem("zed-preview-mode") === "true");
       setReady(true);
       return;
     }
@@ -136,7 +136,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         if (!alive) return;
         if (!ok) await client.auth.signOut();
       } else {
-        setPreview(sessionStorage.getItem("silsila-preview-mode") === "true");
+        setPreview(sessionStorage.getItem("zed-preview-mode") === "true");
       }
       setReady(true);
     }).catch((error) => {
@@ -158,8 +158,8 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     setBusy(true);
     setMessage("");
     try {
-      if (rememberMe) { localStorage.setItem("silsila-login-email", email.trim()); localStorage.setItem("silsila-remember-login", "true"); }
-      else { localStorage.removeItem("silsila-login-email"); localStorage.removeItem("silsila-remember-login"); }
+      if (rememberMe) { localStorage.setItem("zed-login-email", email.trim()); localStorage.setItem("zed-remember-login", "true"); }
+      else { localStorage.removeItem("zed-login-email"); localStorage.removeItem("zed-remember-login"); }
       const { data, error } = await client.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
       if (error || !data.session) throw error || new Error("لم يتم إنشاء جلسة دخول.");
       setSession(data.session);
@@ -263,27 +263,27 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     const company = companies.find((item) => item.id === id);
     if (!company) return;
     setCompanyId(company.id);
-    sessionStorage.setItem("silsila-company-id", company.id);
-    sessionStorage.setItem("silsila-member-role", company.role);
+    sessionStorage.setItem("zed-company-id", company.id);
+    sessionStorage.setItem("zed-member-role", company.role);
   };
   const requestCompanyChange = (id: string) => {
     if (id === companyId) return;
     if (editDirty) {
       setPendingCompanyId(id);
-      window.dispatchEvent(new Event("silsila:edit-request-close"));
+      window.dispatchEvent(new Event("zed:edit-request-close"));
     } else applyCompany(id);
   };
   useEffect(() => {
     const editState = (event: Event) => setEditDirty(Boolean((event as CustomEvent<{dirty?:boolean}>).detail?.dirty));
     const editClosed = () => setEditDirty(false);
     const editCancelled = () => setPendingCompanyId("");
-    window.addEventListener("silsila:edit-state", editState);
-    window.addEventListener("silsila:edit-closed", editClosed);
-    window.addEventListener("silsila:edit-navigation-cancel", editCancelled);
+    window.addEventListener("zed:edit-state", editState);
+    window.addEventListener("zed:edit-closed", editClosed);
+    window.addEventListener("zed:edit-navigation-cancel", editCancelled);
     return () => {
-      window.removeEventListener("silsila:edit-state", editState);
-      window.removeEventListener("silsila:edit-closed", editClosed);
-      window.removeEventListener("silsila:edit-navigation-cancel", editCancelled);
+      window.removeEventListener("zed:edit-state", editState);
+      window.removeEventListener("zed:edit-closed", editClosed);
+      window.removeEventListener("zed:edit-navigation-cancel", editCancelled);
     };
   }, [companies]);
   useEffect(() => {
@@ -298,11 +298,11 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       if (error) { setMessage("تعذر تسجيل الخروج: " + error.message); return false; }
     }
     setMessage("");
-    sessionStorage.removeItem("silsila-company-id");
-    sessionStorage.removeItem("silsila-user-id");
-    sessionStorage.removeItem("silsila-user-name");
-    sessionStorage.removeItem("silsila-member-role");
-    sessionStorage.removeItem("silsila-preview-mode");
+    sessionStorage.removeItem("zed-company-id");
+    sessionStorage.removeItem("zed-user-id");
+    sessionStorage.removeItem("zed-user-name");
+    sessionStorage.removeItem("zed-member-role");
+    sessionStorage.removeItem("zed-preview-mode");
     setSession(null);
     setCompanies([]);
     setCompanyId("");
@@ -312,7 +312,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   };
 
   const enterPreview = () => {
-    sessionStorage.setItem("silsila-preview-mode", "true");
+    sessionStorage.setItem("zed-preview-mode", "true");
     setPreview(true);
     setMessage("");
   };
@@ -330,23 +330,23 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     </div></AuthContext.Provider>;
   }
 
-  if (preview) return <AuthContext.Provider value={{signOut,preview:true}}>{children}<div style={{position:"fixed",left:16,bottom:14,zIndex:1000,display:"flex",alignItems:"center",gap:10,padding:"9px 13px",borderRadius:14,background:"#4b2a6b",color:"#fff",fontSize:12}}><Eye size={15}/> معاينة محلية فقط <button onClick={()=>{sessionStorage.removeItem("silsila-preview-mode");setPreview(false);}} style={{color:"#fff",background:"transparent",border:0,cursor:"pointer"}}>إنهاء المعاينة</button></div></AuthContext.Provider>;
+  if (preview) return <AuthContext.Provider value={{signOut,preview:true}}>{children}<div style={{position:"fixed",left:16,bottom:14,zIndex:1000,display:"flex",alignItems:"center",gap:10,padding:"9px 13px",borderRadius:14,background:"#4b2a6b",color:"#fff",fontSize:12}}><Eye size={15}/> معاينة محلية فقط <button onClick={()=>{sessionStorage.removeItem("zed-preview-mode");setPreview(false);}} style={{color:"#fff",background:"transparent",border:0,cursor:"pointer"}}>إنهاء المعاينة</button></div></AuthContext.Provider>;
 
   return <div className="login-screen" dir="rtl">
     <div className="login-frame">
       <header className="login-frame-header">
-        <img src={SILSILA_LOGO} alt="شعار زد" />
+        <img src={zed_LOGO} alt="شعار زد" />
         <div className="login-frame-brand"><b>زد</b><span>منظومة إدارة الأعمال المتكاملة</span></div>
-        <strong className="login-frame-slogan">زد .. بنربط السوق ببعضه</strong>
+        <strong className="login-frame-slogan">زد .. منظومة واحدة لإدارة أعمالك</strong>
       </header>
       <div className="login-layout">
       <section className="login-brand-panel">
-        <div className="login-brand-art"><img src={SILSILA_LOGO} alt="شعار زد" /></div>
+        <div className="login-brand-art"><img src={zed_LOGO} alt="شعار زد" /></div>
         <div className="login-brand-copy"><span className="login-eyebrow"><ShieldCheck size={14}/> اتصال آمن بقاعدة بيانات المنشأة</span><h1>تجارتك اليومية<br/><em>تبدأ من هنا</em></h1><p>سجّل الدخول للوصول إلى بيانات منشأتك المشتركة، وفق عضويتك وصلاحياتك.</p></div>
-        <div className="login-brand-footer">زد .. بنربط السوق ببعضه</div>
+        <div className="login-brand-footer">زد .. منظومة واحدة لإدارة أعمالك</div>
       </section>
       <section className="login-form-panel">
-        <div className="login-mobile-brand"><div className="login-brand-mark"><img src={SILSILA_LOGO} alt="شعار زد"/></div><b>زد</b></div>
+        <div className="login-mobile-brand"><div className="login-brand-mark"><img src={zed_LOGO} alt="شعار زد"/></div><b>زد</b></div>
         <div className="login-form-heading"><span>مرحبًا بعودتك</span><h2>تسجيل الدخول</h2><p>استخدم حسابك المسجل في زد.</p></div>
         <form className="login-form" onSubmit={signIn}>
           <label className="login-select-label"><span>نوع النشاط</span><select aria-label="نوع النشاط" value={activity} onChange={(e)=>setActivity(e.target.value)} disabled={!activities.length}><option value="">{activities.length ? "اختر النشاط" : "لا توجد أنشطة متاحة"}</option>{activities.map((item)=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
@@ -390,7 +390,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
           <div style={{display:"flex",gap:9}}><button type="button" disabled={registerBusy} onClick={()=>setRegisterMode(null)} style={{height:43,flex:1,borderRadius:9,background:"#f5effb",color:"#3E007D"}}>إلغاء</button><button type="submit" disabled={registerBusy} style={{height:43,flex:1,borderRadius:9,background:"#3E007D",color:"#fff",fontWeight:800}}>{registerBusy?"جارٍ إنشاء الحساب...":"إنشاء الحساب"}</button></div>
         </form>
       </div>}
-      <footer className="login-frame-footer"><span>© 2026 زد · جميع الحقوق محفوظة</span><strong>زد .. بنربط السوق ببعضه</strong></footer>
+      <footer className="login-frame-footer"><span>© 2026 زد · جميع الحقوق محفوظة</span><strong>زد .. منظومة واحدة لإدارة أعمالك</strong></footer>
     </div>
   </div>;
 }
