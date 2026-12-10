@@ -41,16 +41,16 @@ const tabs=[{id:"users",label:"المستخدمون",icon:Users},{id:"types",lab
 const titles:Record<string,string>={users:"سجل المستخدمين",types:"أنواع الحسابات",categories:"تصنيفات المستخدمين",templates:"قوالب المستخدمين والصلاحيات",permissions:"الصلاحيات حسب الوحدة والإجراء"};
 export default function UsersWorkspace(){
  const [tab,setTab]=useState("users");
- const [data,setData]=useState<Record<string,Row[]>>(()=>{try{const raw=localStorage.getItem("silsila-users-center-v1");return raw?{...initial,...JSON.parse(raw)}:initial}catch{return initial}});
+ const [data,setData]=useState<Record<string,Row[]>>(()=>{try{const raw=localStorage.getItem("zed-users-center-v1");return raw?{...initial,...JSON.parse(raw)}:initial}catch{return initial}});
  const [query,setQuery]=useState(""); const [editor,setEditor]=useState(false); const [editing,setEditing]=useState<Row|null>(null); const [form,setForm]=useState({code:"",name:"",parent:"",detail:""}); const [message,setMessage]=useState("");
- const saveData=(next:Record<string,Row[]>)=>{setData(next);try{localStorage.setItem("silsila-users-center-v1",JSON.stringify(next))}catch{}};
+ const saveData=(next:Record<string,Row[]>)=>{setData(next);try{localStorage.setItem("zed-users-center-v1",JSON.stringify(next))}catch{}};
  const rows=useMemo(()=>data[tab].filter(r=>[r.code,r.name,r.parent||"",r.detail||""].join(" ").toLowerCase().includes(query.toLowerCase())),[data,tab,query]);
  const openNew=()=>{setEditing(null);setForm({code:"",name:"",parent:"",detail:""});setEditor(true);setMessage("")};
  const openEdit=(r:Row)=>{setEditing(r);setForm({code:r.code,name:r.name,parent:r.parent||"",detail:r.detail||""});setEditor(true);setMessage("")};
  const save=()=>{if(!form.code.trim()||!form.name.trim()){setMessage("أدخل الكود والاسم قبل الحفظ.");return}const list=data[tab];if(list.some(r=>r.id!==editing?.id&&r.code===form.code)){setMessage("الكود مستخدم بالفعل.");return}const row:Row={id:editing?.id||tab+"-"+Date.now(),...form,status:editing?.status||"نشط"};saveData({...data,[tab]:editing?list.map(r=>r.id===editing.id?row:r):[row,...list]});setEditor(false);setMessage("تم الحفظ محليًا في نسخة المعاينة.");};
  const toggle=(r:Row)=>saveData({...data,[tab]:data[tab].map(x=>x.id===r.id?{...x,status:x.status==="نشط"?"موقوف":"نشط"}:x)});
  const remove=(r:Row)=>{if(confirm("تأكيد حذف "+r.name+"؟"))saveData({...data,[tab]:data[tab].filter(x=>x.id!==r.id)})};
- const exportCsv=()=>{const csv=[["الكود","الاسم","النوع / الارتباط","التفاصيل","الحالة"],...rows.map(r=>[r.code,r.name,r.parent||"",r.detail||"",r.status])].map(a=>a.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="silsila-"+tab+".csv";a.click();URL.revokeObjectURL(url)};
+ const exportCsv=()=>{const csv=[["الكود","الاسم","النوع / الارتباط","التفاصيل","الحالة"],...rows.map(r=>[r.code,r.name,r.parent||"",r.detail||"",r.status])].map(a=>a.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="zed-"+tab+".csv";a.click();URL.revokeObjectURL(url)};
  const activeUsers=data.users.filter(r=>r.status==="نشط").length;
  return <div className="users-center" dir="rtl">
   <section className="users-hero"><div className="users-hero-icon"><Users size={25}/></div><div className="users-hero-copy"><small>مركز إدارة الحسابات والهوية والصلاحيات</small><h2>المستخدمين</h2><p>إدارة موحدة لكل أنواع المستخدمين وتصنيفاتهم وقوالبهم وصلاحياتهم من شاشة واحدة مترابطة</p></div><span className="users-hero-glow"><Sparkles size={27}/></span></section>
