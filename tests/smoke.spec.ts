@@ -6,14 +6,14 @@ test("login and preview entry work without production credentials", async ({ pag
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
-  await expect(page.getByAltText("شعار سلسلة").first()).toBeVisible();
+  await expect(page.getByAltText("شعار زد").first()).toBeVisible();
 
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
   await expect(page.getByRole("complementary").getByText("وضع المعاينة", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "الملخص التنفيذي" })).toBeVisible();
   await expect(page.getByRole("button", { name: "عن البرنامج" })).toHaveCount(1);
-  await expect.poll(() => page.locator("html").evaluate(el => getComputedStyle(el).getPropertyValue("--silsila-table-header-bg").trim().toLowerCase())).toBe("#3e007d");
-  await expect.poll(() => page.locator("html").evaluate(el => getComputedStyle(el).getPropertyValue("--silsila-table-header-color").trim().toLowerCase())).toBe("#ffffff");
+  await expect.poll(() => page.locator("html").evaluate(el => getComputedStyle(el).getPropertyValue("--zed-table-header-bg").trim().toLowerCase())).toBe("#3e007d");
+  await expect.poll(() => page.locator("html").evaluate(el => getComputedStyle(el).getPropertyValue("--zed-table-header-color").trim().toLowerCase())).toBe("#ffffff");
 
   expect(pageErrors).toEqual([]);
 });
@@ -90,7 +90,7 @@ test("all seven foundation screens open from general settings", async ({ page })
 
   for (const title of [
     "سياسات البرنامج",
-    "سلسلة ستوديو",
+    "زد ستوديو",
     "شاشات الاستوديو المنشورة",
     "بيانات الشركة",
     "فروع الشركة",
@@ -101,8 +101,8 @@ test("all seven foundation screens open from general settings", async ({ page })
   ]) {
     await page.locator(".nav-item").getByText(title, { exact: true }).first().click();
     await expect(page.getByRole("heading", { name: title, exact: true }).first()).toBeVisible();
-    if (title === "سلسلة ستوديو") {
-      await expect(page.getByText(/لا تملك صلاحية الوصول إلى سلسلة ستوديو/)).toBeVisible();
+    if (title === "زد ستوديو") {
+      await expect(page.getByText(/لا تملك صلاحية الوصول إلى زد ستوديو/)).toBeVisible();
     }
     if (title === "شاشات الاستوديو المنشورة") {
       await expect(page.getByText(/سجّل الدخول إلى المنشأة لعرض التصميمات المنشورة/)).toBeVisible();
@@ -231,28 +231,28 @@ test("unsaved edits defer sidebar navigation until the drawer is closed", async 
 
   await page.evaluate(() => {
     (window as any).__editCloseRequested = false;
-    window.addEventListener("silsila:edit-request-close", () => {
+    window.addEventListener("zed:edit-request-close", () => {
       (window as any).__editCloseRequested = true;
     }, { once: true });
-    window.dispatchEvent(new CustomEvent("silsila:edit-state", { detail: { dirty: true } }));
+    window.dispatchEvent(new CustomEvent("zed:edit-state", { detail: { dirty: true } }));
   });
   await page.waitForTimeout(50);
   await page.locator(".nav-item").getByText("سياسات البرنامج", { exact: true }).first().click();
   await expect.poll(() => page.evaluate(() => (window as any).__editCloseRequested)).toBe(true);
   await expect(page.getByRole("heading", { name: "مؤشرات الأداء الرئيسية" })).toBeVisible();
 
-  await page.evaluate(() => window.dispatchEvent(new Event("silsila:edit-navigation-cancel")));
+  await page.evaluate(() => window.dispatchEvent(new Event("zed:edit-navigation-cancel")));
   await expect(page.getByRole("heading", { name: "مؤشرات الأداء الرئيسية" })).toBeVisible();
 
   await page.evaluate(() => {
     (window as any).__editCloseRequested = false;
-    window.addEventListener("silsila:edit-request-close", () => {
+    window.addEventListener("zed:edit-request-close", () => {
       (window as any).__editCloseRequested = true;
     }, { once: true });
   });
   await page.locator(".nav-item").getByText("سياسات البرنامج", { exact: true }).first().click();
   await expect.poll(() => page.evaluate(() => (window as any).__editCloseRequested)).toBe(true);
-  await page.evaluate(() => window.dispatchEvent(new Event("silsila:edit-closed")));
+  await page.evaluate(() => window.dispatchEvent(new Event("zed:edit-closed")));
   await expect(page.getByRole("heading", { name: "سياسات البرنامج", exact: true })).toBeVisible();
 });
 
