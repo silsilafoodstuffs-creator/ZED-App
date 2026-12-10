@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useState} from "react";
 import {supabase} from "./supabase";
-import SILSILA_LOGO from "./brand";
+import zed_LOGO from "./brand";
 import {Activity,CalendarDays,Package,RefreshCw,ShoppingCart,Users,Wallet,ChartNoAxesCombined,Sparkles,Camera,FileBarChart,Medal} from "lucide-react";
 
 type Metrics={sales:number|null;purchases:number|null;grossProfit:number|null;expenses:number|null};
@@ -27,7 +27,7 @@ function previousYearSpan(span:{start:string;end:string}){
 const blank:Metrics={sales:null,purchases:null,grossProfit:null,expenses:null};
 const val=(row:any,key:string):number|null=>row?.[key]===null||row?.[key]===undefined?null:Number(row[key]);
 export default function ExecutiveDashboard({period,onNavigate}:{period:string;onNavigate:(name:string)=>void}){
- const companyId=sessionStorage.getItem("silsila-company-id")||"";
+ const companyId=sessionStorage.getItem("zed-company-id")||"";
  const [metrics,setMetrics]=useState<Metrics>(blank),[previous,setPrevious]=useState<Metrics>(blank);
  const [customers,setCustomers]=useState<number|null>(null),[salesReps,setSalesReps]=useState<StaffRow[]>([]),[buyers,setBuyers]=useState<StaffRow[]>([]);
  const [loading,setLoading]=useState(true),[error,setError]=useState(""),[access,setAccess]=useState<"checking"|"allowed"|"denied">("checking");
@@ -39,7 +39,7 @@ export default function ExecutiveDashboard({period,onNavigate}:{period:string;on
   try{
    const {data:{user}}=await supabase.auth.getUser();
    if(!user)throw new Error("انتهت جلسة الدخول. سجّل الدخول مرة أخرى.");
-   const role=(sessionStorage.getItem("silsila-member-role")||"").toLowerCase();
+   const role=(sessionStorage.getItem("zed-member-role")||"").toLowerCase();
    let permitted=["owner","admin","administrator","systemadmin"].includes(role);
    if(!permitted){
     const {data:erpUser,error:userError}=await db.from("erp_users").select("id").eq("company_id",companyId).eq("auth_user_id",user.id).eq("is_active",true).maybeSingle();
@@ -103,8 +103,8 @@ export default function ExecutiveDashboard({period,onNavigate}:{period:string;on
  ];
  const rankCard=(title:string,items:StaffRow[])=> <section className="executive-live-panel"><header><div><Medal size={18}/><b>{title}</b></div><small>أعلى 5 حسب قيمة المستندات المرحلة</small></header>{items.length?<div className="executive-ranking">{items.map((item,i)=><div className="executive-rank-row" key={item.id}><span className="executive-rank-number">{i+1}</span><div className="executive-rank-person"><b>{item.name}</b><small>{item.count.toLocaleString("ar-EG")} مستند</small></div><strong>{money(item.total)} <small>ج.م</small></strong></div>)}</div>:<div className="executive-live-empty">{loading?"جارٍ تحميل الأداء...":"لا توجد مستندات أداء مسجلة في الفترة."}</div>}</section>;
  return <section className="executive-live" dir="rtl">
-  <div className="silsila-visual-hero"><div className="silsila-visual-brand"><img src={SILSILA_LOGO} alt="شعار سلسلة"/><div><b>سلسلة</b><span>SILSILA · BUSINESS OS</span><small>سلسلة .. بنربط السوق ببعضه</small></div></div><div className="silsila-visual-copy"><small><Sparkles size={14}/> منظومة إدارة أعمالك المتكاملة</small><h2>تجارتك اليومية تبدأ من هنا</h2><p>إدارة أكثر وضوحًا، وقرارات أسرع، وسوق مربوط ببعضه</p><div className="silsila-visual-underline"/></div><div className="silsila-visual-art" aria-hidden="true"><div className="silsila-visual-bars"><i/><i/><i/><i/><i/></div><div className="silsila-visual-cart"><ShoppingCart size={58}/><span><Package size={25}/></span></div><div className="silsila-visual-orbit"/></div></div>
-  <div className="silsila-quick-actions"><button onClick={()=>onNavigate("فواتير البيع")}><ShoppingCart size={18}/><span>فاتورة البيع</span></button><button onClick={()=>onNavigate("جامع صور الأصناف")}><Camera size={18}/><span>جامع صور الأصناف</span></button></div>
+  <div className="zed-visual-hero"><div className="zed-visual-brand"><img src={zed_LOGO} alt="شعار زد"/><div><b>زد</b><span>zed · BUSINESS OS</span><small>زد .. منظومة واحدة لإدارة أعمالك</small></div></div><div className="zed-visual-copy"><small><Sparkles size={14}/> منظومة إدارة أعمالك المتكاملة</small><h2>تجارتك اليومية تبدأ من هنا</h2><p>إدارة أكثر وضوحًا، وقرارات أسرع، وسوق مربوط ببعضه</p><div className="zed-visual-underline"/></div><div className="zed-visual-art" aria-hidden="true"><div className="zed-visual-bars"><i/><i/><i/><i/><i/></div><div className="zed-visual-cart"><ShoppingCart size={58}/><span><Package size={25}/></span></div><div className="zed-visual-orbit"/></div></div>
+  <div className="zed-quick-actions"><button onClick={()=>onNavigate("فواتير البيع")}><ShoppingCart size={18}/><span>فاتورة البيع</span></button><button onClick={()=>onNavigate("جامع صور الأصناف")}><Camera size={18}/><span>جامع صور الأصناف</span></button></div>
   <div className="executive-live-head"><div><small>لوحة الأداء · بيانات فعلية من قاعدة المنشأة</small><h2>مؤشرات الأداء الرئيسية</h2><p>الفترة: {span.start} — {span.end} · مقارنة بنفس الفترة من العام السابق · مستندات مرحلة فقط · استبعاد السجلات التجريبية</p></div><button onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> تحديث</button></div>
   {error&&<div className="executive-live-error" role="status">{error}</div>}
   {access==="denied"?<div className="executive-live-empty">لا توجد صلاحية لعرض الملخص التنفيذي، أو لم يتم اختيار منشأة نشطة.</div>:<>
