@@ -1,6 +1,6 @@
 export type JournalLine = { account:string; debit:number; credit:number };
 export type JournalEntry = { id:string; sourceId:string; sourceType:"sale"|"purchase"|"receipt"|"payment"; date:string; party:string; description:string; lines:JournalLine[]; postedAt:string };
-const KEY="silsila-react-preview:accounting:journal";
+const KEY="zed-react-preview:accounting:journal";
 export const readJournal=():JournalEntry[]=>{try{const value=localStorage.getItem(KEY);return value?JSON.parse(value):[]}catch{return []}};
 export const addJournalEntry=(entry:JournalEntry)=>{const current=readJournal();if(current.some(x=>x.sourceId===entry.sourceId))return false;const debit=entry.lines.reduce((s,l)=>s+l.debit,0),credit=entry.lines.reduce((s,l)=>s+l.credit,0);if(!entry.lines.length||entry.lines.some(l=>!l.account.trim()||!Number.isFinite(l.debit)||!Number.isFinite(l.credit)||l.debit<0||l.credit<0||(l.debit>0&&l.credit>0))||Math.abs(debit-credit)>0.005)throw new Error("القيد غير صالح أو غير متوازن؛ لم يتم الترحيل.");localStorage.setItem(KEY,JSON.stringify([entry,...current]));return true;};
 const line=(account:string,debit=0,credit=0)=>({account,debit:Number(debit.toFixed(2)),credit:Number(credit.toFixed(2))});
