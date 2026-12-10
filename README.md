@@ -27,12 +27,9 @@ https://silsilafoodstuffs-creator.github.io/ZED-App/
 
 من إعدادات المستودع: Settings → Pages → Build and deployment → Source: GitHub Actions.
 
-## إعداد أسرار Supabase
-أضف القيمتين التاليتين في Settings → Secrets and variables → Actions:
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_PUBLISHABLE_KEY`
+## إعداد Supabase
 
-استخدم نفس مشروع Supabase الحالي ومفتاح Publishable/Anon المخصص للواجهة. لا تضع Service Role Key أو أي سر إداري في ملفات الواجهة أو GitHub Pages.
+تم ضبط عنوان مشروع Supabase ومفتاح Publishable المخصص للواجهة في إعداد البناء. هذا المفتاح عام ومصمم للاستخدام في تطبيقات المتصفح؛ لا تستخدم أبدًا Service Role Key أو أي Secret Key في الواجهة أو ملفات GitHub Pages. تعتمد حماية البيانات على سياسات RLS الحالية.
 
 ## حالة الوظائف
 هذا نقل لاستكمال العمل السابق، وليس إعلانًا بأن جميع وحدات ERP اكتملت. بعض الوحدات مرتبطة فعليًا بقاعدة البيانات، وبعض الشاشات ما زالت واجهات/CRUD محليًا وتحتاج استكمالًا واختبارات تشغيلية منفصلة. لا تُجرى تغييرات على مخطط قاعدة الإنتاج أو حذف/إعادة تهيئة بياناتها ضمن هذا النقل.
