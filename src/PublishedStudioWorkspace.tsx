@@ -4,7 +4,7 @@ import {Eye,ShieldCheck,RefreshCw,Layers3,AlertTriangle} from "lucide-react";
 type Published={id:string;name:string;design_kind:string;revision:number;published_revision:number;updated_at:string;design_json:any};
 const allowed=new Set(["text","button","field","card","divider","spacer","grid","tree","table","icon","image","chart","tabs","form","list","badge","progress","stat","container","filter"]);
 export default function PublishedStudioWorkspace(){
- const companyId=sessionStorage.getItem("silsila-company-id")||"";
+ const companyId=sessionStorage.getItem("zed-company-id")||"";
  const [access,setAccess]=useState(false),[ready,setReady]=useState(false),[rows,setRows]=useState<Published[]>([]),[selected,setSelected]=useState<Published|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState("");
  const load=async()=>{
   if(!supabase||!companyId){setError("سجّل الدخول إلى المنشأة لعرض التصميمات المنشورة.");setReady(true);return;}
@@ -40,7 +40,7 @@ export default function PublishedStudioWorkspace(){
  };
  if(!ready)return <section className="published-studio">جارٍ التحقق من صلاحيات العرض...</section>;
  return <section className="published-studio" dir="rtl">
-  <header><span><Eye size={22}/></span><div><small>SILSILA STUDIO · PUBLISHED DESIGNS</small><h2>شاشات الاستوديو المنشورة</h2><p>عرض التصميمات المعتمدة والمنشورة فقط، دون تعديل أو تنفيذ إجراءات تشغيلية.</p></div><b>{rows.length} تصميم منشور</b></header>
+  <header><span><Eye size={22}/></span><div><small>zed STUDIO · PUBLISHED DESIGNS</small><h2>شاشات الاستوديو المنشورة</h2><p>عرض التصميمات المعتمدة والمنشورة فقط، دون تعديل أو تنفيذ إجراءات تشغيلية.</p></div><b>{rows.length} تصميم منشور</b></header>
   {error&&<div className="published-studio-error"><AlertTriangle size={15}/>{error}</div>}
   {access&&<div className="published-studio-toolbar"><button onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> تحديث</button></div>}
   {access&&<div className="published-studio-layout"><aside><h3>التصميمات المنشورة</h3>{rows.map(r=><button key={r.id} className={selected?.id===r.id?"active":""} onClick={()=>setSelected(r)}><b>{r.name}</b><small>{r.design_kind} · الإصدار المنشور {r.published_revision}</small></button>)}{!rows.length&&!loading&&<p>لا توجد تصميمات منشورة حتى الآن.</p>}</aside><div className="published-studio-canvas">{selected?<><div className="published-studio-canvas-head"><b>{selected.name}</b><small>الإصدار {selected.published_revision} · {new Date(selected.updated_at).toLocaleDateString("ar-EG")}</small></div><div className="published-studio-nodes">{(Array.isArray(selected.design_json?.nodes)?selected.design_json.nodes:[]).map((n:any)=><div key={n.id}>{render(n)}</div>)}</div></>:<div className="published-studio-empty"><Layers3 size={30}/><h3>اختر تصميمًا منشورًا</h3><p>ستظهر معاينته هنا بوضع القراءة فقط.</p></div>}</div></div>}
