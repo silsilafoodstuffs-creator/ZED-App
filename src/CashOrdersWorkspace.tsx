@@ -9,7 +9,7 @@ type SalesDoc={id:string;document_number:string;customer_id:string;grand_total:n
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
 const money=(n:number)=>new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2}).format(n);
 export default function CashOrdersWorkspace(){
- const companyId=sessionStorage.getItem("silsila-company-id")||"",userId=sessionStorage.getItem("silsila-user-id")||"",role=sessionStorage.getItem("silsila-member-role")||"viewer";
+ const companyId=sessionStorage.getItem("zed-company-id")||"",userId=sessionStorage.getItem("zed-user-id")||"",role=sessionStorage.getItem("zed-member-role")||"viewer";
  const live=Boolean(supabase&&companyId&&userId),canCreate=["owner","admin","manager","operator","accountant"].includes(role),canApprove=["owner","admin","manager","accountant"].includes(role),canConvert=["owner","admin","manager","accountant"].includes(role),canPost=["owner","admin","accountant"].includes(role);
  const [orders,setOrders]=useState<Order[]>([]),[parties,setParties]=useState<Party[]>([]),[cashboxes,setCashboxes]=useState<Cashbox[]>([]),[accounts,setAccounts]=useState<Account[]>([]),[salesDocs,setSalesDocs]=useState<SalesDoc[]>([]);
  const [type,setType]=useState<"receipt"|"payment">("receipt"),[partyType,setPartyType]=useState<"customer"|"supplier">("customer"),[partyId,setPartyId]=useState(""),[salesDocId,setSalesDocId]=useState(""),[date,setDate]=useState(today()),[amount,setAmount]=useState(""),[description,setDescription]=useState("");
@@ -73,7 +73,7 @@ export default function CashOrdersWorkspace(){
   await load();setNotice("تم تنفيذ الأمر وإنشاء حركة نقدية وسند خزينة مرتبطين. رقم الحركة: "+String(data||"—"));setSaving(false);
  };
   return <section className="treasury-workspace" dir="rtl">
-  <div className="operation-heading"><div className="operation-title"><span className="operation-icon"><Wallet size={22}/></span><div><small>{live?"اتصال مباشر بقاعدة سلسلة":"وضع المعاينة"}</small><h2>أوامر الصرف والتوريد</h2><p>إنشاء الأوامر واعتمادها ثم تنفيذها وربط الحركة بسند الخزينة.</p></div></div><span className="demo-pill">{live?"متصل بقاعدة المنشأة":"معاينة فقط"}</span></div>
+  <div className="operation-heading"><div className="operation-title"><span className="operation-icon"><Wallet size={22}/></span><div><small>{live?"اتصال مباشر بقاعدة زد":"وضع المعاينة"}</small><h2>أوامر الصرف والتوريد</h2><p>إنشاء الأوامر واعتمادها ثم تنفيذها وربط الحركة بسند الخزينة.</p></div></div><span className="demo-pill">{live?"متصل بقاعدة المنشأة":"معاينة فقط"}</span></div>
   <div className="treasury-editor"><div className="treasury-editor-head"><div><b><Plus size={16}/> أمر جديد</b><small>الأمر لا يغيّر الأرصدة إلا بعد التنفيذ</small></div><div className="treasury-switch"><button className={type==="receipt"?"selected receipt":"receipt"} onClick={()=>{setType("receipt");setPartyType("customer");setPartyId("");setSalesDocId("")}}>أمر توريد / تحصيل</button><button className={type==="payment"?"selected payment":"payment"} onClick={()=>{setType("payment");setPartyType("supplier");setPartyId("");setSalesDocId("")}}>أمر صرف</button></div></div>
    <div className="treasury-fields">
     <label><span>نوع الطرف</span><input value={partyType==="customer"?"عميل":"مورد"} disabled readOnly/></label>
