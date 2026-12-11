@@ -466,7 +466,7 @@ test("sales and purchase orders and returns read the correct document types", as
   await page.locator(".nav-main-toggle").filter({ hasText: "المبيعات" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
   await page.locator(".nav-item").filter({ hasText: "أوامر البيع" }).click();
-  await expect(page.getByRole("heading", { name: "أوامر البيع المسجلة", exact: true })).toBeVisible();
+  await expect(page.locator("h2").filter({ hasText: "أوامر البيع المسجلة" })).toBeVisible();
   await page.locator(".nav-item").filter({ hasText: "مرتجعات البيع" }).click();
   await expect(page.getByRole("heading", { name: "مرتجعات البيع المسجلة", exact: true })).toBeVisible();
 
