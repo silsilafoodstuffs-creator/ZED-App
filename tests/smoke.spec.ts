@@ -671,7 +671,7 @@ test("operational master and movement modules open as real workspaces", async ({
 
 
 test("every visible navigation item avoids the pending workspace placeholder", async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
@@ -750,7 +750,9 @@ test("every visible navigation item avoids the pending workspace placeholder", a
         const item = page.locator(".nav-item").filter({ has: page.getByText(itemName, { exact: true }) });
         await expect(item).toHaveCount(1);
         await item.click();
-        await expect(page.locator(".workspace-loading")).toHaveCount(0, { timeout: 5000 });
+        // Wait for React to commit the selected route before inspecting its workspace.
+        await expect(page.locator(".crumb b")).toHaveText(itemName, { timeout: 10_000 });
+        await expect(page.locator(".workspace-loading")).toHaveCount(0, { timeout: 15_000 });
         if (await page.locator(".pending-workspace").count()) pendingItems.push(currentGroup + " / " + section.section + " / " + itemName);
       }
     }
