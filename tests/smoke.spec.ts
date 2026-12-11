@@ -390,3 +390,27 @@ test("user and permission center never displays fabricated production users", as
   expect(pageErrors).toEqual([]);
 });
 
+
+
+test("fixed assets, customer complaints and marketing campaigns open live company data views", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "الإدارة المالية" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
+  await page.locator(".nav-item").filter({ hasText: "الأصول الثابتة" }).click();
+  await expect(page.getByRole("heading", { name: "سجل الأصول الثابتة", exact: true })).toBeVisible();
+  await expect(page.getByText(/erp_fixed_assets|عرض مباشر للبيانات فقط/)).toBeVisible();
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "علاقات العملاء" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
+  await page.locator(".nav-item").filter({ hasText: "شكاوى وملاحظات العملاء" }).click();
+  await expect(page.getByRole("heading", { name: "شكاوى وملاحظات العملاء", exact: true })).toBeVisible();
+  await expect(page.getByText(/erp_service_tickets|عرض مباشر للبيانات فقط/)).toBeVisible();
+
+  await page.locator(".nav-item").filter({ hasText: "حملات تسويقية" }).click();
+  await expect(page.getByRole("heading", { name: "الحملات التسويقية", exact: true })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
