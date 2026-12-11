@@ -17,7 +17,7 @@ const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+
 const round2=(n:number)=>Math.round((n+Number.EPSILON)*100)/100;
 const blankLine=():Line=>({id:crypto.randomUUID(),itemId:"",unitId:"",qty:"1",price:"0",discount:"0"});
 
-export default function LiveDocumentsWorkspace({kind}:{kind:Kind}){
+export default function LiveDocumentsWorkspace({kind,documentType:requestedDocumentType}:{kind:Kind;documentType?:"delivery"|"receipt"|"quotation"}){
  const companyId=sessionStorage.getItem("zed-company-id")||"";
  const userId=sessionStorage.getItem("zed-user-id")||"";
  const role=sessionStorage.getItem("zed-member-role")||"viewer";
@@ -47,9 +47,11 @@ export default function LiveDocumentsWorkspace({kind}:{kind:Kind}){
  const [saving,setSaving]=useState(false);
  const [message,setMessage]=useState("");
  const [query,setQuery]=useState(""); const [docColumnFilters,setDocColumnFilters]=useState<Record<string,string>>({});
+ const documentType=requestedDocumentType||(kind==="sale"?"delivery":"receipt");
+ const isQuotation=documentType==="quotation";
  const partyKind=kind==="sale"?"customer":"supplier";
  const docTable=kind==="sale"?"erp_sales_documents":"erp_purchase_documents";
- const title=kind==="sale"?"إذن تسليم مبيعات":"إذن استلام مشتريات";
+ const title=isQuotation?"عروض أسعار البيع":kind==="sale"?"إذن تسليم مبيعات":"إذن استلام مشتريات";
  const Icon=kind==="sale"?ShoppingCart:ShoppingBag;
  const partyOptions=parties.filter(p=>p.party_kind===partyKind||p.party_kind==="both");
  const selectedWarehouse=warehouses.find(w=>w.id===warehouseId);
@@ -77,7 +79,7 @@ export default function LiveDocumentsWorkspace({kind}:{kind:Kind}){
    supabase.from("erp_parties").select("id,party_code,party_name,party_kind").eq("company_id",companyId).eq("is_active",true).order("party_name"),
    supabase.from("erp_stock_balances").select("warehouse_id,item_id,quantity_on_hand,average_unit_cost").eq("company_id",companyId),
    supabase.from("erp_stock_reservations").select("warehouse_id,item_id,quantity_base,status").eq("company_id",companyId).eq("status","active"),
-   supabase.from(docTable).select("id,document_number,document_date,document_type,status,subtotal,discount_total,tax_total,grand_total,customer_id,supplier_id,warehouse_id,branch_id,notes,created_at",{count:"exact"}).eq("company_id",companyId).order("created_at",{ascending:false}).range(docPage*DOC_PAGE_SIZE,(docPage+1)*DOC_PAGE_SIZE-1),
+   supabase.from(docTable).select("id,document_number,document_date,document_type,status,subtotal,discount_total,tax_total,grand_total,customer_id,supplier_id,warehouse_id,branch_id,notes,created_at",{count:"exact"}).eq("company_id",companyId).eq("document_type",documentType).order("created_at",{ascending:false}).range(docPage*DOC_PAGE_SIZE,(docPage+1)*DOC_PAGE_SIZE-1),
    supabase.from("erp_journal_entries").select("id,source_id,source_type,status").eq("company_id",companyId).eq("source_type",kind==="sale"?"sales_accounting":"purchase_accounting").eq("status","posted").limit(500)
   ]);
   const error=br.error||wh.error||it.error||un.error||pa.error||bal.error||res.error||documents.error||journals.error;
@@ -128,7 +130,7 @@ export default function LiveDocumentsWorkspace({kind}:{kind:Kind}){
    if(!item){setMessage("أحد الأصناف لم يعد متاحًا.");return;}
    requestedByItem.set(line.itemId,(requestedByItem.get(line.itemId)||0)+lineTotals[i].baseQty);
   }
-  if(kind==="sale"){
+  if(kind==="sale"&&!isQuotation){
    for(const [itemId,required] of requestedByItem){
     const item=items.find(x=>x.id===itemId)!;
     const availableQty=available(itemId);
@@ -137,7 +139,7 @@ export default function LiveDocumentsWorkspace({kind}:{kind:Kind}){
   }
   setSaving(true);setMessage("");
   const now=Date.now();
-  const header:any={company_id:companyId,branch_id:selectedWarehouse.branch_id,warehouse_id:warehouseId,document_date:date,document_type:kind==="sale"?"delivery":"receipt",status:"draft",subtotal:0,discount_total:0,tax_total:0,grand_total:0,paid_total:0,auto_number:now,created_by:userId,is_demo_data:false,notes:notes.trim()||null};
+  const header:any={company_id:companyId,branch_id:selectedWarehouse.branch_id,warehouse_id:warehouseId,document_date:date,document_type:documentType,status:"draft",subtotal:0,discount_total:0,tax_total:0,grand_total:0,paid_total:0,auto_number:now,created_by:userId,is_demo_data:false,notes:notes.trim()||null};
   if(kind==="sale"){header.customer_id=partyId;header.source_channel="manual";header.is_tax_invoice=false;header.payment_type="آجل";}
   else header.supplier_id=partyId;
   const {data:doc,error:headerError}=await supabase.from(docTable).insert(header).select("id,document_number").single();
@@ -148,11 +150,11 @@ export default function LiveDocumentsWorkspace({kind}:{kind:Kind}){
    await supabase.from(docTable).delete().eq("id",doc.id).eq("status","draft");
    setMessage("لم تُحفظ بنود المستند: "+linesError.message);setSaving(false);return;
   }
-  setLines([blankLine()]);setNotes("");setMessage("تم حفظ "+(kind==="sale"?"إذن التسليم":"إذن الاستلام")+" "+doc.document_number+" كمسودة في قاعدة زد. لم تتغير أرصدة المخزون بعد.");
+  setLines([blankLine()]);setNotes("");setMessage("تم حفظ "+(isQuotation?"عرض السعر":kind==="sale"?"إذن التسليم":"إذن الاستلام")+" "+doc.document_number+" كمسودة في قاعدة زد. لم تتغير أرصدة المخزون بعد.");
   await loadData(false);setSaving(false);
  };
  const postDocument=async(doc:Doc)=>{
-  if(!live||!supabase||doc.status!=="draft")return;
+  if(isQuotation||!live||!supabase||doc.status!=="draft")return;
   if(!window.confirm("ترحيل "+doc.document_number+"؟ سيتم إنشاء حركات المخزون أولًا ثم القيد المحاسبي وفق خريطة الحسابات المعتمدة."))return;
   setSaving(true);setMessage("");
   const {error}=await supabase.rpc(kind==="sale"?"erp_post_sales_document":"erp_post_purchase_document",{p_document_id:doc.id});
@@ -186,17 +188,27 @@ export default function LiveDocumentsWorkspace({kind}:{kind:Kind}){
   else{setMessage("تم إنشاء القيد المحاسبي وربطه بالمستند. رقم القيد: "+String(data||"—"));await loadData(false);}
   setSaving(false);
  };
+ const approveQuotation=async(doc:Doc)=>{
+  if(!isQuotation||!live||!supabase||doc.status!=="draft"||!canCreate)return;
+  if(!window.confirm("اعتماد عرض السعر "+doc.document_number+"؟ لن ينشئ الاعتماد حركة مخزنية أو قيدًا محاسبيًا."))return;
+  setSaving(true);setMessage("");
+  const {data,error}=await supabase.from("erp_sales_documents").update({status:"approved",updated_at:new Date().toISOString()}).eq("id",doc.id).eq("company_id",companyId).eq("document_type","quotation").eq("status","draft").select("id").maybeSingle();
+  if(error)setMessage("تعذر اعتماد عرض السعر: "+error.message);
+  else if(!data)setMessage("لم يتم الاعتماد؛ ربما تغيرت حالة العرض أو لا تملك صلاحية تعديله.");
+  else{setMessage("تم اعتماد عرض السعر "+doc.document_number+" ويمكن استخدامه مصدرًا لأمر البيع.");await loadData(false);}
+  setSaving(false);
+ };
  const cancelDraft=async(doc:Doc)=>{
   if(!live||!supabase||doc.status!=="draft")return;
-  if(!window.confirm("إلغاء المسودة "+doc.document_number+"؟ سيتم تحرير أي كميات محجوزة لها."))return;
+  if(!window.confirm(isQuotation?"إلغاء عرض السعر "+doc.document_number+"؟":"إلغاء المسودة "+doc.document_number+"؟ سيتم تحرير أي كميات محجوزة لها."))return;
   setSaving(true);const {error}=await supabase.from(docTable).update({status:"cancelled"}).eq("id",doc.id).eq("status","draft");
   if(error)setMessage("تعذر إلغاء المسودة: "+error.message);else{setMessage("تم إلغاء المسودة وتحرير الحجوزات المرتبطة بها.");await loadData(false);}
   setSaving(false);
  };
- const filteredDocs=docs.filter(d=>{const statusText=d.status==="cancelled"?"ملغي":d.status==="draft"?"مسودة":journalIds[d.id]?"مرحل مخزنيًا ومحاسبيًا":"مرحل مخزنيًا · محاسبة معلقة";const values=[d.document_number,partyOptions.find(p=>p.id===(kind==="sale"?d.customer_id:d.supplier_id))?.party_name||"",warehouses.find(w=>w.id===d.warehouse_id)?.warehouse_name||"",d.document_date,money(Number(d.grand_total)),statusText];return values.join(" ").toLowerCase().includes(query.toLowerCase())&&values.every((v,i)=>String(v??"").toLowerCase().includes((docColumnFilters[String(i)]||"").toLowerCase()));});
- const statusLabel=(d:Doc)=>d.status==="cancelled"?"ملغي":d.status==="draft"?"مسودة":journalIds[d.id]?"مرحل مخزنيًا ومحاسبيًا":"مرحل مخزنيًا · محاسبة معلقة";
+ const filteredDocs=docs.filter(d=>{const statusText=d.status==="cancelled"?"ملغي":d.status==="draft"?"مسودة":d.status==="approved"?"معتمد":journalIds[d.id]?"مرحل مخزنيًا ومحاسبيًا":"مرحل مخزنيًا · محاسبة معلقة";const values=[d.document_number,partyOptions.find(p=>p.id===(kind==="sale"?d.customer_id:d.supplier_id))?.party_name||"",warehouses.find(w=>w.id===d.warehouse_id)?.warehouse_name||"",d.document_date,money(Number(d.grand_total)),statusText];return values.join(" ").toLowerCase().includes(query.toLowerCase())&&values.every((v,i)=>String(v??"").toLowerCase().includes((docColumnFilters[String(i)]||"").toLowerCase()));});
+ const statusLabel=(d:Doc)=>d.status==="cancelled"?"ملغي":d.status==="draft"?"مسودة":d.status==="approved"?"معتمد":journalIds[d.id]?"مرحل مخزنيًا ومحاسبيًا":"مرحل مخزنيًا · محاسبة معلقة";
  return <section className="operation-workspace" dir="rtl">
-  <div className="operation-heading"><div className="operation-title"><span className="operation-icon"><Icon size={22}/></span><div><small>دورة تشغيل مرتبطة بقاعدة البيانات</small><h2>{title}</h2><p>{kind==="sale"?"إذن تسليم فعلي يحجز الكمية عند حفظ المسودة، ثم يرحّل حركة الصرف والقيد المحاسبي.":"إذن استلام فعلي يضيف المخزون عند الترحيل، ثم ينشئ القيد المحاسبي للمورد."}</p></div></div><span className="demo-pill">{live?"متصل بقاعدة زد":"يتطلب تسجيل الدخول"}</span></div>
+  <div className="operation-heading"><div className="operation-title"><span className="operation-icon"><Icon size={22}/></span><div><small>دورة تشغيل مرتبطة بقاعدة البيانات</small><h2>{title}</h2><p>{isQuotation?"عرض سعر مرتبط بالعميل وبنود الأصناف؛ الاعتماد لا ينشئ حركة مخزنية أو قيدًا محاسبيًا.":kind==="sale"?"إذن تسليم فعلي يحجز الكمية عند حفظ المسودة، ثم يرحّل حركة الصرف والقيد المحاسبي.":"إذن استلام فعلي يضيف المخزون عند الترحيل، ثم ينشئ القيد المحاسبي للمورد."}</p></div></div><span className="demo-pill">{live?"متصل بقاعدة زد":"يتطلب تسجيل الدخول"}</span></div>
   {!live&&<div className="operation-feedback warning">سجّل الدخول بحساب المنشأة لفتح مستندات التشغيل الحقيقية.</div>}
   {live&&<><div className="operation-form-grid">
    <label><span>{kind==="sale"?"العميل":"المورد"}</span><select value={partyId} onChange={e=>setPartyId(e.target.value)}><option value="">اختر {kind==="sale"?"عميلًا":"موردًا"}</option>{partyOptions.map(p=><option key={p.id} value={p.id}>{p.party_code} — {p.party_name}</option>)}</select></label>
@@ -223,9 +235,9 @@ export default function LiveDocumentsWorkspace({kind}:{kind:Kind}){
   <div className="operation-actions"><button className="operation-save" onClick={()=>void saveDraft()} disabled={saving||loading||!canCreate||!selectedParty||!selectedWarehouse}><Save size={16}/> {saving?"جارٍ التنفيذ...":"حفظ مسودة فعلية"}</button><button className="operation-reset" onClick={()=>{setLines([blankLine()]);setNotes("");setDate(today());}}><RotateCcw size={15}/> تفريغ النموذج</button></div></>}
   {message&&<div className="operation-feedback">{message}</div>}
   <div className="operation-history"><div className="operation-table-head"><div><b><FileText size={16}/> سجل المستندات</b><small>عرض 50 مستندًا في الصفحة من قاعدة زد · الترحيل المخزني منفصل عن المحاسبي</small></div><div className="treasury-row-actions"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="بحث في المستندات"/><button className="operation-add" onClick={()=>void loadData()} disabled={loading}><RefreshCw size={14}/> تحديث</button></div></div>
-   {loading?<div className="operation-empty">جارٍ تحميل السجلات...</div>:filteredDocs.length?<div className="table-wrap"><table><thead><tr className="column-filter-row">{["رقم المستند","الطرف","المخزن","التاريخ","الصافي","الحالة"].map((label,i)=><th key={label}><input aria-label={"بحث "+label} placeholder={"بحث "+label} value={docColumnFilters[String(i)]||""} onChange={e=>setDocColumnFilters(v=>({...v,[String(i)]:e.target.value}))}/></th>)}<th aria-hidden="true">—</th></tr><tr><th>رقم المستند</th><th>الطرف</th><th>المخزن</th><th>التاريخ</th><th>الصافي</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>{filteredDocs.map(d=><Fragment key={d.id}><tr><td><b>{d.document_number}</b></td><td>{partyOptions.find(p=>p.id===(kind==="sale"?d.customer_id:d.supplier_id))?.party_name||"—"}</td><td>{warehouses.find(w=>w.id===d.warehouse_id)?.warehouse_name||"—"}</td><td>{d.document_date}</td><td className="operation-amount">{money(Number(d.grand_total))} ج.م</td><td><span className={d.status==="posted"?"treasury-status posted":d.status==="cancelled"?"treasury-status":"treasury-status draft"}>{statusLabel(d)}</span></td><td><div className="treasury-row-actions"><button className="operation-add" onClick={()=>void toggleDetails(d)}><Eye size={14}/> تفاصيل البنود</button>{d.status==="draft"?<><button className="operation-add" onClick={()=>void postDocument(d)} disabled={saving}><CheckCircle2 size={14}/> ترحيل المخزون والمحاسبة</button><button className="remove-line" title="إلغاء المسودة وتحرير الحجوزات" onClick={()=>void cancelDraft(d)} disabled={saving}><Trash2 size={14}/></button></>:d.status==="posted"&&!journalIds[d.id]?<button className="operation-add" onClick={()=>void retryAccounting(d)} disabled={saving}>إعادة محاولة المحاسبة</button>:journalIds[d.id]?<small className="treasury-ref">قيد: {journalIds[d.id].slice(0,8)}</small>:<span>—</span>}</div></td></tr>{expandedDocId===d.id&&<tr className="document-detail-row"><td colSpan={7}><div className="operation-table-card"><div className="operation-table-head"><b>تفاصيل {d.document_number}</b><small>{detailRows[d.id]?.length||0} بند</small></div>{detailLoadingId===d.id?<div className="operation-empty">جارٍ تحميل البنود...</div>:detailErrors[d.id]?<div className="operation-feedback warning">{detailErrors[d.id]}</div>:detailRows[d.id]?.length?<div className="operation-table-scroll"><table><thead><tr><th>كود الصنف</th><th>الصنف</th><th>الكمية</th><th>الوحدة</th><th>معامل التحويل</th><th>الكمية الأساسية</th><th>سعر الوحدة</th><th>الخصم</th><th>الضريبة</th><th>الإجمالي</th><th>التشغيلة</th><th>الصلاحية</th></tr></thead><tbody>{detailRows[d.id].map(line=><tr key={line.id}><td>{line.item_code||"—"}</td><td>{line.item_name||"صنف غير متاح"}</td><td>{money(Number(line.quantity))}</td><td>{line.unit_code||line.base_unit||"—"}</td><td>{money(Number(line.conversion_factor)||1)}</td><td>{money(Number(line.base_quantity)||Number(line.quantity)*(Number(line.conversion_factor)||1))} {line.base_unit||""}</td><td>{money(Number(line.unit_price))} ج.م</td><td>{money(Number(line.discount_amount))} ج.م</td><td>{money(Number(line.tax_amount))} ج.م</td><td className="operation-amount">{money(Number(line.line_total))} ج.م</td><td>{line.batch_number||"—"}</td><td>{line.expiry_date||"—"}</td></tr>)}</tbody></table></div>:<div className="operation-empty">لا توجد بنود مسجلة لهذا المستند.</div>}</div></td></tr>}</Fragment>)}</tbody></table></div>:<div className="operation-empty">لا توجد مستندات محفوظة في قاعدة المنشأة حتى الآن.</div>}
+   {loading?<div className="operation-empty">جارٍ تحميل السجلات...</div>:filteredDocs.length?<div className="table-wrap"><table><thead><tr className="column-filter-row">{["رقم المستند","الطرف","المخزن","التاريخ","الصافي","الحالة"].map((label,i)=><th key={label}><input aria-label={"بحث "+label} placeholder={"بحث "+label} value={docColumnFilters[String(i)]||""} onChange={e=>setDocColumnFilters(v=>({...v,[String(i)]:e.target.value}))}/></th>)}<th aria-hidden="true">—</th></tr><tr><th>رقم المستند</th><th>الطرف</th><th>المخزن</th><th>التاريخ</th><th>الصافي</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>{filteredDocs.map(d=><Fragment key={d.id}><tr><td><b>{d.document_number}</b></td><td>{partyOptions.find(p=>p.id===(kind==="sale"?d.customer_id:d.supplier_id))?.party_name||"—"}</td><td>{warehouses.find(w=>w.id===d.warehouse_id)?.warehouse_name||"—"}</td><td>{d.document_date}</td><td className="operation-amount">{money(Number(d.grand_total))} ج.م</td><td><span className={d.status==="posted"?"treasury-status posted":d.status==="cancelled"?"treasury-status":"treasury-status draft"}>{statusLabel(d)}</span></td><td><div className="treasury-row-actions"><button className="operation-add" onClick={()=>void toggleDetails(d)}><Eye size={14}/> تفاصيل البنود</button>{d.status==="draft"?<>{isQuotation?<button className="operation-add" onClick={()=>void approveQuotation(d)} disabled={saving}><CheckCircle2 size={14}/> اعتماد عرض السعر</button>:<button className="operation-add" onClick={()=>void postDocument(d)} disabled={saving}><CheckCircle2 size={14}/> ترحيل المخزون والمحاسبة</button>}<button className="remove-line" title="إلغاء المسودة" onClick={()=>void cancelDraft(d)} disabled={saving}><Trash2 size={14}/></button></>:d.status==="posted"&&!journalIds[d.id]?<button className="operation-add" onClick={()=>void retryAccounting(d)} disabled={saving}>إعادة محاولة المحاسبة</button>:journalIds[d.id]?<small className="treasury-ref">قيد: {journalIds[d.id].slice(0,8)}</small>:<span>—</span>}</div></td></tr>{expandedDocId===d.id&&<tr className="document-detail-row"><td colSpan={7}><div className="operation-table-card"><div className="operation-table-head"><b>تفاصيل {d.document_number}</b><small>{detailRows[d.id]?.length||0} بند</small></div>{detailLoadingId===d.id?<div className="operation-empty">جارٍ تحميل البنود...</div>:detailErrors[d.id]?<div className="operation-feedback warning">{detailErrors[d.id]}</div>:detailRows[d.id]?.length?<div className="operation-table-scroll"><table><thead><tr><th>كود الصنف</th><th>الصنف</th><th>الكمية</th><th>الوحدة</th><th>معامل التحويل</th><th>الكمية الأساسية</th><th>سعر الوحدة</th><th>الخصم</th><th>الضريبة</th><th>الإجمالي</th><th>التشغيلة</th><th>الصلاحية</th></tr></thead><tbody>{detailRows[d.id].map(line=><tr key={line.id}><td>{line.item_code||"—"}</td><td>{line.item_name||"صنف غير متاح"}</td><td>{money(Number(line.quantity))}</td><td>{line.unit_code||line.base_unit||"—"}</td><td>{money(Number(line.conversion_factor)||1)}</td><td>{money(Number(line.base_quantity)||Number(line.quantity)*(Number(line.conversion_factor)||1))} {line.base_unit||""}</td><td>{money(Number(line.unit_price))} ج.م</td><td>{money(Number(line.discount_amount))} ج.م</td><td>{money(Number(line.tax_amount))} ج.م</td><td className="operation-amount">{money(Number(line.line_total))} ج.م</td><td>{line.batch_number||"—"}</td><td>{line.expiry_date||"—"}</td></tr>)}</tbody></table></div>:<div className="operation-empty">لا توجد بنود مسجلة لهذا المستند.</div>}</div></td></tr>}</Fragment>)}</tbody></table></div>:<div className="operation-empty">لا توجد مستندات محفوظة في قاعدة المنشأة حتى الآن.</div>}
   </div>
   {docTotal>DOC_PAGE_SIZE&&<div className="operation-actions document-pagination"><span>عرض {docPage*DOC_PAGE_SIZE+1}–{Math.min((docPage+1)*DOC_PAGE_SIZE,docTotal)} من {docTotal} مستند</span><div className="treasury-row-actions"><button className="operation-add" onClick={()=>setDocPage(page=>Math.max(0,page-1))} disabled={docPage===0||loading}>السابق</button><span>صفحة {docPage+1} من {Math.ceil(docTotal/DOC_PAGE_SIZE)}</span><button className="operation-add" onClick={()=>setDocPage(page=>Math.min(Math.ceil(docTotal/DOC_PAGE_SIZE)-1,page+1))} disabled={(docPage+1)*DOC_PAGE_SIZE>=docTotal||loading}>التالي</button></div></div>}
-  <div className="operation-disclaimer">{kind==="sale"?"هذه المرحلة تنشئ إذن تسليم مبيعات مرتبطًا بحركة المخزون والقيد الآلي؛ إصدار فاتورة ضريبية نهائية وزد عرض السعر/أمر البيع ما زالت مرحلة مستقلة.":"هذه المرحلة تنشئ إذن استلام مشتريات يضيف المخزون ويرحّل أثره المحاسبي وفق خريطة الحسابات؛ ربط أمر التوريد وأمر الشراء والفاتورة الموردية يُستكمل ضمن دورة المستندات."} التحصيل والسداد النقدي يُسجلان بسندات الخزينة المرتبطة.</div>
+  <div className="operation-disclaimer">{isQuotation?"عروض الأسعار لا تُرحّل مخزنيًا أو محاسبيًا. بعد اعتماد العرض يمكن إنشاء أمر بيع مرتبط به؛ الفاتورة وإذن التسليم لكل منهما مستند مستقل.":kind==="sale"?"هذه المرحلة تنشئ إذن تسليم مبيعات مرتبطًا بحركة المخزون والقيد الآلي؛ إصدار فاتورة ضريبية نهائية وأمر البيع ما زالت مراحل مستقلة.":"هذه المرحلة تنشئ إذن استلام مشتريات يضيف المخزون ويرحّل أثره المحاسبي وفق خريطة الحسابات؛ ربط أمر التوريد وأمر الشراء والفاتورة الموردية يُستكمل ضمن دورة المستندات."} التحصيل والسداد النقدي يُسجلان بسندات الخزينة المرتبطة.</div>
  </section>;
 }
