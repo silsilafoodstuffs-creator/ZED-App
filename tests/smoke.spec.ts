@@ -579,3 +579,17 @@ test("purchase order workspace is read-only in preview mode", async ({ page }) =
   await expect(page.getByRole("status").getByText(/وضع المعاينة للقراءة فقط/)).toBeVisible();
   await expect(page.getByRole("button", { name: "إنشاء مسودة أمر شراء" })).toHaveCount(0);
 });
+
+
+test("supply orders route to the purchase source ledger instead of a pending placeholder", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await page.locator(".nav-main-toggle").filter({ hasText: "المشتريات" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
+  await page.locator(".nav-item").filter({ hasText: "أوامر التوريد" }).click();
+  await expect(page.getByRole("heading", { name: "أوامر التوريد المسجلة", exact: true })).toBeVisible();
+  await expect(page.getByText(/سجّل الدخول إلى المنشأة لعرض البيانات الفعلية/)).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
