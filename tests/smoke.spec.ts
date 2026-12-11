@@ -590,6 +590,6 @@ test("supply orders route to the purchase source ledger instead of a pending pla
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
   await page.locator(".nav-item").filter({ hasText: "أوامر التوريد" }).click();
   await expect(page.getByRole("heading", { name: "أوامر التوريد المسجلة", exact: true })).toBeVisible();
-  await expect(page.getByText(/سجّل الدخول إلى المنشأة لعرض البيانات الفعلية/)).toBeVisible();
+  await expect(page.getByText(/تسجيل دخول المنشأة مطلوب لعرض البيانات الفعلية/)).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
