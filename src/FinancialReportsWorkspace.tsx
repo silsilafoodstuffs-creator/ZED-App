@@ -20,8 +20,8 @@ export default function FinancialReportsWorkspace() {
     setLoading(true); setError("");
     const from = monthStart(), to = today();
     const [sales, purchases, accounts, movements] = await Promise.all([
-      supabase.from("erp_sales_documents").select("id,document_number,document_date,grand_total", { count: "exact" }).eq("company_id", companyId).eq("status", "posted").eq("is_demo_data", false).gte("document_date", from).lte("document_date", to).order("document_date", { ascending: false }).limit(10),
-      supabase.from("erp_purchase_documents").select("id,document_number,document_date,grand_total", { count: "exact" }).eq("company_id", companyId).eq("status", "posted").eq("is_demo_data", false).gte("document_date", from).lte("document_date", to).order("document_date", { ascending: false }).limit(10),
+      supabase.from("erp_sales_documents").select("id,document_number,document_date,grand_total", { count: "exact" }).eq("company_id", companyId).eq("document_type", "invoice").eq("status", "posted").eq("is_demo_data", false).gte("document_date", from).lte("document_date", to).order("document_date", { ascending: false }).limit(10),
+      supabase.from("erp_purchase_documents").select("id,document_number,document_date,grand_total", { count: "exact" }).eq("company_id", companyId).eq("document_type", "invoice").eq("status", "posted").eq("is_demo_data", false).gte("document_date", from).lte("document_date", to).order("document_date", { ascending: false }).limit(10),
       supabase.from("erp_account_tree_metrics").select("account_id,account_code,account_name,account_type,own_debit_total,own_credit_total,own_net_balance").eq("company_id", companyId).eq("is_postable", true).order("account_code").limit(1000),
       supabase.from("erp_inventory_movements").select("id", { count: "exact", head: true }).eq("company_id", companyId).gte("movement_date", from + "T00:00:00").lte("movement_date", to + "T23:59:59")
     ]);
