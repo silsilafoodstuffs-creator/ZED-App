@@ -56,6 +56,7 @@ export default function LiveBusinessWorkspace({name}:{name:string}){
  };
  useEffect(()=>{void load();},[d.table,companyId,page]);
  const visible=useMemo(()=>rows.filter(r=>d.cols.some(c=>String(r[c.key]??"").toLowerCase().includes(query.toLowerCase()))&&d.cols.every(c=>String(r[c.key]??"").toLowerCase().includes((columnFilters[c.key]||"").toLowerCase()))),[rows,query,d,columnFilters]);
+ const exportCsv=()=>{const csv=[d.cols.map(c=>c.label),...visible.map(r=>d.cols.map(c=>r[c.key]??""))].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="zed-export.csv";a.click();URL.revokeObjectURL(url);};
  const stats=d.cols.filter(c=>c.kind==="money"||c.kind==="percent").slice(0,2);
  return <section className="live-business" dir="rtl">
   <header className="live-business-head"><span><Icon size={23}/></span><div><small>وحدة تشغيلية متصلة بقاعدة بيانات المنشأة</small><h2>{d.title}</h2><p>{d.note}</p></div><b>{count.toLocaleString("ar-EG")} سجل</b></header>
