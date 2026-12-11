@@ -645,9 +645,18 @@ test("operational master and movement modules open as real workspaces", async ({
     { group: "المقاولات", section: "حركات", name: "أوامر الإسناد", heading: "أوامر إسناد الأعمال للمقاولين" }
   ];
 
+  let openGroup = "";
+  let openSection = "";
   for (const module of modules) {
-    await page.locator(".nav-main-toggle").filter({ hasText: module.group }).click();
-    await page.locator(".nav-subgroup-toggle").filter({ hasText: module.section }).click();
+    if (openGroup !== module.group) {
+      await page.locator(".nav-main-toggle").filter({ hasText: module.group }).click();
+      openGroup = module.group;
+      openSection = "";
+    }
+    if (openSection !== module.section) {
+      await page.locator(".nav-subgroup-toggle").filter({ hasText: module.section }).click();
+      openSection = module.section;
+    }
     await page.locator(".nav-item").filter({ hasText: module.name }).click();
     await expect(page.getByRole("heading", { name: module.heading, exact: true })).toBeVisible();
     await expect(page.getByRole("alert").filter({ hasText: "يجب تسجيل الدخول إلى المنشأة" })).toBeVisible();
