@@ -43,7 +43,7 @@ export default function UsersWorkspace(){
  const filteredTypes=types.filter(x=>(x.type_code_display+" "+x.name_ar+" "+x.description).toLowerCase().includes(query.toLowerCase()));
  const filteredClasses=classes.filter(x=>(x.classification_code_display+" "+x.name_ar+" "+(typeMap.get(x.user_type_id)||"")).toLowerCase().includes(query.toLowerCase()));
  const filteredTemplates=templates.filter(x=>(x.template_code_display+" "+x.name_ar).toLowerCase().includes(query.toLowerCase()));
- const filteredMatrix=matrix.filter(x=>(x.menu_name+" "+x.submenu_name+" "+x.page_name+" "+(users.find(u=>u.auth_user_id===x.user_id)?.name_ar||"")).toLowerCase().includes(query.toLowerCase()));
+ const filteredMatrix=matrix.filter(x=>(x.menu_name+" "+x.submenu_name+" "+x.page_name+" "+(users.find(u=>u.id===x.user_id)?.name_ar||"")).toLowerCase().includes(query.toLowerCase()));
  const title=tab==="users"?"سجل المستخدمين":tab==="types"?"أنواع الحسابات":tab==="classes"?"تصنيفات المستخدمين":tab==="templates"?"قوالب الصلاحيات":"الصلاحيات الفعلية حسب المستخدم والشاشة";
  const exportCsv=()=>{
   let rows:string[][]=[],headers:string[]=[];
