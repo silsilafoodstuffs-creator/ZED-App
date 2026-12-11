@@ -47,13 +47,17 @@ export default function PurchaseOrderWorkspace(){
   const failure=p.error||w.error||s.error||o.error;
   if(failure){setError("تعذر تحميل أوامر الشراء ومصادر التوريد: "+failure.message);setLoading(false);return;}
   setSuppliers((p.data||[]) as Party[]);setWarehouses((w.data||[]) as Warehouse[]);
+  const usedSourceIds=new Set<string>((o.data||[]).flatMap((order:any)=>order.source_document_ids||[]));
+  const availableSources=((s.data||[]) as SupplyDoc[]).filter(source=>!usedSourceIds.has(source.id));
   setSupplyDocs((s.data||[]) as SupplyDoc[]);setOrders((o.data||[]) as PurchaseOrder[]);
-  setSelectedSourceId(old=>(s.data||[]).some((x:any)=>x.id===old)?old:((s.data||[])[0]?.id||""));
+  setSelectedSourceId(old=>availableSources.some(source=>source.id===old)?old:(availableSources[0]?.id||""));
   setLoading(false);
  },[companyId,live]);
 
  useEffect(()=>{void loadData();},[loadData]);
- const selectedSource=supplyDocs.find(x=>x.id===selectedSourceId);
+ const usedSourceIds=useMemo(()=>new Set(orders.flatMap(order=>order.source_document_ids||[])),[orders]);
+ const availableSupplyDocs=useMemo(()=>supplyDocs.filter(source=>!usedSourceIds.has(source.id)),[supplyDocs,usedSourceIds]);
+ const selectedSource=availableSupplyDocs.find(x=>x.id===selectedSourceId);
  const supplierMap=useMemo(()=>new Map(suppliers.map(x=>[x.id,x.party_name])),[suppliers]);
  const warehouseMap=useMemo(()=>new Map(warehouses.map(x=>[x.id,x.warehouse_name])),[warehouses]);
  const sourceMap=useMemo(()=>new Map(supplyDocs.map(x=>[x.id,x.document_number])),[supplyDocs]);
@@ -80,6 +84,9 @@ export default function PurchaseOrderWorkspace(){
 
  const createOrder=async()=>{
   if(!supabase||!canManage||!selectedSource){setError("اختر مستند توريد صالحًا من نفس المنشأة.");return;}
+  const {data:existingOrder,error:duplicateError}=await supabase.from("erp_purchase_documents").select("id").eq("company_id",companyId).eq("document_type","order").contains("source_document_ids",[selectedSource.id]).maybeSingle();
+  if(duplicateError){setError("تعذر التحقق من استخدام مستند التوريد: "+duplicateError.message);return;}
+  if(existingOrder){setError("تم إنشاء أمر شراء بالفعل من مستند التوريد المحدد؛ اختر مستندًا آخر.");await loadData();return;}
   if(!sourceLines.length){setError("مستند التوريد المحدد لا يحتوي على بنود قابلة للنسخ.");return;}
   const supplier=suppliers.find(x=>x.id===selectedSource.supplier_id);
   const warehouse=warehouses.find(x=>x.id===selectedSource.warehouse_id);
@@ -148,7 +155,7 @@ export default function PurchaseOrderWorkspace(){
   <div className="purchase-orders-note"><AlertCircle size={17}/> أمر الشراء لا يضيف مخزونًا ولا ينشئ قيدًا محاسبيًا. الاستلام والفاتورة لهما مستندات مستقلة في دورة المشتريات.</div>
   {canManage&&<div className="purchase-orders-create">
    <h3><FilePlus size={17}/> إنشاء أمر شراء من مستند توريد</h3>
-   <label>مستند التوريد المصدر<select value={selectedSourceId} onChange={e=>setSelectedSourceId(e.target.value)}><option value="">اختر مستند توريد</option>{supplyDocs.map(doc=><option key={doc.id} value={doc.id}>{doc.document_number} — {supplierMap.get(doc.supplier_id)||"مورد"} — {dateLabel(doc.document_date)} — {statusLabel(doc.status)}</option>)}</select></label>
+   <label>مستند التوريد المصدر<select value={selectedSourceId} onChange={e=>setSelectedSourceId(e.target.value)}><option value="">اختر مستند توريد</option>{availableSupplyDocs.map(doc=><option key={doc.id} value={doc.id}>{doc.document_number} — {supplierMap.get(doc.supplier_id)||"مورد"} — {dateLabel(doc.document_date)} — {statusLabel(doc.status)}</option>)}</select></label>
    {selectedSource&&<div className="purchase-orders-source"><span>المورد: <b>{supplierMap.get(selectedSource.supplier_id)||"—"}</b></span><span>المخزن: <b>{warehouseMap.get(selectedSource.warehouse_id)||"—"}</b></span><span>الإجمالي: <b>{money(Number(selectedSource.grand_total))} ج.م</b></span><span>البنود: <b>{lineLoading?"جارٍ التحميل":sourceLines.length}</b></span></div>}
    {sourceLines.length>0&&<div className="purchase-orders-lines"><b>البنود التي سيتم نسخها</b><div>{sourceLines.map(line=><span key={line.id}>{line.item_code||"—"} — {line.item_name||"صنف"} × {money(Number(line.quantity))} = {money(Number(line.quantity)*Number(line.unit_price)-Number(line.discount_amount||0)+Number(line.tax_amount||0))} ج.م</span>)}</div></div>}
    <label>ملاحظات أمر الشراء<textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={2} placeholder="ملاحظات اختيارية"/></label>
@@ -160,7 +167,7 @@ export default function PurchaseOrderWorkspace(){
   {loading?<div className="purchase-orders-empty">جارٍ تحميل أوامر الشراء...</div>:orders.length?<div className="purchase-orders-table-wrap"><table><thead><tr><th>رقم الأمر</th><th>التاريخ</th><th>المورد</th><th>مستند التوريد</th><th>المخزن</th><th>الإجمالي</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>{orders.map(doc=><tr key={doc.id}><td>{doc.document_number}</td><td>{dateLabel(doc.document_date)}</td><td>{supplierMap.get(doc.supplier_id)||"—"}</td><td>{(doc.source_document_ids||[]).map(id=>sourceMap.get(id)||"مستند مصدر").join("، ")||"—"}</td><td>{warehouseMap.get(doc.warehouse_id)||"—"}</td><td>{money(Number(doc.grand_total))} ج.م</td><td><span className={"purchase-order-status "+doc.status}>{statusLabel(doc.status)}</span></td><td className="purchase-orders-actions"><button type="button" onClick={()=>void toggleDetails(doc)}><Eye size={14}/> البنود</button>{canManage&&doc.status==="draft"&&<><button type="button" onClick={()=>void approve(doc)} disabled={saving}><PackageCheck size={14}/> اعتماد</button><button type="button" onClick={()=>void cancel(doc)} disabled={saving}><Ban size={14}/> إلغاء</button></>}</td></tr>)}</tbody></table>
    {detailsId&&<div className="purchase-orders-detail"><b>تفاصيل الأمر</b>{detailsLoading?"جارٍ تحميل البنود...":details.length?<ul>{details.map(x=><li key={x.id}>{x.item_code||"—"} — {x.item_name||"صنف"} · {money(Number(x.quantity))} × {money(Number(x.unit_price))} ج.م</li>)}</ul>:"لا توجد بنود."}</div>}
   </div>:<div className="purchase-orders-empty">لا توجد أوامر شراء مسجلة حتى الآن.</div>}
-  {!supplyDocs.length&&<div className="purchase-orders-empty">لا توجد مستندات توريد مصدر متاحة. أنشئ مستند التوريد أولًا من دورة المشتريات.</div>}
+  {!availableSupplyDocs.length&&<div className="purchase-orders-empty">لا توجد مستندات توريد غير مستخدمة مصدر متاحة. أنشئ مستند التوريد أولًا من دورة المشتريات.</div>}
   {!canManage&&<p className="purchase-orders-footnote">عرض أوامر الشراء متاح حسب صلاحيات المنشأة؛ الإنشاء والاعتماد والإلغاء متاحة لمالك المنشأة أو مدير النظام فقط.</p>}
  </section>;
 }
