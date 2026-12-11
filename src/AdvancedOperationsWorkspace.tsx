@@ -31,12 +31,13 @@ export default function AdvancedOperationsWorkspace({name}:{name:string}){
  const [editing,setEditing]=useState<any|null>(null),[draft,setDraft]=useState<Record<string,any>>({}),[saving,setSaving]=useState(false);
  const [lookupOptions,setLookupOptions]=useState<Record<string,{id:string;label:string}[]>>({});
  useEffect(()=>{
-  if(!supabase||!companyId)return;
+  const client=supabase;
+  if(!client||!companyId)return;
   const lookups=new Map<string,Lookup>();
   for(const field of def.fields)if(field.lookup)lookups.set(field.lookup.table,field.lookup);
   let cancelled=false;
   void Promise.all([...lookups.entries()].map(async([table,config])=>{
-   let request=supabase.from(table).select("id,"+config.labelField).limit(500);
+   let request=client.from(table).select("id,"+config.labelField).limit(500);
    if(config.companyScoped!==false)request=request.eq("company_id",companyId);
    else if(table==="erp_geo_areas")request=request.eq("is_active",true);
    const result=await request;
