@@ -78,20 +78,41 @@ for(const [name,title] of [["حملات تسويقية","الحملات التس
 for(const [name,title] of [["الشحن والنقل","سجلات الشحن والنقل"]])defs[name]={...defs["أذون التجهيز"],title,note:"عرض أذون تجهيز وتحميل وتسليم الطلبات. لا يتضمن تتبع المركبات أو مواقع السائقين."};
 
 for(const [name,title] of [["تقارير الفاتورة الإلكترونية","تقارير الفاتورة الإلكترونية"],["تقارير النشاط","تقارير النشاط"],["تشغيل النشاط","تشغيل النشاط"]])defs[name]={...defs[name==="تقارير الفاتورة الإلكترونية"?"الفاتورة الإلكترونية":"مركز النشاط"],title,note:name==="تقارير الفاتورة الإلكترونية"?"ملخص عمليات التكامل الإلكتروني المسجلة فقط — لا ينفذ إرسالًا أو إعادة إرسال.":"عرض سجلات النشاط والعمليات وتواريخ الاستحقاق المسجلة في مركز النشاط."};
+const relationLookups:Record<string,{table:string;labelField:string}>={
+ supplier_id:{table:"erp_parties",labelField:"party_name"},customer_id:{table:"erp_parties",labelField:"party_name"},party_id:{table:"erp_parties",labelField:"party_name"},
+ warehouse_id:{table:"erp_warehouses",labelField:"warehouse_name"},branch_id:{table:"erp_branches",labelField:"branch_name"},item_id:{table:"erp_items",labelField:"item_name"},
+ project_id:{table:"erp_construction_projects",labelField:"name"},lead_id:{table:"erp_crm_leads",labelField:"title"},subcontractor_id:{table:"erp_subcontractors",labelField:"contractor_code"},
+ vehicle_id:{table:"erp_fleet_vehicles",labelField:"plate_number"},work_center_id:{table:"erp_manufacturing_work_centers",labelField:"name"},employee_id:{table:"erp_employees",labelField:"full_name"},
+ cashbox_id:{table:"erp_cashboxes",labelField:"cashbox_name"}
+};
 const money=(v:any)=>v==null?"—":new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2}).format(Number(v))+" ج.م";
 const val=(v:any,c:Col)=>c.key==="is_active"?<input className="zed-bool-check" type="checkbox" checked={v===true} disabled readOnly aria-label={v===true?"نشط":"لا"}/>:v==null||v===""?"—":c.kind==="money"?money(v):c.kind==="date"?new Date(v).toLocaleDateString("ar-EG"):c.kind==="percent"?Number(v).toLocaleString("ar-EG")+"%":c.kind==="status"?(v===true?"نشط":v===false?"موقوف":String(v)):String(v);
 export default function LiveBusinessWorkspace({name}:{name:string}){
  const d=defs[name],Icon=d?.icon||Database,title=d?.title||name,note=d?.note||"لم يتم إعداد مصدر بيانات معتمد لهذه الشاشة بعد.",columns=d?.cols||[],companyId=sessionStorage.getItem("zed-company-id")||"";
- const [rows,setRows]=useState<any[]>([]),[query,setQuery]=useState(""),[columnFilters,setColumnFilters]=useState<Record<string,string>>({}),[loading,setLoading]=useState(true),[error,setError]=useState(""),[count,setCount]=useState(0),[page,setPage]=useState(0);
+ const [rows,setRows]=useState<any[]>([]),[query,setQuery]=useState(""),[columnFilters,setColumnFilters]=useState<Record<string,string>>({}),[loading,setLoading]=useState(true),[error,setError]=useState(""),[count,setCount]=useState(0),[page,setPage]=useState(0),[lookupLabels,setLookupLabels]=useState<Record<string,Record<string,string>>>({});
  const load=async()=>{if(!d){setRows([]);setCount(0);setLoading(false);setError("لا يوجد تعريف موثّق لمصدر بيانات شاشة «"+name+"». تم إيقاف العرض بدلًا من إظهار بيانات وحدة أخرى.");return;}if(!supabase||!companyId){setLoading(false);setError("تسجيل دخول المنشأة مطلوب لعرض البيانات الفعلية.");return;}setLoading(true);setError("");
   const base=supabase.from(d.table).select(columns.map(c=>c.key).join(","),{count:"exact"}).eq("company_id",companyId);
   const scoped=d.filter?base.in(d.filter.key,d.filter.values):base;
   const {data,error,count}=await scoped.order(d.order,{ascending:false,nullsFirst:false}).range(page*50,page*50+49);
-  if(error){setRows([]);setError("تعذر قراءة "+d.table+": "+error.message);}else{setRows(data||[]);setCount(count||0);}setLoading(false);
+  if(error){setRows([]);setLookupLabels({});setError("تعذر قراءة "+d.table+": "+error.message);}else{
+   const loadedRows=data||[],nextLabels:Record<string,Record<string,string>>={};
+   const linkedColumns=columns.filter(col=>relationLookups[col.key]&&loadedRows.some(row=>row[col.key]));
+   const linkedResults=await Promise.all(linkedColumns.map(async col=>{
+    const spec=relationLookups[col.key],ids=[...new Set(loadedRows.map(row=>row[col.key]).filter(Boolean).map(String))];
+    if(!ids.length)return {key:col.key,labels:{},error:null};
+    const result=await supabase.from(spec.table).select("id,"+spec.labelField).eq("company_id",companyId).in("id",ids);
+    return {key:col.key,labels:Object.fromEntries((result.data||[]).map((row:any)=>[String(row.id),String(row[spec.labelField]||"")]).filter((entry:any[])=>entry[1])),error:result.error};
+   }));
+   for(const linked of linkedResults)nextLabels[linked.key]=linked.labels;
+   setRows(loadedRows);setLookupLabels(nextLabels);setCount(count||0);
+   const failedLookup=linkedResults.find(linked=>linked.error);
+   if(failedLookup)setError("تم تحميل السجلات لكن تعذر تحميل بعض أسماء السجلات المرتبطة: "+failedLookup.error.message);
+  }setLoading(false);
  };
  useEffect(()=>{void load();},[d?.table,companyId,page,name]);
- const visible=useMemo(()=>rows.filter(r=>columns.some(c=>String(r[c.key]??"").toLowerCase().includes(query.toLowerCase()))&&columns.every(c=>String(r[c.key]??"").toLowerCase().includes((columnFilters[c.key]||"").toLowerCase()))),[rows,query,d,columnFilters]);
- const exportCsv=()=>{const csv=[columns.map(c=>c.label),...visible.map(r=>columns.map(c=>r[c.key]??""))].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="zed-export.csv";a.click();URL.revokeObjectURL(url);};
+ const displayCell=(row:any,col:Col)=>{const raw=row[col.key];const linked=raw==null?"":lookupLabels[col.key]?.[String(raw)];if(linked)return linked;if(relationLookups[col.key]&&raw)return "غير متاح";return val(raw,col);};
+ const visible=useMemo(()=>rows.filter(r=>columns.some(c=>String(lookupLabels[c.key]?.[String(r[c.key])]??r[c.key]??"").toLowerCase().includes(query.toLowerCase()))&&columns.every(c=>String(lookupLabels[c.key]?.[String(r[c.key])]??r[c.key]??"").toLowerCase().includes((columnFilters[c.key]||"").toLowerCase()))),[rows,query,columns,columnFilters,lookupLabels]);
+ const exportCsv=()=>{const csv=[columns.map(c=>c.label),...visible.map(r=>columns.map(c=>displayCell(r,c)))].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="zed-export.csv";a.click();URL.revokeObjectURL(url);};
  const stats=columns.filter(c=>c.kind==="money"||c.kind==="percent").slice(0,2);
  if(!d)return <section className="live-business" dir="rtl"><header className="live-business-head"><div><h2>{name}</h2></div></header><div className="live-business-error" role="alert">{error||"لم يتم إعداد مصدر بيانات معتمد لهذه الشاشة."}</div></section>;
  return <section className="live-business" dir="rtl">
@@ -99,7 +120,7 @@ export default function LiveBusinessWorkspace({name}:{name:string}){
   <div className="live-business-tools"><div><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="بحث داخل السجلات المعروضة..."/></div><button onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> تحديث</button><button onClick={exportCsv} disabled={!visible.length}><Download size={15}/> تصدير CSV</button></div>
   {error&&<div className="live-business-error">{error}</div>}
   <div className="live-business-caption"><span><Database size={14}/> بيانات المنشأة الفعلية — قراءة مباشرة</span><span>عرض {visible.length} من {count}</span></div>
-  <div className="live-business-table"><table><thead><tr className="column-filter-row">{columns.map(c=><th key={c.key}><input aria-label={"بحث "+c.label} placeholder={"بحث "+c.label} value={columnFilters[c.key]||""} onChange={e=>setColumnFilters(v=>({...v,[c.key]:e.target.value}))}/></th>)}</tr><tr>{columns.map(c=><th key={c.key}>{c.label}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={r.id||i}>{columns.map(c=><td key={c.key}>{val(r[c.key],c)}</td>)}</tr>)}{!loading&&!visible.length&&<tr><td colSpan={columns.length} className="live-business-empty">لا توجد سجلات في هذا العرض.</td></tr>}</tbody></table>{loading&&<div className="live-business-empty">جارٍ تحميل البيانات...</div>}</div>
+  <div className="live-business-table"><table><thead><tr className="column-filter-row">{columns.map(c=><th key={c.key}><input aria-label={"بحث "+c.label} placeholder={"بحث "+c.label} value={columnFilters[c.key]||""} onChange={e=>setColumnFilters(v=>({...v,[c.key]:e.target.value}))}/></th>)}</tr><tr>{columns.map(c=><th key={c.key}>{c.label}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={r.id||i}>{columns.map(c=><td key={c.key}>{displayCell(r,c)}</td>)}</tr>)}{!loading&&!visible.length&&<tr><td colSpan={columns.length} className="live-business-empty">لا توجد سجلات في هذا العرض.</td></tr>}</tbody></table>{loading&&<div className="live-business-empty">جارٍ تحميل البيانات...</div>}</div>
   <footer className="live-business-pager"><button disabled={!page} onClick={()=>setPage(p=>p-1)}>السابق</button><span>صفحة {page+1}</span><button disabled={(page+1)*50>=count} onClick={()=>setPage(p=>p+1)}>التالي</button></footer>
   <p className="live-business-guard">هذه شاشة عرض وربط بيانات. لا تُنشئ أو تعدّل أو ترحّل سجلات إنتاجية تلقائيًا. اعتماد العمليات المالية والضريبية والمخزنية يتطلب استكمال دورة الموافقات والتحقق من صلاحياتها.</p>
  </section>;
