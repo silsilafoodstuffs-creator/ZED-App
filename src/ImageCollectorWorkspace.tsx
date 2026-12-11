@@ -112,7 +112,7 @@ export default function ImageCollectorWorkspace() {
       image_url:null,
       image_source_url:candidate.url,
       image_attribution:attribution
-    }).eq("id",item.id).eq("company_id",companyId).is("image_data",null).select("id").maybeSingle();
+    }).eq("id",item.id).eq("company_id",companyId).is("image_data",null).is("image_url",null).select("id").maybeSingle();
     if (updateError) setError("تعذر حفظ الصورة على الصنف: "+updateError.message);
     else if (!updated) setError("لم يتم الحفظ؛ ربما أضاف مستخدم آخر صورة للصنف أو لا تملك صلاحية تعديله.");
     else {
