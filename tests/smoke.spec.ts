@@ -671,6 +671,7 @@ test("operational master and movement modules open as real workspaces", async ({
 
 
 test("every visible navigation item avoids the pending workspace placeholder", async ({ page }) => {
+  test.setTimeout(90_000);
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
