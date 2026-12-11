@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useState} from "react";
 import {supabase} from "./supabase";
-import {Search,RefreshCw,Database,Users,BriefcaseBusiness,Activity,CalendarDays,Wallet,Star,Package,Factory,Building2,ReceiptText,ShieldCheck,Sparkles,ClipboardList} from "lucide-react";
+import {Search,RefreshCw,Database,Users,BriefcaseBusiness,Activity,CalendarDays,Wallet,Star,Package,Factory,Building2,ReceiptText,ShieldCheck,Sparkles,ClipboardList,Download} from "lucide-react";
 type Col={key:string;label:string;kind?:"money"|"date"|"status"|"percent"};
 type Def={title:string;table:string;cols:Col[];order:string;icon:any;note:string};
 const defs:Record<string,Def>={
@@ -59,7 +59,7 @@ export default function LiveBusinessWorkspace({name}:{name:string}){
  const stats=d.cols.filter(c=>c.kind==="money"||c.kind==="percent").slice(0,2);
  return <section className="live-business" dir="rtl">
   <header className="live-business-head"><span><Icon size={23}/></span><div><small>وحدة تشغيلية متصلة بقاعدة بيانات المنشأة</small><h2>{d.title}</h2><p>{d.note}</p></div><b>{count.toLocaleString("ar-EG")} سجل</b></header>
-  <div className="live-business-tools"><div><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="بحث داخل السجلات المعروضة..."/></div><button onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> تحديث</button></div>
+  <div className="live-business-tools"><div><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="بحث داخل السجلات المعروضة..."/></div><button onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> تحديث</button><button onClick={exportCsv} disabled={!visible.length}><Download size={15}/> تصدير CSV</button></div>
   {error&&<div className="live-business-error">{error}</div>}
   <div className="live-business-caption"><span><Database size={14}/> بيانات المنشأة الفعلية — قراءة مباشرة</span><span>عرض {visible.length} من {count}</span></div>
   <div className="live-business-table"><table><thead><tr className="column-filter-row">{d.cols.map(c=><th key={c.key}><input aria-label={"بحث "+c.label} placeholder={"بحث "+c.label} value={columnFilters[c.key]||""} onChange={e=>setColumnFilters(v=>({...v,[c.key]:e.target.value}))}/></th>)}</tr><tr>{d.cols.map(c=><th key={c.key}>{c.label}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={r.id||i}>{d.cols.map(c=><td key={c.key}>{val(r[c.key],c)}</td>)}</tr>)}{!loading&&!visible.length&&<tr><td colSpan={d.cols.length} className="live-business-empty">لا توجد سجلات في هذا العرض.</td></tr>}</tbody></table>{loading&&<div className="live-business-empty">جارٍ تحميل البيانات...</div>}</div>
