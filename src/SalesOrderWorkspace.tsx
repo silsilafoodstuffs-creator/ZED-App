@@ -19,12 +19,12 @@ export default function SalesOrderWorkspace(){
  const preview=sessionStorage.getItem("zed-preview-mode")==="true";
  const live=Boolean(supabase&&companyId&&userId&&!preview);
  const canManage=["owner","admin"].includes(role)&&live;
- const [customers,setSuppliers]=useState<Party[]>([]);
+ const [customers,setCustomers]=useState<Party[]>([]);
  const [warehouses,setWarehouses]=useState<Warehouse[]>([]);
- const [quotations,setQuotationDocs]=useState<QuotationDoc[]>([]);
+ const [quotations,setQuotations]=useState<QuotationDoc[]>([]);
  const [orders,setOrders]=useState<SalesOrder[]>([]);
- const [selectedQuoteId,setSelectedSourceId]=useState("");
- const [quoteLines,setSourceLines]=useState<Line[]>([]);
+ const [selectedQuoteId,setSelectedQuoteId]=useState("");
+ const [quoteLines,setQuoteLines]=useState<Line[]>([]);
  const [lineLoading,setLineLoading]=useState(false);
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
@@ -46,14 +46,18 @@ export default function SalesOrderWorkspace(){
   ]);
   const failure=p.error||w.error||s.error||o.error;
   if(failure){setError("تعذر تحميل أوامر البيع ومصادر عرض السعر: "+failure.message);setLoading(false);return;}
-  setSuppliers((p.data||[]) as Party[]);setWarehouses((w.data||[]) as Warehouse[]);
-  setQuotationDocs((s.data||[]) as QuotationDoc[]);setOrders((o.data||[]) as SalesOrder[]);
-  setSelectedSourceId(old=>(s.data||[]).some((x:any)=>x.id===old)?old:((s.data||[])[0]?.id||""));
+  setCustomers((p.data||[]) as Party[]);setWarehouses((w.data||[]) as Warehouse[]);
+  setQuotations((s.data||[]) as QuotationDoc[]);setOrders((o.data||[]) as SalesOrder[]);
+  const usedQuoteIds=new Set<string>((o.data||[]).flatMap((order:any)=>order.source_document_ids||[]));
+  const availableQuotes=((s.data||[]) as QuotationDoc[]).filter(quote=>!usedQuoteIds.has(quote.id));
+  setSelectedQuoteId(old=>availableQuotes.some(quote=>quote.id===old)?old:(availableQuotes[0]?.id||""));
   setLoading(false);
  },[companyId,live]);
 
  useEffect(()=>{void loadData();},[loadData]);
- const selectedQuote=quotations.find(x=>x.id===selectedQuoteId);
+ const usedQuoteIds=useMemo(()=>new Set(orders.flatMap(order=>order.source_document_ids||[])),[orders]);
+ const availableQuotations=useMemo(()=>quotations.filter(quote=>!usedQuoteIds.has(quote.id)),[quotations,usedQuoteIds]);
+ const selectedQuote=availableQuotations.find(x=>x.id===selectedQuoteId);
  const customerMap=useMemo(()=>new Map(customers.map(x=>[x.id,x.party_name])),[customers]);
  const warehouseMap=useMemo(()=>new Map(warehouses.map(x=>[x.id,x.warehouse_name])),[warehouses]);
  const quoteMap=useMemo(()=>new Map(quotations.map(x=>[x.id,x.document_number])),[quotations]);
@@ -61,17 +65,17 @@ export default function SalesOrderWorkspace(){
  useEffect(()=>{
   let active=true;
   const fetchLines=async()=>{
-   if(!supabase||!selectedQuoteId){setSourceLines([]);return;}
+   if(!supabase||!selectedQuoteId){setQuoteLines([]);return;}
    setLineLoading(true);
    const {data,error:lineError}=await supabase.from("erp_sales_lines").select("id,item_id,quantity,unit_price,discount_amount,tax_amount,unit_id,unit_code,conversion_factor,base_quantity").eq("document_id",selectedQuoteId).order("created_at");
    if(!active)return;
-   if(lineError){setError("تعذر تحميل بنود عرض السعر: "+lineError.message);setSourceLines([]);setLineLoading(false);return;}
+   if(lineError){setError("تعذر تحميل بنود عرض السعر: "+lineError.message);setQuoteLines([]);setLineLoading(false);return;}
    const rows=(data||[]) as Line[];
    const itemIds=[...new Set(rows.map(x=>x.item_id))];
    const {data:items,error:itemError}=itemIds.length?await supabase.from("erp_items").select("id,item_name,item_code").eq("company_id",companyId).in("id",itemIds):{data:[],error:null};
    if(!active)return;
-   if(itemError){setError("تعذر تحميل أسماء الأصناف: "+itemError.message);setSourceLines([]);}
-   else{const map=new Map((items||[]).map((x:any)=>[x.id,x]));setSourceLines(rows.map(x=>({...x,...(map.get(x.item_id)||{})})))}
+   if(itemError){setError("تعذر تحميل أسماء الأصناف: "+itemError.message);setQuoteLines([]);}
+   else{const map=new Map((items||[]).map((x:any)=>[x.id,x]));setQuoteLines(rows.map(x=>({...x,...(map.get(x.item_id)||{})})))}
    setLineLoading(false);
   };
   void fetchLines();
@@ -84,6 +88,7 @@ export default function SalesOrderWorkspace(){
   const customer=customers.find(x=>x.id===selectedQuote.customer_id);
   const warehouse=warehouses.find(x=>x.id===selectedQuote.warehouse_id);
   if(!customer||!warehouse){setError("العميل أو المخزن المرتبط بعرض السعر غير متاح.");return;}
+  if(orders.some(order=>(order.source_document_ids||[]).includes(selectedQuote.id))){setError("تم إنشاء أمر بيع بالفعل من عرض السعر المحدد؛ اختر عرضًا آخر.");return;}
   setSaving(true);setError("");setNotice("");
   const header={
    company_id:companyId,branch_id:selectedQuote.branch_id||warehouse.branch_id,warehouse_id:selectedQuote.warehouse_id,
@@ -96,7 +101,7 @@ export default function SalesOrderWorkspace(){
   const payload=quoteLines.map(line=>({item_id:line.item_id,quantity:Number(line.quantity),unit_price:Number(line.unit_price),discount:Number(line.discount_amount||0),tax:Number(line.tax_amount||0),unit_id:line.unit_id||null}));
   const {error:lineError}=await supabase.rpc("erp_add_operational_document_lines_v2",{p_document_id:doc.id,p_kind:"sales",p_lines:payload});
   if(lineError){
-   const {error:cleanupError}=await supabase.from("erp_sales_documents").delete().eq("id",doc.id).eq("company_id",companyId).eq("status","draft");
+   const {error:cleanupError}=await supabase.from("erp_sales_documents").delete().eq("id",doc.id).eq("company_id",companyId).eq("document_type","order").eq("status","draft").select("id").maybeSingle();
    setError("تعذر نسخ بنود عرض السعر إلى أمر البيع: "+lineError.message+(cleanupError? " كما تعذر حذف المسودة الفارغة؛ راجع المستند "+doc.document_number+".":" تم التراجع عن المسودة الفارغة."));
    setSaving(false);return;
   }
@@ -139,27 +144,27 @@ export default function SalesOrderWorkspace(){
   setDetailsLoading(false);
  };
 
- if(preview)return <section className="sales-orders sales-orders" dir="rtl"><header><ClipboardList/><div><h2>أوامر البيع</h2><p>إنشاء واعتماد أوامر البيع المرتبطة بعروض الأسعار.</p></div></header><div className="purchase-orders-guard" role="status"><ShieldCheck/> وضع المعاينة للقراءة فقط؛ لا يمكن إنشاء أو اعتماد مستندات شراء حقيقية.</div><div className="purchase-orders-empty"><h3>أوامر البيع المسجلة</h3><p>لا يتم تحميل بيانات المنشأة أو عرض مستنداتها الحقيقية في وضع المعاينة.</p></div></section>;
+ if(preview)return <section className="sales-orders sales-orders" dir="rtl"><header><ClipboardList/><div><h2>أوامر البيع المسجلة</h2><p>إنشاء واعتماد أوامر البيع المرتبطة بعروض الأسعار.</p></div></header><div className="purchase-orders-guard" role="status"><ShieldCheck/> وضع المعاينة للقراءة فقط؛ لا يمكن إنشاء أو اعتماد مستندات بيع حقيقية.</div><div className="purchase-orders-empty"><h3>أوامر البيع المسجلة</h3><p>لا يتم تحميل بيانات المنشأة أو عرض مستنداتها الحقيقية في وضع المعاينة.</p></div></section>;
  if(!live)return <section className="purchase-orders sales-orders" dir="rtl"><header><ClipboardList/><div><h2>أوامر البيع المسجلة</h2><p>إنشاء واعتماد أوامر البيع المرتبطة بعروض أسعار معتمدة.</p></div></header><div className="purchase-orders-guard" role="alert">سجّل الدخول إلى المنشأة لفتح أوامر البيع الحقيقية.</div></section>;
 
- return <section className="purchase-orders" dir="rtl">
-  <header><span className="purchase-orders-icon"><ClipboardList size={22}/></span><div><small>دورة مبيعات مرتبطة بالمستندات المصدر</small><h2>أوامر البيع</h2><p>أنشئ أمر بيع من عرض سعر قائم، ثم اعتمده دون ترحيل مخزني أو محاسبي.</p></div><b>{orders.length} أمر شراء</b></header>
+ return <section className="purchase-orders sales-orders" dir="rtl">
+  <header><span className="purchase-orders-icon"><ClipboardList size={22}/></span><div><small>دورة مبيعات مرتبطة بالمستندات المصدر</small><h2>أوامر البيع المسجلة</h2><p>أنشئ أمر بيع من عرض سعر قائم، ثم اعتمده دون ترحيل مخزني أو محاسبي.</p></div><b>{orders.length} أمر بيع</b></header>
   <div className="purchase-orders-note"><AlertCircle size={17}/> أمر البيع لا يضيف مخزونًا ولا ينشئ قيدًا محاسبيًا. إذن التسليم والفاتورة لهما مستندات مستقلة في دورة المبيعات.</div>
   {canManage&&<div className="purchase-orders-create">
-   <h3><FilePlus size={17}/> إنشاء أمر شراء من عرض سعر</h3>
-   <label>عرض السعر المصدر<select value={selectedQuoteId} onChange={e=>setSelectedSourceId(e.target.value)}><option value="">اختر عرض سعر</option>{quotations.map(doc=><option key={doc.id} value={doc.id}>{doc.document_number} — {customerMap.get(doc.customer_id)||"عميل"} — {dateLabel(doc.document_date)} — {statusLabel(doc.status)}</option>)}</select></label>
+   <h3><FilePlus size={17}/> إنشاء أمر بيع من عرض سعر معتمد</h3>
+   <label>عرض السعر المصدر<select value={selectedQuoteId} onChange={e=>setSelectedQuoteId(e.target.value)}><option value="">اختر عرض سعر</option>{availableQuotations.map(doc=><option key={doc.id} value={doc.id}>{doc.document_number} — {customerMap.get(doc.customer_id)||"عميل"} — {dateLabel(doc.document_date)} — {statusLabel(doc.status)}</option>)}</select></label>
    {selectedQuote&&<div className="purchase-orders-source"><span>العميل: <b>{customerMap.get(selectedQuote.customer_id)||"—"}</b></span><span>المخزن: <b>{warehouseMap.get(selectedQuote.warehouse_id)||"—"}</b></span><span>الإجمالي: <b>{money(Number(selectedQuote.grand_total))} ج.م</b></span><span>البنود: <b>{lineLoading?"جارٍ التحميل":quoteLines.length}</b></span></div>}
    {quoteLines.length>0&&<div className="purchase-orders-lines"><b>البنود التي سيتم نسخها</b><div>{quoteLines.map(line=><span key={line.id}>{line.item_code||"—"} — {line.item_name||"صنف"} × {money(Number(line.quantity))} = {money(Number(line.quantity)*Number(line.unit_price)-Number(line.discount_amount||0)+Number(line.tax_amount||0))} ج.م</span>)}</div></div>}
    <label>ملاحظات أمر البيع<textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={2} placeholder="ملاحظات اختيارية"/></label>
-   <button type="button" onClick={()=>void createOrder()} disabled={saving||lineLoading||!selectedQuote||!quoteLines.length}><FilePlus size={15}/>{saving?"جارٍ إنشاء الأمر...":"إنشاء مسودة أمر شراء"}</button>
+   <button type="button" onClick={()=>void createOrder()} disabled={saving||lineLoading||!selectedQuote||!quoteLines.length}><FilePlus size={15}/>{saving?"جارٍ إنشاء الأمر...":"إنشاء مسودة أمر بيع"}</button>
   </div>}
   {error&&<div className="purchase-orders-error" role="alert">{error}</div>}
   {notice&&<div className="purchase-orders-success" role="status"><CheckCircle2 size={16}/>{notice}</div>}
   <div className="purchase-orders-list-head"><h3>أوامر البيع المسجلة</h3><button type="button" onClick={()=>void loadData()} disabled={loading}><RefreshCw size={15}/> تحديث</button></div>
-  {loading?<div className="purchase-orders-empty">جارٍ تحميل أوامر البيع...</div>:orders.length?<div className="purchase-orders-table-wrap"><table><thead><tr><th>رقم الأمر</th><th>التاريخ</th><th>العميل</th><th>عرض السعر</th><th>المخزن</th><th>الإجمالي</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>{orders.map(doc=><tr key={doc.id}><td>{doc.document_number}</td><td>{dateLabel(doc.document_date)}</td><td>{customerMap.get(doc.customer_id)||"—"}</td><td>{(doc.source_document_ids||[]).map(id=>quoteMap.get(id)||"مستند مصدر").join("، ")||"—"}</td><td>{warehouseMap.get(doc.warehouse_id)||"—"}</td><td>{money(Number(doc.grand_total))} ج.م</td><td><span className={"purchase-order-status "+doc.status}>{statusLabel(doc.status)}</span></td><td className="purchase-orders-actions"><button type="button" onClick={()=>void toggleDetails(doc)}><Eye size={14}/> البنود</button>{canManage&&doc.status==="draft"&&<><button type="button" onClick={()=>void approve(doc)} disabled={saving}><PackageCheck size={14}/> اعتماد</button><button type="button" onClick={()=>void cancel(doc)} disabled={saving}><Ban size={14}/> إلغاء</button></>}</td></tr>)}</tbody></table>
+  {loading?<div className="purchase-orders-empty">جارٍ تحميل أوامر البيع...</div>:orders.length?<div className="purchase-orders-table-wrap"><table><thead><tr><th>رقم الأمر</th><th>التاريخ</th><th>العميل</th><th>عرض السعر</th><th>المخزن</th><th>الإجمالي</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>{orders.map(doc=><tr key={doc.id}><td>{doc.document_number}</td><td>{dateLabel(doc.document_date)}</td><td>{customerMap.get(doc.customer_id)||"—"}</td><td>{(doc.source_document_ids||[]).map(id=>quoteMap.get(id)||"عرض سعر مصدر").join("، ")||"—"}</td><td>{warehouseMap.get(doc.warehouse_id)||"—"}</td><td>{money(Number(doc.grand_total))} ج.م</td><td><span className={"purchase-order-status "+doc.status}>{statusLabel(doc.status)}</span></td><td className="purchase-orders-actions"><button type="button" onClick={()=>void toggleDetails(doc)}><Eye size={14}/> البنود</button>{canManage&&doc.status==="draft"&&<><button type="button" onClick={()=>void approve(doc)} disabled={saving}><PackageCheck size={14}/> اعتماد</button><button type="button" onClick={()=>void cancel(doc)} disabled={saving}><Ban size={14}/> إلغاء</button></>}</td></tr>)}</tbody></table>
    {detailsId&&<div className="purchase-orders-detail"><b>تفاصيل الأمر</b>{detailsLoading?"جارٍ تحميل البنود...":details.length?<ul>{details.map(x=><li key={x.id}>{x.item_code||"—"} — {x.item_name||"صنف"} · {money(Number(x.quantity))} × {money(Number(x.unit_price))} ج.م</li>)}</ul>:"لا توجد بنود."}</div>}
-  </div>:<div className="purchase-orders-empty">لا توجد أوامر شراء مسجلة حتى الآن.</div>}
-  {!quotations.length&&<div className="purchase-orders-empty">لا توجد مستندات عرض سعر مصدر متاحة. أنشئ عرض السعر أولًا من دورة المبيعات.</div>}
+  </div>:<div className="purchase-orders-empty">لا توجد أوامر بيع مسجلة حتى الآن.</div>}
+  {!availableQuotations.length&&<div className="purchase-orders-empty">لا توجد عروض أسعار معتمدة غير مستخدمة. أنشئ واعتمد عرض سعر أولًا من شاشة عروض الأسعار.</div>}
   {!canManage&&<p className="purchase-orders-footnote">عرض أوامر البيع متاح حسب صلاحيات المنشأة؛ الإنشاء والاعتماد والإلغاء متاحة لمالك المنشأة أو مدير النظام فقط.</p>}
  </section>;
 }
