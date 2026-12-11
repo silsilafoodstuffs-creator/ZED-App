@@ -15,7 +15,7 @@ export default function LiveMasterDataWorkspace({kind}:{kind:Kind}){
  const [rows,setRows]=useState<Row[]>([]),[query,setQuery]=useState(""),[columnFilters,setColumnFilters]=useState<Record<string,string>>({}),[level,setLevel]=useState("الكل"),[loading,setLoading]=useState(true),[error,setError]=useState(""),[total,setTotal]=useState(0),[page,setPage]=useState(0);
  const load=async()=>{if(!supabase||!companyId){setError("سجّل الدخول إلى المنشأة لعرض البيانات الفعلية.");setLoading(false);return;}setLoading(true);setError("");
  let q=supabase.from(cfg.table).select(cfg.fields,{count:"exact"}).eq("company_id",companyId).order(kind==="geo"?"geo_code":kind==="categories"?"category_code":kind==="brands"?"brand_code":"group_code").range(page*100,page*100+99);
- if(query.trim()){const parts=cfg.search.map(k=>k+" .ilike .%"+query.trim()+"%");q=q.or(parts.map(x=>x.replace(" .ilike .","")).join(","));}
+ if(query.trim()){const term=query.trim().replace(/[\\%_(),]/g,ch=>"\\"+ch);q=q.or(cfg.search.map(k=>`${k}.ilike.%${term}%`).join(","));}
  if(kind==="geo"&&level!=="الكل")q=q.eq("level",level);
  const {data,error,count}=await q;if(error){setError("تعذر تحميل البيانات من "+cfg.table+": "+error.message);setRows([]);}else{setRows(data||[]);setTotal(count||0);}setLoading(false);
  };
