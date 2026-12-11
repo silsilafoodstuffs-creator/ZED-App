@@ -446,8 +446,6 @@ test("general program settings and tax integration status read the saved company
   await page.goto("/");
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
 
-  await page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" }).click();
-  await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
   await page.locator(".nav-item").filter({ hasText: "إعدادات عامة" }).click();
   await expect(page.getByRole("heading", { name: "إعدادات البرنامج والهوية", exact: true })).toBeVisible();
 
