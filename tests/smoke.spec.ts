@@ -550,7 +550,7 @@ test("API integration screen is safely unavailable in preview mode", async ({ pa
   await page.goto("/");
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
   await page.getByRole("button", { name: "حركات" }).click();
-  await page.getByRole("button", { name: "الربط مع برامج أخرى (API)" }).click();
+  await page.getByRole("button", { name: "الربط مع برامج أخرى (API)", exact: true }).click();
   await expect(page.getByRole("heading", { name: "الربط مع برامج أخرى (API)" })).toBeVisible();
   await expect(page.getByRole("status").getByText(/وضع المعاينة لا يتيح/)).toBeVisible();
   await expect(page.getByRole("button", { name: "إصدار مفتاح API" })).toHaveCount(0);
