@@ -414,3 +414,27 @@ test("fixed assets, customer complaints and marketing campaigns open live compan
   await expect(page.getByRole("heading", { name: "الحملات التسويقية", exact: true })).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
+
+
+test("cost centers, price lists and operational reports open their live company data", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "الإدارة المالية" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
+  await page.locator(".nav-item").filter({ hasText: "مراكز التكلفة" }).click();
+  await expect(page.getByRole("heading", { name: "مراكز التكلفة", exact: true })).toBeVisible();
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "المبيعات" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
+  await page.locator(".nav-item").filter({ hasText: "عروض الأسعار" }).click();
+  await expect(page.getByRole("heading", { name: "قوائم الأسعار والعروض", exact: true })).toBeVisible();
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "إدارة النشاط" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "تقارير" }).click();
+  await page.locator(".nav-item").filter({ hasText: "تقارير النشاط" }).click();
+  await expect(page.getByRole("heading", { name: "تقارير النشاط", exact: true })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
