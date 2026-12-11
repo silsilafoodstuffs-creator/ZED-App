@@ -380,7 +380,8 @@ test("user and permission center never displays fabricated production users", as
   await page.goto("/");
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
   await page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" }).click();
-  await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
+  // "بيانات أساسية" is already expanded by default in the main navigation.
+  await expect(page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" })).toHaveAttribute("aria-expanded", "true");
   await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
   await expect(page.getByRole("heading", { name: "المستخدمين والصلاحيات", exact: true })).toBeVisible();
   await expect(page.getByText(/سجّل الدخول إلى المنشأة لعرض بيانات المستخدمين الفعلية/)).toBeVisible();
