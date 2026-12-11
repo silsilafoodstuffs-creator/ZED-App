@@ -91,7 +91,9 @@ export default function SalesOrderWorkspace(){
   const customer=customers.find(x=>x.id===selectedQuote.customer_id);
   const warehouse=warehouses.find(x=>x.id===selectedQuote.warehouse_id);
   if(!customer||!warehouse){setError("العميل أو المخزن المرتبط بعرض السعر غير متاح.");return;}
-  if(orders.some(order=>(order.source_document_ids||[]).includes(selectedQuote.id))){setError("تم إنشاء أمر بيع بالفعل من عرض السعر المحدد؛ اختر عرضًا آخر.");return;}
+  const {data:existingOrder,error:duplicateError}=await supabase.from("erp_sales_documents").select("id").eq("company_id",companyId).eq("document_type","order").contains("source_document_ids",[selectedQuote.id]).maybeSingle();
+  if(duplicateError){setError("تعذر التحقق من استخدام عرض السعر: "+duplicateError.message);return;}
+  if(existingOrder||orders.some(order=>(order.source_document_ids||[]).includes(selectedQuote.id))){setError("تم إنشاء أمر بيع بالفعل من عرض السعر المحدد؛ اختر عرضًا آخر.");await loadData();return;}
   setSaving(true);setError("");setNotice("");
   const header={
    company_id:companyId,branch_id:selectedQuote.branch_id||warehouse.branch_id,warehouse_id:selectedQuote.warehouse_id,
