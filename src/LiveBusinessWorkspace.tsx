@@ -91,11 +91,11 @@ export default function LiveBusinessWorkspace({name}:{name:string}){
  const d=defs[name],Icon=d?.icon||Database,title=d?.title||name,note=d?.note||"لم يتم إعداد مصدر بيانات معتمد لهذه الشاشة بعد.",columns=d?.cols||[],companyId=sessionStorage.getItem("zed-company-id")||"";
  const [rows,setRows]=useState<any[]>([]),[query,setQuery]=useState(""),[columnFilters,setColumnFilters]=useState<Record<string,string>>({}),[loading,setLoading]=useState(true),[error,setError]=useState(""),[count,setCount]=useState(0),[page,setPage]=useState(0),[lookupLabels,setLookupLabels]=useState<Record<string,Record<string,string>>>({});
  const load=async()=>{const client=supabase;if(!d){setRows([]);setCount(0);setLoading(false);setError("لا يوجد تعريف موثّق لمصدر بيانات شاشة «"+name+"». تم إيقاف العرض بدلًا من إظهار بيانات وحدة أخرى.");return;}if(!client||!companyId){setLoading(false);setError("تسجيل دخول المنشأة مطلوب لعرض البيانات الفعلية.");return;}setLoading(true);setError("");
-  const base=supabase.from(d.table).select(columns.map(c=>c.key).join(","),{count:"exact"}).eq("company_id",companyId);
+  const base=client.from(d.table).select(columns.map(c=>c.key).join(","),{count:"exact"}).eq("company_id",companyId);
   const scoped=d.filter?base.in(d.filter.key,d.filter.values):base;
   const {data,error,count}=await scoped.order(d.order,{ascending:false,nullsFirst:false}).range(page*50,page*50+49);
   if(error){setRows([]);setLookupLabels({});setError("تعذر قراءة "+d.table+": "+error.message);}else{
-   const loadedRows=data||[],nextLabels:Record<string,Record<string,string>>={};
+   const loadedRows=(data||[]) as any[],nextLabels:Record<string,Record<string,string>>={};
    const linkedColumns=columns.filter(col=>relationLookups[col.key]&&loadedRows.some(row=>row[col.key]));
    const linkedResults=await Promise.all(linkedColumns.map(async col=>{
     const spec=relationLookups[col.key];
