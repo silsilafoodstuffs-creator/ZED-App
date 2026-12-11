@@ -614,6 +614,7 @@ test("configured CRM, costing, price and production master screens use company-s
     await expect(page.getByRole("button", { name: "إضافة سجل" })).toHaveCount(0);
   };
 
+  await openItem("إعدادات عامة", "حركات", "إدارة التطبيقات", "إدارة التطبيقات المرتبطة");
   await openItem("الإدارة المالية", "بيانات أساسية", "مراكز التكلفة", "مراكز التكلفة");
   await openItem("المبيعات", "حركات", "عروض الأسعار", "قوائم الأسعار والعروض");
   await openItem("المبيعات", "بيانات أساسية", "أهداف العملاء", "أهداف العملاء الشهرية");
