@@ -438,3 +438,22 @@ test("cost centers, price lists and operational reports open their live company 
   await expect(page.getByRole("heading", { name: "تقارير النشاط", exact: true })).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
+
+
+test("general program settings and tax integration status read the saved company configuration", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
+  await page.locator(".nav-item").filter({ hasText: "إعدادات عامة" }).click();
+  await expect(page.getByRole("heading", { name: "إعدادات البرنامج والهوية", exact: true })).toBeVisible();
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "الفاتورة الإلكترونية" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
+  await page.locator(".nav-item").filter({ hasText: "حالة الربط والتكامل" }).click();
+  await expect(page.getByRole("heading", { name: "حالة الربط الضريبي والتكامل الإلكتروني", exact: true })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
