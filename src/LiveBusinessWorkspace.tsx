@@ -90,7 +90,7 @@ const val=(v:any,c:Col)=>c.key==="is_active"?<input className="zed-bool-check" t
 export default function LiveBusinessWorkspace({name}:{name:string}){
  const d=defs[name],Icon=d?.icon||Database,title=d?.title||name,note=d?.note||"لم يتم إعداد مصدر بيانات معتمد لهذه الشاشة بعد.",columns=d?.cols||[],companyId=sessionStorage.getItem("zed-company-id")||"";
  const [rows,setRows]=useState<any[]>([]),[query,setQuery]=useState(""),[columnFilters,setColumnFilters]=useState<Record<string,string>>({}),[loading,setLoading]=useState(true),[error,setError]=useState(""),[count,setCount]=useState(0),[page,setPage]=useState(0),[lookupLabels,setLookupLabels]=useState<Record<string,Record<string,string>>>({});
- const load=async()=>{if(!d){setRows([]);setCount(0);setLoading(false);setError("لا يوجد تعريف موثّق لمصدر بيانات شاشة «"+name+"». تم إيقاف العرض بدلًا من إظهار بيانات وحدة أخرى.");return;}if(!supabase||!companyId){setLoading(false);setError("تسجيل دخول المنشأة مطلوب لعرض البيانات الفعلية.");return;}setLoading(true);setError("");
+ const load=async()=>{const client=supabase;if(!d){setRows([]);setCount(0);setLoading(false);setError("لا يوجد تعريف موثّق لمصدر بيانات شاشة «"+name+"». تم إيقاف العرض بدلًا من إظهار بيانات وحدة أخرى.");return;}if(!client||!companyId){setLoading(false);setError("تسجيل دخول المنشأة مطلوب لعرض البيانات الفعلية.");return;}setLoading(true);setError("");
   const base=supabase.from(d.table).select(columns.map(c=>c.key).join(","),{count:"exact"}).eq("company_id",companyId);
   const scoped=d.filter?base.in(d.filter.key,d.filter.values):base;
   const {data,error,count}=await scoped.order(d.order,{ascending:false,nullsFirst:false}).range(page*50,page*50+49);
@@ -98,15 +98,19 @@ export default function LiveBusinessWorkspace({name}:{name:string}){
    const loadedRows=data||[],nextLabels:Record<string,Record<string,string>>={};
    const linkedColumns=columns.filter(col=>relationLookups[col.key]&&loadedRows.some(row=>row[col.key]));
    const linkedResults=await Promise.all(linkedColumns.map(async col=>{
-    const spec=relationLookups[col.key],ids=[...new Set(loadedRows.map(row=>row[col.key]).filter(Boolean).map(String))];
-    if(!ids.length)return {key:col.key,labels:{},error:null};
-    const result=await supabase.from(spec.table).select("id,"+spec.labelField).eq("company_id",companyId).in("id",ids);
-    return {key:col.key,labels:Object.fromEntries((result.data||[]).map((row:any)=>[String(row.id),String(row[spec.labelField]||"")]).filter((entry:any[])=>entry[1])),error:result.error};
+    const spec=relationLookups[col.key];
+    if(!spec)return {key:col.key,labels:{} as Record<string,string>,error:null};
+    const ids=[...new Set(loadedRows.map(row=>row[col.key]).filter(Boolean).map(String))];
+    if(!ids.length)return {key:col.key,labels:{} as Record<string,string>,error:null};
+    const result=await client.from(spec.table).select("id,"+spec.labelField).eq("company_id",companyId).in("id",ids);
+    const linkedRows=(result.data||[]) as any[],labels:Record<string,string>={};
+    for(const linkedRow of linkedRows){const label=String(linkedRow[spec.labelField]||"");if(label)labels[String(linkedRow.id)]=label;}
+    return {key:col.key,labels,error:result.error};
    }));
    for(const linked of linkedResults)nextLabels[linked.key]=linked.labels;
    setRows(loadedRows);setLookupLabels(nextLabels);setCount(count||0);
-   const failedLookup=linkedResults.find(linked=>linked.error);
-   if(failedLookup)setError("تم تحميل السجلات لكن تعذر تحميل بعض أسماء السجلات المرتبطة: "+failedLookup.error.message);
+   const lookupError=linkedResults.find(linked=>linked.error)?.error;
+   if(lookupError)setError("تم تحميل السجلات لكن تعذر تحميل بعض أسماء السجلات المرتبطة: "+lookupError.message);
   }setLoading(false);
  };
  useEffect(()=>{void load();},[d?.table,companyId,page,name]);
