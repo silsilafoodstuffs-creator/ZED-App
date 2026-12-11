@@ -278,10 +278,9 @@ test("unmigrated ERP screens never show seeded sample records", async ({ page })
   await page.locator(".nav-main-toggle").filter({ hasText: "المخازن" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
   await page.locator(".nav-item").filter({ hasText: "طاقة السيارات" }).click();
-  await expect(page.getByRole("heading", { name: "طاقة السيارات", exact: true })).toBeVisible();
-  await expect(page.getByText(/الوظائف التشغيلية لهذه الوحدة ما زالت قيد الاستكمال/)).toBeVisible();
-  await expect(page.getByText(/لم يكتمل بعد ربط جداولها وعملياتها وصلاحياتها واختبارها/)).toBeVisible();
-  await expect(page.getByText(/لن نعرض سجلات افتراضية أو نحفظ بيانات محلية/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "أسطول السيارات وطاقة النقل", exact: true })).toBeVisible();
+  await expect(page.getByText(/بيانات الأسطول مرتبطة بقاعدة بيانات المنشأة/)).toBeVisible();
+  await expect(page.getByText(/الوظائف التشغيلية لهذه الوحدة ما زالت قيد الاستكمال/)).toHaveCount(0);
   await expect(page.getByText("مؤسسة النور التجارية", { exact: true })).toHaveCount(0);
 });
 
@@ -502,6 +501,7 @@ test("new operational modules open live-data workspaces without exposing writes 
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
 
   await page.locator(".nav-main-toggle").filter({ hasText: "إدارة النشاط" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
   await page.locator(".nav-item").filter({ hasText: "نقاط التشغيل" }).click();
   await expect(page.getByRole("heading", { name: "نقاط التشغيل", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "إضافة سجل" })).toHaveCount(0);
