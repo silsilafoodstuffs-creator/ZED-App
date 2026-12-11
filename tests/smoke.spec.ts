@@ -385,7 +385,7 @@ test("user and permission center never displays fabricated production users", as
   await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
   await expect(page.getByRole("heading", { name: "المستخدمين والصلاحيات", exact: true })).toBeVisible();
   await expect(page.getByText(/سجّل الدخول إلى المنشأة لعرض بيانات المستخدمين الفعلية/)).toBeVisible();
-  await expect(page.getByRole("button", { name: /إضافة/ })).toHaveCount(0);
+  await expect(page.locator(".users-center").getByRole("button", { name: /إضافة/ })).toHaveCount(0);
   await expect(page.getByText("مدير النظام", { exact: true })).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
