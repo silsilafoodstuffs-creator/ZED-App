@@ -145,10 +145,11 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const {data:doc,error:headerError}=await supabase.from(docTable).insert(header).select("id,document_number").single();
   if(headerError||!doc){setMessage("تعذر إنشاء المسودة: "+(headerError?.message||"لم يتم إرجاع رقم المستند."));setSaving(false);return;}
   const payload=lines.map((l,i)=>({item_id:l.itemId,quantity:Number(l.qty),unit_price:Number(l.price),discount:lineTotals[i].discount,tax:lineTotals[i].tax,unit_id:l.unitId||null}));
-  const {error:linesError}=await supabase.rpc("erp_add_operational_document_lines_v2",{p_document_id:doc.id,p_kind:kind==="sale"?"sales":"purchase",p_lines:payload});
-  if(linesError){
-   const {error:cleanupError}=await supabase.from(docTable).delete().eq("id",doc.id).eq("company_id",companyId).eq("document_type",documentType).eq("status","draft").select("id").maybeSingle();
-   setMessage("لم تُحفظ بنود المستند: "+linesError.message+(cleanupError?" وتعذر تنظيف المسودة الفارغة: "+cleanupError.message:" وتم التراجع عن المسودة الفارغة."));setSaving(false);return;
+  const {data:lineCount,error:linesError}=await supabase.rpc("erp_add_operational_document_lines_v2",{p_document_id:doc.id,p_kind:kind==="sale"?"sales":"purchase",p_lines:payload});
+  if(linesError||Number(lineCount)!==lines.length){
+   const reason=linesError?.message||"لم يؤكد الخادم إضافة جميع البنود ("+String(lineCount??0)+" من "+lines.length+").";
+   const {data:cleanupData,error:cleanupError}=await supabase.from(docTable).delete().eq("id",doc.id).eq("company_id",companyId).eq("document_type",documentType).eq("status","draft").select("id").maybeSingle();
+   setMessage("لم تُحفظ بنود المستند: "+reason+(cleanupError||!cleanupData?" وتعذر تأكيد تنظيف المسودة الفارغة؛ راجع المستند "+doc.document_number+".":" وتم التراجع عن المسودة الفارغة."));setSaving(false);return;
   }
   setLines([blankLine()]);setNotes("");setMessage("تم حفظ "+(isQuotation?"عرض السعر":kind==="sale"?"إذن التسليم":"إذن الاستلام")+" "+doc.document_number+" كمسودة في قاعدة زد. لم تتغير أرصدة المخزون بعد.");
   await loadData(false);setSaving(false);
@@ -157,11 +158,11 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   if(isQuotation||!live||!supabase||doc.status!=="draft")return;
   if(!window.confirm("ترحيل "+doc.document_number+"؟ سيتم إنشاء حركات المخزون أولًا ثم القيد المحاسبي وفق خريطة الحسابات المعتمدة."))return;
   setSaving(true);setMessage("");
-  const {error}=await supabase.rpc(kind==="sale"?"erp_post_sales_document":"erp_post_purchase_document",{p_document_id:doc.id});
-  if(error){setMessage("لم يتم ترحيل المستند: "+error.message);setSaving(false);return;}
+  const {data:stockMovementId,error}=await supabase.rpc(kind==="sale"?"erp_post_sales_document":"erp_post_purchase_document",{p_document_id:doc.id});
+  if(error||!stockMovementId){setMessage("لم يتم تأكيد ترحيل حركة المخزون: "+(error?.message||"لم يرجع الخادم رقم حركة المخزون."));setSaving(false);return;}
   const {data:journalId,error:accountingError}=await supabase.rpc("erp_post_operational_document_accounting",{p_document_id:doc.id,p_kind:kind==="sale"?"sales":"purchase"});
   await loadData(false);
-  if(accountingError){setMessage("تم ترحيل حركة المخزون للمستند "+doc.document_number+"، لكن القيد المحاسبي لم يكتمل: "+accountingError.message+"؛ استخدم «إعادة محاولة المحاسبة» بعد معالجة السبب.");setSaving(false);return;}
+  if(accountingError||!journalId){setMessage("تم ترحيل حركة المخزون للمستند "+doc.document_number+"، لكن القيد المحاسبي لم يكتمل: "+(accountingError?.message||"لم يرجع الخادم رقم قيد اليومية.")+"؛ استخدم «إعادة محاولة المحاسبة» بعد معالجة السبب.");setSaving(false);return;}
   setMessage("تم ترحيل "+doc.document_number+" مخزنيًا ومحاسبيًا. رقم قيد اليومية: "+String(journalId||"—")+".");setSaving(false);
  };
  const toggleDetails=async(doc:Doc)=>{
