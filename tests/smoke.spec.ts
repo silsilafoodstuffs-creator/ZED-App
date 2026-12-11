@@ -746,7 +746,7 @@ test("every visible navigation item avoids the pending workspace placeholder", a
       const sectionToggle = page.locator(".nav-subgroup-toggle").filter({ hasText: section.section });
       if (await sectionToggle.getAttribute("aria-expanded") !== "true") await sectionToggle.click();
       for (const itemName of section.items) {
-        const item = page.locator(".nav-item").filter({ hasText: itemName });
+        const item = page.locator(".nav-item").filter({ has: page.getByText(itemName, { exact: true }) });
         await expect(item).toHaveCount(1);
         await item.click();
         await expect(page.locator(".workspace-loading")).toHaveCount(0, { timeout: 5000 });
