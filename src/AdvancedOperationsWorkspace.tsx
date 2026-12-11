@@ -48,7 +48,7 @@ export default function AdvancedOperationsWorkspace({name}:{name:string}){
   void Promise.all([...lookups.entries()].map(async([table,config])=>{
    const valueField=config.valueField||"id";let request=client.from(table).select(valueField+","+config.labelField).limit(500);
    if(config.companyScoped!==false)request=request.eq("company_id",companyId);
-   else if(table==="erp_geo_areas")request=request.eq("is_active",true);
+   else if(table==="erp_geo_areas"||table==="activity_types")request=request.eq("is_active",true);
    const result=await request;
    return [table,(result.data||[]).map((row:any)=>({id:String(row[valueField]),label:String(row[config.labelField]||row[valueField])}))] as const;
   })).then(entries=>{if(!cancelled)setLookupOptions(Object.fromEntries(entries));});
