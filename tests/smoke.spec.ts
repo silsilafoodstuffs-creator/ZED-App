@@ -561,6 +561,7 @@ test("product image collector is locked in preview mode", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
   await page.getByRole("button", { name: "المخازن" }).click();
+  await page.getByRole("button", { name: "بيانات أساسية" }).click();
   await page.getByRole("button", { name: "جامع صور الأصناف", exact: true }).click();
   await expect(page.getByRole("heading", { name: "جامع صور الأصناف" })).toBeVisible();
   await expect(page.getByRole("status").getByText(/وضع المعاينة لا يتيح/)).toBeVisible();
