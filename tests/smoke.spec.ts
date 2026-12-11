@@ -668,3 +668,93 @@ test("operational master and movement modules open as real workspaces", async ({
 
   expect(pageErrors).toEqual([]);
 });
+
+
+test("every visible navigation item avoids the pending workspace placeholder", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+
+  const navigation = [
+    { group: "إعدادات عامة", sections: [
+      { section: "بيانات أساسية", items: ["إعدادات عامة","بيانات الشركة","فروع الشركة","البيانات الجغرافية","الأنشطة","فئات الأنشطة","الفئات","مجموعات البراندات","البراندات","المستخدمين","سياسات البرنامج","زد ستوديو","شاشات الاستوديو المنشورة"] },
+      { section: "حركات", items: ["إدارة التطبيقات","الربط مع برامج أخرى (API)","إعلانات التطبيق"] }
+    ]},
+    { group: "إدارة النشاط", sections: [
+      { section: "بيانات أساسية", items: ["مركز النشاط","فروع النشاط","نقاط التشغيل"] },
+      { section: "حركات", items: ["تشغيل النشاط"] },
+      { section: "تقارير", items: ["تقارير النشاط"] }
+    ]},
+    { group: "المبيعات", sections: [
+      { section: "بيانات أساسية", items: ["العملاء","تصنيفات العملاء","أهداف العملاء","نقاط العملاء","نقاط الأصناف","قوائم الأسعار"] },
+      { section: "حركات", items: ["عروض العملاء","عروض المناديب","عروض الرواكد الداخلية","العروض الترويجية الخارجية","عروض الأسعار","أوامر البيع","أذون التجهيز","أذون التسليم","فواتير البيع","مرتجعات البيع"] },
+      { section: "تقارير", items: ["تقارير المبيعات"] }
+    ]},
+    { group: "المشتريات", sections: [
+      { section: "بيانات أساسية", items: ["الموردون"] },
+      { section: "حركات", items: ["أوامر التوريد","أوامر الشراء","أذون الاستلام","فواتير الشراء","مرتجعات الشراء"] },
+      { section: "تقارير", items: ["تقارير المشتريات"] }
+    ]},
+    { group: "المخازن", sections: [
+      { section: "بيانات أساسية", items: ["المخازن والأصناف","أرصدة المخزون","إدارة المخازن","فئات الأصناف","البراندات","جامع صور الأصناف"] },
+      { section: "حركات", items: ["التحويلات المخزنية","الجرد المخزني","طاقة السيارات","إدارة رحلات السيارات","أذون التجهيز","أذون التسليم"] },
+      { section: "تقارير", items: ["تقارير المخازن"] }
+    ]},
+    { group: "الإدارة المالية", sections: [
+      { section: "بيانات أساسية", items: ["دليل الحسابات","الحسابات المالية","مراكز التكلفة","الخزينة والبنوك"] },
+      { section: "حركات", items: ["قيود اليومية","سندات القبض والصرف","أوامر الصرف والتوريد","التسويات المالية","الأصول الثابتة"] },
+      { section: "تقارير", items: ["التقارير والتحليلات","ميزان المراجعة","الأستاذ العام","قائمة الدخل","المركز المالي"] }
+    ]},
+    { group: "علاقات العملاء", sections: [
+      { section: "بيانات أساسية", items: ["علاقات العملاء","تصنيفات العملاء","أهداف العملاء"] },
+      { section: "حركات", items: ["الحملات التسويقية","الزيارات والمتابعات","شكاوى وملاحظات العملاء","ولاء العملاء"] },
+      { section: "تقارير", items: ["تقارير علاقات العملاء"] }
+    ]},
+    { group: "الموارد البشرية", sections: [
+      { section: "بيانات أساسية", items: ["الموارد البشرية","ملفات الموظفين","الهيكل التنظيمي","الوظائف والتعيينات"] },
+      { section: "حركات", items: ["الحضور والانصراف","الورديات","العمل الإضافي","الإجازات","العقود والتراخيص","التدريب","التأمينات","العهد","الرواتب"] },
+      { section: "تقارير", items: ["التقييم الوظيفي","مؤشرات KPI للموارد البشرية","الاستقطاب والمرشحون"] }
+    ]},
+    { group: "الفاتورة الإلكترونية", sections: [
+      { section: "بيانات أساسية", items: ["إعدادات مصلحة الضرائب","حالة الربط والتكامل"] },
+      { section: "حركات", items: ["الفاتورة الإلكترونية","الإيصال الإلكتروني"] },
+      { section: "تقارير", items: ["تقارير الفاتورة الإلكترونية"] }
+    ]},
+    { group: "التصنيع", sections: [
+      { section: "بيانات أساسية", items: ["قوائم المواد BOM","مراحل التشغيل","مراكز العمل"] },
+      { section: "حركات", items: ["أوامر الإنتاج","صرف خامات الإنتاج","استلام الإنتاج التام","تكاليف الإنتاج","جودة الإنتاج"] },
+      { section: "تقارير", items: ["تقارير التصنيع"] }
+    ]},
+    { group: "المقاولات", sections: [
+      { section: "بيانات أساسية", items: ["المشروعات","المواقع والمراحل","المقايسات وجداول الكميات","المقاولين والموردين"] },
+      { section: "حركات", items: ["المستخلصات","أوامر الإسناد","المشتريات والمخازن للمشروعات","تكاليف المشروعات"] },
+      { section: "تقارير", items: ["تقارير المقاولات"] }
+    ]},
+    { group: "عن البرنامج", sections: [
+      { section: "معلومات البرنامج", items: ["عن البرنامج"] }
+    ]}
+  ];
+
+  const pendingItems: string[] = [];
+  let currentGroup = "";
+  for (const group of navigation) {
+    const groupToggle = page.locator(".nav-main-toggle").filter({ hasText: group.group });
+    if (await groupToggle.getAttribute("aria-expanded") !== "true") await groupToggle.click();
+    currentGroup = group.group;
+    for (const section of group.sections) {
+      const sectionToggle = page.locator(".nav-subgroup-toggle").filter({ hasText: section.section });
+      if (await sectionToggle.getAttribute("aria-expanded") !== "true") await sectionToggle.click();
+      for (const itemName of section.items) {
+        const item = page.locator(".nav-item").filter({ hasText: itemName });
+        await expect(item).toHaveCount(1);
+        await item.click();
+        await expect(page.locator(".workspace-loading")).toHaveCount(0, { timeout: 5000 });
+        if (await page.locator(".pending-workspace").count()) pendingItems.push(currentGroup + " / " + section.section + " / " + itemName);
+      }
+    }
+  }
+
+  expect(pageErrors).toEqual([]);
+  expect(pendingItems, "Navigation items still using PendingWorkspace").toEqual([]);
+});
