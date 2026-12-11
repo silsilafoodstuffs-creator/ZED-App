@@ -93,7 +93,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   setPartyId(old=>(pa.data||[]).some((p:any)=>p.id===old&& (p.party_kind===partyKind||p.party_kind==="both"))?old:"");
   setLoading(false);
  };
- useEffect(()=>{void loadData();},[companyId,live,kind,docPage]);
+ useEffect(()=>{void loadData();},[companyId,live,kind,documentType,docPage]);
  useEffect(()=>{const lastPage=Math.max(0,Math.ceil(docTotal/DOC_PAGE_SIZE)-1);if(docPage>lastPage)setDocPage(lastPage);},[docTotal,docPage]);
  const available=(itemId:string)=>{
   if(!warehouseId||!itemId)return 0;
@@ -147,8 +147,8 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const payload=lines.map((l,i)=>({item_id:l.itemId,quantity:Number(l.qty),unit_price:Number(l.price),discount:lineTotals[i].discount,tax:lineTotals[i].tax,unit_id:l.unitId||null}));
   const {error:linesError}=await supabase.rpc("erp_add_operational_document_lines_v2",{p_document_id:doc.id,p_kind:kind==="sale"?"sales":"purchase",p_lines:payload});
   if(linesError){
-   await supabase.from(docTable).delete().eq("id",doc.id).eq("status","draft");
-   setMessage("لم تُحفظ بنود المستند: "+linesError.message);setSaving(false);return;
+   const {error:cleanupError}=await supabase.from(docTable).delete().eq("id",doc.id).eq("company_id",companyId).eq("document_type",documentType).eq("status","draft").select("id").maybeSingle();
+   setMessage("لم تُحفظ بنود المستند: "+linesError.message+(cleanupError?" وتعذر تنظيف المسودة الفارغة: "+cleanupError.message:" وتم التراجع عن المسودة الفارغة."));setSaving(false);return;
   }
   setLines([blankLine()]);setNotes("");setMessage("تم حفظ "+(isQuotation?"عرض السعر":kind==="sale"?"إذن التسليم":"إذن الاستلام")+" "+doc.document_number+" كمسودة في قاعدة زد. لم تتغير أرصدة المخزون بعد.");
   await loadData(false);setSaving(false);
@@ -201,8 +201,8 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const cancelDraft=async(doc:Doc)=>{
   if(!live||!supabase||doc.status!=="draft")return;
   if(!window.confirm(isQuotation?"إلغاء عرض السعر "+doc.document_number+"؟":"إلغاء المسودة "+doc.document_number+"؟ سيتم تحرير أي كميات محجوزة لها."))return;
-  setSaving(true);const {error}=await supabase.from(docTable).update({status:"cancelled"}).eq("id",doc.id).eq("status","draft");
-  if(error)setMessage("تعذر إلغاء المسودة: "+error.message);else{setMessage("تم إلغاء المسودة وتحرير الحجوزات المرتبطة بها.");await loadData(false);}
+  setSaving(true);const {data,error}=await supabase.from(docTable).update({status:"cancelled"}).eq("id",doc.id).eq("company_id",companyId).eq("document_type",documentType).eq("status","draft").select("id").maybeSingle();
+  if(error)setMessage("تعذر إلغاء المسودة: "+error.message);else if(!data)setMessage("لم يؤكد الخادم إلغاء المستند؛ ربما تغيرت حالته أو لا تملك الصلاحية.");else{setMessage("تم إلغاء المسودة وتحرير الحجوزات المرتبطة بها.");await loadData(false);}
   setSaving(false);
  };
  const filteredDocs=docs.filter(d=>{const statusText=d.status==="cancelled"?"ملغي":d.status==="draft"?"مسودة":d.status==="approved"?"معتمد":journalIds[d.id]?"مرحل مخزنيًا ومحاسبيًا":"مرحل مخزنيًا · محاسبة معلقة";const values=[d.document_number,partyOptions.find(p=>p.id===(kind==="sale"?d.customer_id:d.supplier_id))?.party_name||"",warehouses.find(w=>w.id===d.warehouse_id)?.warehouse_name||"",d.document_date,money(Number(d.grand_total)),statusText];return values.join(" ").toLowerCase().includes(query.toLowerCase())&&values.every((v,i)=>String(v??"").toLowerCase().includes((docColumnFilters[String(i)]||"").toLowerCase()));});
