@@ -455,3 +455,26 @@ test("general program settings and tax integration status read the saved company
   await expect(page.getByRole("heading", { name: "حالة الربط الضريبي والتكامل الإلكتروني", exact: true })).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
+
+
+test("sales and purchase orders and returns read the correct document types", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "المبيعات" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
+  await page.locator(".nav-item").filter({ hasText: "أوامر البيع" }).click();
+  await expect(page.getByRole("heading", { name: "أوامر البيع المسجلة", exact: true })).toBeVisible();
+  await page.locator(".nav-item").filter({ hasText: "مرتجعات البيع" }).click();
+  await expect(page.getByRole("heading", { name: "مرتجعات البيع المسجلة", exact: true })).toBeVisible();
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "المشتريات" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
+  await page.locator(".nav-item").filter({ hasText: "أوامر الشراء" }).click();
+  await expect(page.getByRole("heading", { name: "أوامر الشراء المسجلة", exact: true })).toBeVisible();
+  await page.locator(".nav-item").filter({ hasText: "مرتجعات الشراء" }).click();
+  await expect(page.getByRole("heading", { name: "مرتجعات الشراء المسجلة", exact: true })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
