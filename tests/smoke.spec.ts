@@ -593,3 +593,32 @@ test("supply orders route to the purchase source ledger instead of a pending pla
   await expect(page.getByText(/تسجيل دخول المنشأة مطلوب لعرض البيانات الفعلية/)).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
+
+
+test("configured CRM, costing, price and production master screens use company-scoped forms", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+
+  const openGroup = async (groupName: string, sectionName: string) => {
+    const group = page.locator(".nav-main-toggle").filter({ hasText: groupName });
+    if (await group.getAttribute("aria-expanded") !== "true") await group.click();
+    const section = page.locator(".nav-subgroup-toggle").filter({ hasText: sectionName });
+    if (await section.getAttribute("aria-expanded") !== "true") await section.click();
+  };
+  const openItem = async (groupName: string, sectionName: string, itemName: string, heading: string) => {
+    await openGroup(groupName, sectionName);
+    await page.locator(".nav-item").filter({ hasText: itemName }).click();
+    await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "إضافة سجل" })).toHaveCount(0);
+  };
+
+  await openItem("الإدارة المالية", "بيانات أساسية", "مراكز التكلفة", "مراكز التكلفة");
+  await openItem("المبيعات", "حركات", "عروض الأسعار", "قوائم الأسعار");
+  await openItem("التصنيع", "بيانات أساسية", "مراكز العمل", "مراكز العمل والتصنيع");
+  await openItem("علاقات العملاء", "بيانات أساسية", "علاقات العملاء", "إدارة العملاء المحتملين");
+  await openItem("علاقات العملاء", "حركات", "الزيارات والمتابعات", "الزيارات والمتابعات");
+  await openItem("المقاولات", "بيانات أساسية", "المشروعات", "مشروعات المقاولات");
+  expect(pageErrors).toEqual([]);
+});
