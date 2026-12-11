@@ -26,6 +26,10 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const [rememberMe, setRememberMe] = useState(() => { try { return localStorage.getItem("zed-remember-login") === "true"; } catch { return false; } });
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [recoveryPassword, setRecoveryPassword] = useState("");
+  const [recoveryConfirm, setRecoveryConfirm] = useState("");
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [activities, setActivities] = useState<ActivityOption[]>([]);
   const [activity, setActivity] = useState("");
@@ -148,6 +152,22 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     return () => { alive = false; };
   }, []);
 
+  useEffect(() => {
+    const client = supabase;
+    if (!client) return;
+    const { data: { subscription } } = client.auth.onAuthStateChange((event, nextSession) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setSession(nextSession);
+        setRecoveryMode(true);
+        setRecoveryPassword("");
+        setRecoveryConfirm("");
+        setMessage("");
+        setPreview(false);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
   const signIn = async (event: FormEvent) => {
     event.preventDefault();
     const client = supabase;
@@ -254,9 +274,39 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       return;
     }
     setBusy(true);
-    const { error } = await client.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+    const redirectTo = window.location.origin + import.meta.env.BASE_URL;
+    const { error } = await client.auth.resetPasswordForEmail(email.trim(), { redirectTo });
     setMessage(error ? "تعذر إرسال الرابط: " + error.message : "إذا كان البريد مسجلاً، فسيصلك رابط استعادة كلمة المرور.");
     setBusy(false);
+  };
+
+  const saveRecoveredPassword = async (event: FormEvent) => {
+    event.preventDefault();
+    const client = supabase;
+    if (!client) { setMessage("اتصال قاعدة البيانات غير متاح."); return; }
+    if (recoveryPassword.length < 8) { setMessage("كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف."); return; }
+    if (recoveryPassword !== recoveryConfirm) { setMessage("كلمتا المرور غير متطابقتين."); return; }
+    setRecoveryBusy(true);
+    setMessage("");
+    const { error } = await client.auth.updateUser({ password: recoveryPassword });
+    if (error) {
+      setMessage("تعذر تغيير كلمة المرور: " + error.message);
+      setRecoveryBusy(false);
+      return;
+    }
+    await client.auth.signOut();
+    setSession(null);
+    setCompanies([]);
+    setCompanyId("");
+    setRecoveryMode(false);
+    setRecoveryPassword("");
+    setRecoveryConfirm("");
+    setPassword("");
+    sessionStorage.removeItem("zed-company-id");
+    sessionStorage.removeItem("zed-user-id");
+    sessionStorage.removeItem("zed-member-role");
+    setMessage("تم تغيير كلمة المرور بنجاح. سجّل الدخول باستخدام كلمة المرور الجديدة.");
+    setRecoveryBusy(false);
   };
 
   const applyCompany = (id: string) => {
@@ -319,6 +369,10 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 
   if (!ready || busy && !session && !preview) {
     return <div className="login-screen" dir="rtl"><div className="login-form-heading"><h2>زد</h2><p>جارٍ تجهيز مساحة العمل الآمنة...</p></div></div>;
+  }
+
+  if (recoveryMode) {
+    return <div className="login-screen" dir="rtl"><div className="login-frame"><header className="login-frame-header"><img src={zed_LOGO} alt="شعار زد"/><div className="login-frame-brand"><b>زد</b><span>استعادة الحساب</span></div></header><section className="login-form-panel" style={{maxWidth:520,margin:"40px auto",borderRadius:18}}><div className="login-form-heading"><span>تأمين حسابك</span><h2>تعيين كلمة مرور جديدة</h2><p>أدخل كلمة مرور جديدة لتتمكن من تسجيل الدخول مرة أخرى.</p></div><form className="login-form" onSubmit={saveRecoveredPassword}><label><span>كلمة المرور الجديدة</span><div className="login-input-wrap"><LockKeyhole size={17}/><input type="password" autoComplete="new-password" value={recoveryPassword} onChange={e=>setRecoveryPassword(e.target.value)} minLength={8} required/></div></label><label><span>تأكيد كلمة المرور</span><div className="login-input-wrap"><LockKeyhole size={17}/><input type="password" autoComplete="new-password" value={recoveryConfirm} onChange={e=>setRecoveryConfirm(e.target.value)} minLength={8} required/></div></label>{message&&<div className="login-message" role="alert">{message}</div>}<button className="login-submit" type="submit" disabled={recoveryBusy}>{recoveryBusy?"جارٍ حفظ كلمة المرور...":"حفظ كلمة المرور الجديدة"} <ArrowLeft size={17}/></button></form></section></div></div>;
   }
 
   if (session && companies.length > 0) {
