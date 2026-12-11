@@ -139,7 +139,7 @@ export default function PurchaseOrderWorkspace(){
   setDetailsLoading(false);
  };
 
- if(preview)return <section className="purchase-orders" dir="rtl"><header><ClipboardList/><div><h2>أوامر الشراء</h2><p>إنشاء واعتماد أوامر الشراء المرتبطة بمستندات التوريد.</p></div></header><div className="purchase-orders-guard" role="status"><ShieldCheck/> وضع المعاينة للقراءة فقط؛ لا يمكن إنشاء أو اعتماد مستندات شراء حقيقية.</div></section>;
+ if(preview)return <section className="purchase-orders" dir="rtl"><header><ClipboardList/><div><h2>أوامر الشراء</h2><p>إنشاء واعتماد أوامر الشراء المرتبطة بمستندات التوريد.</p></div></header><div className="purchase-orders-guard" role="status"><ShieldCheck/> وضع المعاينة للقراءة فقط؛ لا يمكن إنشاء أو اعتماد مستندات شراء حقيقية.</div><div className="purchase-orders-empty"><h3>أوامر الشراء المسجلة</h3><p>لا يتم تحميل بيانات المنشأة أو عرض مستنداتها الحقيقية في وضع المعاينة.</p></div></section>;
  if(!live)return <section className="purchase-orders" dir="rtl"><header><ClipboardList/><div><h2>أوامر الشراء</h2><p>إنشاء واعتماد أوامر الشراء المرتبطة بمستندات التوريد.</p></div></header><div className="purchase-orders-guard" role="alert">سجّل الدخول إلى المنشأة لفتح أوامر الشراء الحقيقية.</div></section>;
 
  return <section className="purchase-orders" dir="rtl">
