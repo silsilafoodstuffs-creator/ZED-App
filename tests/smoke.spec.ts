@@ -279,8 +279,8 @@ test("unmigrated ERP screens never show seeded sample records", async ({ page })
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
   await page.locator(".nav-item").filter({ hasText: "طاقة السيارات" }).click();
   await expect(page.getByRole("heading", { name: "أسطول السيارات وطاقة النقل", exact: true })).toBeVisible();
-  await expect(page.getByText(/بيانات الأسطول مرتبطة بقاعدة بيانات المنشأة/)).toBeVisible();
-  await expect(page.getByText(/الوظائف التشغيلية لهذه الوحدة ما زالت قيد الاستكمال/)).toHaveCount(0);
+  await expect(page.getByText("يجب تسجيل الدخول إلى المنشأة لفتح هذه الوحدة.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "إضافة سجل" })).toHaveCount(0);
   await expect(page.getByText("مؤسسة النور التجارية", { exact: true })).toHaveCount(0);
 });
 
