@@ -410,7 +410,7 @@ test("fixed assets, customer complaints and marketing campaigns open live compan
   await expect(page.getByRole("heading", { name: "شكاوى وملاحظات العملاء", exact: true })).toBeVisible();
   await expect(page.getByText(/erp_service_tickets|عرض مباشر للبيانات فقط/)).toBeVisible();
 
-  await page.locator(".nav-item").filter({ hasText: "حملات تسويقية" }).click();
+  await page.locator(".nav-item").filter({ hasText: "الحملات التسويقية" }).click();
   await expect(page.getByRole("heading", { name: "الحملات التسويقية", exact: true })).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
