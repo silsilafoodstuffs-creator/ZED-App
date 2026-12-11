@@ -68,7 +68,9 @@ export default function LiveBusinessWorkspace({name}:{name:string}){
  const d=defs[name]||defs["علاقات العملاء"],Icon=d.icon,companyId=sessionStorage.getItem("zed-company-id")||"";
  const [rows,setRows]=useState<any[]>([]),[query,setQuery]=useState(""),[columnFilters,setColumnFilters]=useState<Record<string,string>>({}),[loading,setLoading]=useState(true),[error,setError]=useState(""),[count,setCount]=useState(0),[page,setPage]=useState(0);
  const load=async()=>{if(!supabase||!companyId){setLoading(false);setError("تسجيل دخول المنشأة مطلوب لعرض البيانات الفعلية.");return;}setLoading(true);setError("");
-  const base=supabase.from(d.table).select(d.cols.map(c=>c.key).join(","),{count:"exact"}).eq("company_id",companyId);\n  const scoped=d.filter?base.in(d.filter.key,d.filter.values):base;\n  const {data,error,count}=await scoped.order(d.order,{ascending:false,nullsFirst:false}).range(page*50,page*50+49);
+  const base=supabase.from(d.table).select(d.cols.map(c=>c.key).join(","),{count:"exact"}).eq("company_id",companyId);
+  const scoped=d.filter?base.in(d.filter.key,d.filter.values):base;
+  const {data,error,count}=await scoped.order(d.order,{ascending:false,nullsFirst:false}).range(page*50,page*50+49);
   if(error){setRows([]);setError("تعذر قراءة "+d.table+": "+error.message);}else{setRows(data||[]);setCount(count||0);}setLoading(false);
  };
  useEffect(()=>{void load();},[d.table,companyId,page]);
