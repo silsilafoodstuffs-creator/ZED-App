@@ -30,15 +30,16 @@ export default function LiveMasterDataWorkspace({kind}:{kind:Kind}){
  if(kind==="geo"&&level!=="الكل")q=q.eq("level",level);
  const {data,error,count}=await q.range(page*100,page*100+99);if(error){setError("تعذر تحميل البيانات من "+cfg.table+": "+error.message);setRows([]);}else{setRows(data||[]);setTotal(count||0);}setLoading(false);
  };
- const loadOptions=async()=>{if(!supabase||!companyId)return;
- const [a,p,g,c]=await Promise.all([
+ const loadOptions=async()=>{if(!supabase||!companyId||!userId){setPermissionsReady(false);return;}
+ const [a,p,g,c,perms]=await Promise.all([
   supabase.from("activity_types").select("code,name").eq("is_active",true).order("sort_order"),
   kind==="geo"?supabase.from("erp_geographic_data").select("id,geo_code,name_ar,level,country_id").eq("company_id",companyId).order("geo_code"):kind==="categories"?supabase.from("erp_item_categories").select("id,category_code,category_name,parent_id").eq("company_id",companyId).order("category_code"):Promise.resolve({data:[],error:null}),
   kind==="brands"?supabase.from("erp_brand_groups").select("id,group_code,group_name").eq("company_id",companyId).order("group_code"):Promise.resolve({data:[],error:null}),
-  kind==="geo"?supabase.from("erp_countries").select("id,country_code,name_ar").eq("company_id",companyId).order("country_code"):Promise.resolve({data:[],error:null})
+  kind==="geo"?supabase.from("erp_countries").select("id,country_code,name_ar").eq("company_id",companyId).order("country_code"):Promise.resolve({data:[],error:null}),
+  supabase.from("erp_user_permissions").select("menu_key,allow_access,can_add,can_edit,can_delete,can_save").eq("company_id",companyId).eq("user_id",userId)
  ]);
- if(a.data)setActivities(a.data);if(p.data)setParents(p.data);if(g.data)setGroups(g.data);if(c.data)setCountries(c.data);
- const optionError=a.error||p.error||g.error||c.error;if(optionError)setError("تعذر تحميل القوائم المرتبطة: "+optionError.message);
+ if(a.data)setActivities(a.data);if(p.data)setParents(p.data);if(g.data)setGroups(g.data);if(c.data)setCountries(c.data);if(perms.data)setPermissions(perms.data);setPermissionsReady(!perms.error);
+ const optionError=a.error||p.error||g.error||c.error||perms.error;if(optionError)setError("تعذر تحميل القوائم أو صلاحيات المستخدم: "+optionError.message);
  };
  useEffect(()=>{void load();},[companyId,kind,page,query,level]);
  useEffect(()=>{void loadOptions();},[companyId,kind]);
