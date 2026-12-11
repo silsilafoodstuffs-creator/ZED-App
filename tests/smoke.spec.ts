@@ -624,3 +624,34 @@ test("configured CRM, costing, price and production master screens use company-s
   await openItem("الموارد البشرية", "حركات", "الحضور والانصراف", "سجلات الحضور والانصراف");
   expect(pageErrors).toEqual([]);
 });
+
+
+test("operational master and movement modules open as real workspaces", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+
+  const modules = [
+    { group: "إدارة النشاط", section: "بيانات أساسية", name: "نقاط التشغيل", heading: "نقاط التشغيل" },
+    { group: "المبيعات", section: "بيانات أساسية", name: "نقاط العملاء", heading: "حسابات نقاط العملاء" },
+    { group: "المبيعات", section: "بيانات أساسية", name: "نقاط الأصناف", heading: "قواعد نقاط الأصناف" },
+    { group: "المخازن", section: "حركات", name: "طاقة السيارات", heading: "أسطول السيارات وطاقة النقل" },
+    { group: "المخازن", section: "حركات", name: "إدارة رحلات السيارات", heading: "رحلات السيارات" },
+    { group: "الإدارة المالية", section: "حركات", name: "التسويات المالية", heading: "التسويات المالية" },
+    { group: "علاقات العملاء", section: "حركات", name: "ولاء العملاء", heading: "حركة نقاط وولاء العملاء" },
+    { group: "التصنيع", section: "بيانات أساسية", name: "مراحل التشغيل", heading: "مراحل التشغيل والإنتاج" },
+    { group: "المقاولات", section: "بيانات أساسية", name: "المقاولين والموردين", heading: "سجل المقاولين" },
+    { group: "المقاولات", section: "حركات", name: "أوامر الإسناد", heading: "أوامر إسناد الأعمال للمقاولين" }
+  ];
+
+  for (const module of modules) {
+    await page.locator(".nav-main-toggle").filter({ hasText: module.group }).click();
+    await page.locator(".nav-subgroup-toggle").filter({ hasText: module.section }).click();
+    await page.locator(".nav-item").filter({ hasText: module.name }).click();
+    await expect(page.getByRole("heading", { name: module.heading, exact: true })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "يجب تسجيل الدخول إلى المنشأة" })).toBeVisible();
+  }
+
+  expect(pageErrors).toEqual([]);
+});
