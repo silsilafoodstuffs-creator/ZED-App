@@ -84,6 +84,9 @@ export default function SalesOrderWorkspace(){
 
  const createOrder=async()=>{
   if(!supabase||!canManage||!selectedQuote){setError("اختر عرض سعر صالحًا من نفس المنشأة.");return;}
+  const {data:verifiedQuote,error:quoteError}=await supabase.from("erp_sales_documents").select("id,customer_id,warehouse_id,branch_id,status,document_type").eq("id",selectedQuote.id).eq("company_id",companyId).eq("document_type","quotation").eq("status","approved").maybeSingle();
+  if(quoteError||!verifiedQuote){setError("عرض السعر لم يعد معتمدًا أو لم يعد متاحًا لهذه المنشأة.");return;}
+  if(verifiedQuote.customer_id!==selectedQuote.customer_id||verifiedQuote.warehouse_id!==selectedQuote.warehouse_id){setError("تغير العميل أو المخزن المرتبط بعرض السعر؛ أعد تحميل البيانات.");return;}
   if(!quoteLines.length){setError("عرض السعر المحدد لا يحتوي على بنود قابلة للنسخ.");return;}
   const customer=customers.find(x=>x.id===selectedQuote.customer_id);
   const warehouse=warehouses.find(x=>x.id===selectedQuote.warehouse_id);
@@ -101,8 +104,8 @@ export default function SalesOrderWorkspace(){
   const payload=quoteLines.map(line=>({item_id:line.item_id,quantity:Number(line.quantity),unit_price:Number(line.unit_price),discount:Number(line.discount_amount||0),tax:Number(line.tax_amount||0),unit_id:line.unit_id||null}));
   const {error:lineError}=await supabase.rpc("erp_add_operational_document_lines_v2",{p_document_id:doc.id,p_kind:"sales",p_lines:payload});
   if(lineError){
-   const {error:cleanupError}=await supabase.from("erp_sales_documents").delete().eq("id",doc.id).eq("company_id",companyId).eq("document_type","order").eq("status","draft").select("id").maybeSingle();
-   setError("تعذر نسخ بنود عرض السعر إلى أمر البيع: "+lineError.message+(cleanupError? " كما تعذر حذف المسودة الفارغة؛ راجع المستند "+doc.document_number+".":" تم التراجع عن المسودة الفارغة."));
+   const {data:cleanupData,error:cleanupError}=await supabase.from("erp_sales_documents").delete().eq("id",doc.id).eq("company_id",companyId).eq("document_type","order").eq("status","draft").select("id").maybeSingle();
+   setError("تعذر نسخ بنود عرض السعر إلى أمر البيع: "+lineError.message+(cleanupError||!cleanupData? " كما لم يتأكد حذف المسودة الفارغة؛ راجع المستند "+doc.document_number+".":" وتم التراجع عن المسودة الفارغة."));
    setSaving(false);return;
   }
   setNotice("تم إنشاء أمر البيع "+doc.document_number+" كمسودة مرتبطة بعرض السعر "+selectedQuote.document_number+". لم تتغير أرصدة المخزون ولم يُنشأ قيد محاسبي.");
@@ -124,7 +127,7 @@ export default function SalesOrderWorkspace(){
   if(!supabase||!canManage||doc.status!=="draft")return;
   if(!window.confirm("إلغاء مسودة أمر البيع "+doc.document_number+"؟"))return;
   setSaving(true);setError("");setNotice("");
-  const {data,error:rpcError}=await supabase.from("erp_sales_documents").update({status:"cancelled",updated_at:new Date().toISOString()}).eq("id",doc.id).eq("company_id",companyId).eq("status","draft").select("id").maybeSingle();
+  const {data,error:rpcError}=await supabase.from("erp_sales_documents").update({status:"cancelled",updated_at:new Date().toISOString()}).eq("id",doc.id).eq("company_id",companyId).eq("document_type","order").eq("status","draft").select("id").maybeSingle();
   if(rpcError)setError("تعذر إلغاء المسودة: "+rpcError.message);
   else if(!data)setError("لم يتم الإلغاء؛ ربما تغيرت حالة المستند.");
   else{setNotice("تم إلغاء المسودة "+doc.document_number+".");await loadData();}
@@ -144,7 +147,7 @@ export default function SalesOrderWorkspace(){
   setDetailsLoading(false);
  };
 
- if(preview)return <section className="sales-orders sales-orders" dir="rtl"><header><ClipboardList/><div><h2>أوامر البيع المسجلة</h2><p>إنشاء واعتماد أوامر البيع المرتبطة بعروض الأسعار.</p></div></header><div className="purchase-orders-guard" role="status"><ShieldCheck/> وضع المعاينة للقراءة فقط؛ لا يمكن إنشاء أو اعتماد مستندات بيع حقيقية.</div><div className="purchase-orders-empty"><h3>أوامر البيع المسجلة</h3><p>لا يتم تحميل بيانات المنشأة أو عرض مستنداتها الحقيقية في وضع المعاينة.</p></div></section>;
+ if(preview)return <section className="purchase-orders sales-orders" dir="rtl"><header><ClipboardList/><div><h2>أوامر البيع المسجلة</h2><p>إنشاء واعتماد أوامر البيع المرتبطة بعروض الأسعار.</p></div></header><div className="purchase-orders-guard" role="status"><ShieldCheck/> وضع المعاينة للقراءة فقط؛ لا يمكن إنشاء أو اعتماد مستندات بيع حقيقية.</div><div className="purchase-orders-empty"><h3>أوامر البيع المسجلة</h3><p>لا يتم تحميل بيانات المنشأة أو عرض مستنداتها الحقيقية في وضع المعاينة.</p></div></section>;
  if(!live)return <section className="purchase-orders sales-orders" dir="rtl"><header><ClipboardList/><div><h2>أوامر البيع المسجلة</h2><p>إنشاء واعتماد أوامر البيع المرتبطة بعروض أسعار معتمدة.</p></div></header><div className="purchase-orders-guard" role="alert">سجّل الدخول إلى المنشأة لفتح أوامر البيع الحقيقية.</div></section>;
 
  return <section className="purchase-orders sales-orders" dir="rtl">
