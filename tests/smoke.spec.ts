@@ -479,3 +479,17 @@ test("sales and purchase orders and returns read the correct document types", as
   await expect(page.getByRole("heading", { name: "مرتجعات الشراء المسجلة", exact: true })).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
+
+
+test("geographic master data preview does not expose company write actions", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await page.locator(".nav-item").filter({ hasText: "البيانات الجغرافية" }).click();
+  await expect(page.getByRole("heading", { name: "البيانات الجغرافية", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "إضافة سجل" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /تعديل/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /حذف/ })).toHaveCount(0);
+  expect(pageErrors).toEqual([]);
+});
