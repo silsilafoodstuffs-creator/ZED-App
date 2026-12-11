@@ -48,7 +48,7 @@ const nav = [
  ]},
  {title:"المخازن",sections:[
   {title:"بيانات أساسية",items:[{name:"المخازن والأصناف",icon:Boxes},{name:"أرصدة المخزون",icon:Boxes},{name:"إدارة المخازن",icon:Building2},{name:"فئات الأصناف",icon:Tags},{name:"البراندات",icon:Award},{name:"جامع صور الأصناف",icon:Package}]},
-  {title:"حركات",items:[{name:"التحويلات المخزنية",icon:GitBranch},{name:"الجرد المخزني",icon:ClipboardList},{name:"طاقة السيارات",icon:Truck},{name:"أذون التجهيز",icon:ClipboardList},{name:"أذون التسليم",icon:Truck}]},
+  {title:"حركات",items:[{name:"التحويلات المخزنية",icon:GitBranch},{name:"الجرد المخزني",icon:ClipboardList},{name:"طاقة السيارات",icon:Truck},{name:"إدارة رحلات السيارات",icon:Truck},{name:"أذون التجهيز",icon:ClipboardList},{name:"أذون التسليم",icon:Truck}]},
   {title:"تقارير",items:[{name:"تقارير المخازن",icon:FileBarChart}]}
  ]},
  {title:"الإدارة المالية",sections:[
