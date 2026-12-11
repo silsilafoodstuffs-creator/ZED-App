@@ -278,10 +278,9 @@ test("unmigrated ERP screens never show seeded sample records", async ({ page })
   await page.locator(".nav-main-toggle").filter({ hasText: "المخازن" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
   await page.locator(".nav-item").filter({ hasText: "طاقة السيارات" }).click();
-  await expect(page.getByRole("heading", { name: "طاقة السيارات", exact: true })).toBeVisible();
-  await expect(page.getByText(/الوظائف التشغيلية لهذه الوحدة ما زالت قيد الاستكمال/)).toBeVisible();
-  await expect(page.getByText(/لم يكتمل بعد ربط جداولها وعملياتها وصلاحياتها واختبارها/)).toBeVisible();
-  await expect(page.getByText(/لن نعرض سجلات افتراضية أو نحفظ بيانات محلية/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "أسطول السيارات وطاقة النقل", exact: true })).toBeVisible();
+  await expect(page.getByText("يجب تسجيل الدخول إلى المنشأة لفتح هذه الوحدة.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "إضافة سجل" })).toHaveCount(0);
   await expect(page.getByText("مؤسسة النور التجارية", { exact: true })).toHaveCount(0);
 });
 
@@ -491,5 +490,57 @@ test("geographic master data preview does not expose company write actions", asy
   await expect(page.getByRole("button", { name: "إضافة سجل" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /تعديل/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /حذف/ })).toHaveCount(0);
+  expect(pageErrors).toEqual([]);
+});
+
+
+test("new operational modules open live-data workspaces without exposing writes in preview", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "إدارة النشاط" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
+  await page.locator(".nav-item").filter({ hasText: "نقاط التشغيل" }).click();
+  await expect(page.getByRole("heading", { name: "نقاط التشغيل", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "إضافة سجل" })).toHaveCount(0);
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "المبيعات" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
+  await page.locator(".nav-item").filter({ hasText: "نقاط العملاء" }).click();
+  await expect(page.getByRole("heading", { name: "حسابات نقاط العملاء", exact: true })).toBeVisible();
+
+  await page.locator(".nav-item").filter({ hasText: "نقاط الأصناف" }).click();
+  await expect(page.getByRole("heading", { name: "قواعد نقاط الأصناف", exact: true })).toBeVisible();
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "المخازن" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
+  await page.locator(".nav-item").filter({ hasText: "طاقة السيارات" }).click();
+  await expect(page.getByRole("heading", { name: "أسطول السيارات وطاقة النقل", exact: true })).toBeVisible();
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "الإدارة المالية" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
+  await page.locator(".nav-item").filter({ hasText: "التسويات المالية" }).click();
+  await expect(page.getByRole("heading", { name: "التسويات المالية", exact: true })).toBeVisible();
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "علاقات العملاء" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
+  await page.locator(".nav-item").filter({ hasText: "ولاء العملاء" }).click();
+  await expect(page.getByRole("heading", { name: "حركة نقاط وولاء العملاء", exact: true })).toBeVisible();
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "التصنيع" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
+  await page.locator(".nav-item").filter({ hasText: "مراحل التشغيل" }).click();
+  await expect(page.getByRole("heading", { name: "مراحل التشغيل والإنتاج", exact: true })).toBeVisible();
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "المقاولات" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
+  await page.locator(".nav-item").filter({ hasText: "المقاولين والموردين" }).click();
+  await expect(page.getByRole("heading", { name: "سجل المقاولين", exact: true })).toBeVisible();
+
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
+  await page.locator(".nav-item").filter({ hasText: "أوامر الإسناد" }).click();
+  await expect(page.getByRole("heading", { name: "أوامر إسناد الأعمال للمقاولين", exact: true })).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
