@@ -575,7 +575,7 @@ test("purchase order workspace is read-only in preview mode", async ({ page }) =
   await page.getByRole("button", { name: "المشتريات" }).click();
   await page.getByRole("button", { name: "حركات" }).click();
   await page.getByRole("complementary").getByRole("button", { name: "أوامر الشراء", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "أوامر الشراء" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "أوامر الشراء", exact: true })).toBeVisible();
   await expect(page.getByRole("status").getByText(/وضع المعاينة للقراءة فقط/)).toBeVisible();
   await expect(page.getByRole("button", { name: "إنشاء مسودة أمر شراء" })).toHaveCount(0);
 });
