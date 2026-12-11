@@ -8,7 +8,8 @@ const text = (key:string,label:string,required=false):Field=>({key,label,type:"t
 const num = (key:string,label:string,required=false,step="0.01"):Field=>({key,label,type:"number",required,step});
 const date = (key:string,label:string):Field=>({key,label,type:"date"});
 const area = (key:string,label:string):Field=>({key,label,type:"textarea"});
-const bool = (key:string,label:string):Field=>({key,label,type:"boolean"});\nconst choice = (key:string,label:string,options:string[],required=false):Field=>({key,label,type:"select",options,required});
+const bool = (key:string,label:string):Field=>({key,label,type:"boolean"});
+const choice = (key:string,label:string,options:string[],required=false):Field=>({key,label,type:"select",options,required});
 const defs:Record<string,ModuleDef> = {
  "نقاط التشغيل":{title:"نقاط التشغيل",table:"erp_operating_points",fields:[text("point_code","كود النقطة",true),text("point_name","اسم النقطة",true),choice("point_type","نوع النقطة",["warehouse","sales","service","delivery","production","other"],true),text("branch_id","معرف الفرع"),text("geo_area_id","معرف المنطقة"),text("address","العنوان"),bool("is_active","نشط"),area("notes","ملاحظات")],columns:["point_code","point_name","point_type","address","is_active"]},
  "طاقة السيارات":{title:"أسطول السيارات وطاقة النقل",table:"erp_fleet_vehicles",fields:[text("vehicle_code","كود السيارة",true),text("plate_number","رقم اللوحة",true),text("vehicle_type","نوع السيارة",true),text("make_model","الماركة والموديل"),num("capacity_kg","الحمولة بالكيلو"),choice("ownership_type","نوع الملكية",["owned","leased","contracted"]),num("current_odometer","عداد المسافة"),choice("status","الحالة",["available","assigned","maintenance","out_of_service"]),area("notes","ملاحظات")],columns:["vehicle_code","plate_number","vehicle_type","capacity_kg","ownership_type","status"]},
