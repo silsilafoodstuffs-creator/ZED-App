@@ -1,37 +1,111 @@
-import {useEffect,useMemo,useState} from "react";
+import {useEffect,useMemo,useState,type FormEvent} from "react";
 import {supabase} from "./supabase";
-import {Search,RefreshCw,MapPin,Tags,Award,Layers3,ChevronDown,ChevronLeft,Database,CheckCircle2,Download} from "lucide-react";
+import {Search,RefreshCw,MapPin,Tags,Award,Layers3,ChevronLeft,Database,CheckCircle2,Download,Plus,Edit3,Trash2,Save,X} from "lucide-react";
 
 type Kind="geo"|"categories"|"brands"|"groups";
 type Row=Record<string,any>;
-const config:Record<Kind,{title:string;table:string;fields:string;search:string[];icon:any;subtitle:string}> = {
- geo:{title:"البيانات الجغرافية",table:"erp_geographic_data",fields:"id,parent_id,geo_code,name_ar,level,is_active,hierarchical_code,admin_type",search:["geo_code","name_ar"],icon:MapPin,subtitle:"الشجرة الجغرافية الكاملة: دولة ومحافظات ووحدات إدارية ومناطق"},
- categories:{title:"فئات الأصناف",table:"erp_item_categories",fields:"id,parent_id,category_code,category_name,activity_code,is_active,show_in_app",search:["category_code","category_name"],icon:Tags,subtitle:"الفئات الرئيسية والفرعية والثانوية المرتبطة بالأصناف"},
- brands:{title:"البراندات",table:"erp_brands",fields:"id,brand_code,brand_name,brand_group,brand_group_id,activity_code,is_active,show_in_app,display_order",search:["brand_code","brand_name","brand_group"],icon:Award,subtitle:"العلامات التجارية وربطها بالمجموعات والأنشطة"},
- groups:{title:"مجموعات البراندات",table:"erp_brand_groups",fields:"id,group_code,group_name,activity_code,is_active,show_in_app",search:["group_code","group_name"],icon:Layers3,subtitle:"مجموعات العلامات التجارية حسب النشاط"}
+type Draft=Record<string,any>;
+const config:Record<Kind,{title:string;table:string;fields:string;search:string[];icon:any;subtitle:string;code:string;name:string}> = {
+ geo:{title:"البيانات الجغرافية",table:"erp_geographic_data",fields:"id,parent_id,geo_code,name_ar,level,is_active,hierarchical_code,admin_type,country_id,show_in_app",search:["geo_code","name_ar"],icon:MapPin,subtitle:"الشجرة الجغرافية: محافظة ومركز / حي ومنطقة / قرية",code:"geo_code",name:"name_ar"},
+ categories:{title:"فئات الأصناف",table:"erp_item_categories",fields:"id,parent_id,category_code,category_name,activity_code,is_active,show_in_app",search:["category_code","category_name"],icon:Tags,subtitle:"الفئات الرئيسية والفرعية المرتبطة بالأصناف",code:"category_code",name:"category_name"},
+ brands:{title:"البراندات",table:"erp_brands",fields:"id,brand_code,brand_name,brand_group,brand_group_id,activity_code,is_active,show_in_app,display_order",search:["brand_code","brand_name","brand_group"],icon:Award,subtitle:"العلامات التجارية وربطها بالمجموعات والأنشطة",code:"brand_code",name:"brand_name"},
+ groups:{title:"مجموعات البراندات",table:"erp_brand_groups",fields:"id,group_code,group_name,activity_code,is_active,show_in_app",search:["group_code","group_name"],icon:Layers3,subtitle:"مجموعات العلامات التجارية حسب النشاط",code:"group_code",name:"group_name"}
 };
+const blankDraft=(kind:Kind):Draft=>kind==="geo"?{geo_code:"",name_ar:"",level:"governorate",country_id:"",parent_id:"",is_active:true,show_in_app:false}:kind==="categories"?{category_code:"",category_name:"",activity_code:"Act01",parent_id:"",is_active:true,show_in_app:true}:kind==="brands"?{brand_code:"",brand_name:"",activity_code:"Act01",brand_group_id:"",is_active:true,show_in_app:true,display_order:1000}:{group_code:"",group_name:"",activity_code:"Act01",is_active:true,show_in_app:true};
 export default function LiveMasterDataWorkspace({kind}:{kind:Kind}){
  const cfg=config[kind],Icon=cfg.icon,companyId=sessionStorage.getItem("zed-company-id");
  const [rows,setRows]=useState<Row[]>([]),[query,setQuery]=useState(""),[columnFilters,setColumnFilters]=useState<Record<string,string>>({}),[level,setLevel]=useState("الكل"),[loading,setLoading]=useState(true),[error,setError]=useState(""),[total,setTotal]=useState(0),[page,setPage]=useState(0);
- const load=async()=>{if(!supabase||!companyId){setError("سجّل الدخول إلى المنشأة لعرض البيانات الفعلية.");setLoading(false);return;}setLoading(true);setError("");
- let q=supabase.from(cfg.table).select(cfg.fields,{count:"exact"}).eq("company_id",companyId).order(kind==="geo"?"geo_code":kind==="categories"?"category_code":kind==="brands"?"brand_code":"group_code").range(page*100,page*100+99);
- if(query.trim()){const term=query.trim().replace(/[\\%_(),]/g,ch=>"\\"+ch);q=q.or(cfg.search.map(k=>`${k}.ilike.%${term}%`).join(","));}
+ const [draft,setDraft]=useState<Draft>(()=>blankDraft(kind)),[editingId,setEditingId]=useState<string|null>(null),[saving,setSaving]=useState(false),[formOpen,setFormOpen]=useState(false),[activities,setActivities]=useState<Row[]>([]),[parents,setParents]=useState<Row[]>([]),[groups,setGroups]=useState<Row[]>([]),[countries,setCountries]=useState<Row[]>([]),[permissions,setPermissions]=useState<Row[]>([]),[permissionsReady,setPermissionsReady]=useState(false);
+ const userId=sessionStorage.getItem("zed-user-id"),role=sessionStorage.getItem("zed-member-role")||"viewer";
+ const permissionKeys=kind==="geo"?["إعدادات عامة::بيانات أساسية::البيانات الجغرافية"]:["المخازن::بيانات أساسية::فئات الأصناف","إعدادات عامة::بيانات أساسية::فئات الأصناف"];
+ const permission=permissions.find(p=>permissionKeys.includes(p.menu_key))||permissions.find(p=>["إعدادات عامة::بيانات أساسية::*","إعدادات عامة::*::*","إدارة البرنامج::بيانات أساسية::*","إدارة البرنامج::*::*"].includes(p.menu_key));
+ const roleCanWrite=["owner","admin","manager"].includes(role);
+ const canRead=permissionsReady&&(permission?permission.allow_access!==false:true);
+ const canAdd=canRead&&(permission?permission.can_add===true:roleCanWrite);
+ const canEdit=canRead&&(permission?(permission.can_edit===true||permission.can_save===true):roleCanWrite);
+ const canDelete=canRead&&(permission?permission.can_delete===true:["owner","admin"].includes(role));
+ const load=async()=>{if(!supabase||!companyId){setError("سجّل الدخول إلى المنشأة لعرض البيانات الفعلية وتعديلها.");setLoading(false);return;}setLoading(true);setError("");
+ let q=supabase.from(cfg.table).select(cfg.fields,{count:"exact"}).eq("company_id",companyId).order(cfg.code);
+ if(query.trim()){const term=query.trim().replace(/[\\%_(),]/g,ch=> "\\"+ch);q=q.or(cfg.search.map(k=>`${k}.ilike.%${term}%`).join(","));}
  if(kind==="geo"&&level!=="الكل")q=q.eq("level",level);
- const {data,error,count}=await q;if(error){setError("تعذر تحميل البيانات من "+cfg.table+": "+error.message);setRows([]);}else{setRows(data||[]);setTotal(count||0);}setLoading(false);
+ const {data,error,count}=await q.range(page*100,page*100+99);if(error){setError("تعذر تحميل البيانات من "+cfg.table+": "+error.message);setRows([]);}else{setRows(data||[]);setTotal(count||0);}setLoading(false);
+ };
+ const loadOptions=async()=>{if(!supabase||!companyId||!userId){setPermissionsReady(false);return;}
+ const [a,p,g,c,perms]=await Promise.all([
+  supabase.from("activity_types").select("code,name").eq("is_active",true).order("sort_order"),
+  kind==="geo"?supabase.from("erp_geographic_data").select("id,geo_code,name_ar,level,country_id").eq("company_id",companyId).order("geo_code"):kind==="categories"?supabase.from("erp_item_categories").select("id,category_code,category_name,parent_id").eq("company_id",companyId).order("category_code"):Promise.resolve({data:[],error:null}),
+  kind==="brands"?supabase.from("erp_brand_groups").select("id,group_code,group_name").eq("company_id",companyId).order("group_code"):Promise.resolve({data:[],error:null}),
+  kind==="geo"?supabase.from("erp_countries").select("id,country_code,name_ar").eq("company_id",companyId).order("country_code"):Promise.resolve({data:[],error:null}),
+  supabase.from("erp_user_permissions").select("menu_key,allow_access,can_add,can_edit,can_delete,can_save").eq("company_id",companyId).eq("user_id",userId)
+ ]);
+ if(a.data)setActivities(a.data);if(p.data)setParents(p.data);if(g.data)setGroups(g.data);if(c.data)setCountries(c.data);if(perms.data)setPermissions(perms.data);setPermissionsReady(!perms.error);
+ const optionError=a.error||p.error||g.error||c.error||perms.error;if(optionError)setError("تعذر تحميل القوائم أو صلاحيات المستخدم: "+optionError.message);
  };
  useEffect(()=>{void load();},[companyId,kind,page,query,level]);
+ useEffect(()=>{void loadOptions();},[companyId,kind]);
  const childCount=useMemo(()=>{const m=new Map<string,number>();for(const r of rows)if(r.parent_id)m.set(r.parent_id,(m.get(r.parent_id)||0)+1);return m;},[rows]);
  const columns=kind==="geo"?[{key:"code",label:"الكود"},{key:"name",label:"الاسم بالعربية"},{key:"level",label:"المستوى"},{key:"admin",label:"التقسيم الإداري"},{key:"active",label:"نشط أو لا"}]:kind==="brands"?[{key:"code",label:"الكود"},{key:"name",label:"البراند"},{key:"group",label:"المجموعة"},{key:"activity",label:"النشاط"},{key:"active",label:"نشط أو لا"},{key:"app",label:"عرض بالتطبيق"}]:[{key:"code",label:"الكود"},{key:"name",label:kind==="categories"?"اسم الفئة":"المجموعة"},{key:"activity",label:"النشاط"},{key:"active",label:"نشط أو لا"},{key:"app",label:"عرض بالتطبيق"}];
- const cellValue=(r:Row,key:string)=>key==="code"?(r.geo_code||r.category_code||r.brand_code||r.group_code||""):key==="name"?(r.name_ar||r.category_name||r.brand_name||r.group_name||""):key==="level"?r.level||"":key==="admin"?r.admin_type||"":key==="group"?r.brand_group||"":key==="activity"?r.activity_code||"":key==="active"?(r.is_active?"نشط":"لا"):key==="app"?(r.show_in_app?"نعم":"لا"):"";
- const visibleRows=useMemo(()=>rows.filter(r=>columns.every(col=>String(cellValue(r,col.key)).toLowerCase().includes((columnFilters[col.key]||"").toLowerCase()))),[rows,columns,columnFilters]);
-  const exportCsv=()=>{const csv=[columns.map(c=>c.label),...visibleRows.map(r=>columns.map(c=>cellValue(r,c.key)))].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="zed-master-data.csv";a.click();URL.revokeObjectURL(url);};
+ const cellValue=(r:Row,key:string)=>key==="code"?(r.geo_code||r.category_code||r.brand_code||r.group_code||""):key==="name"?(r.name_ar||r.category_name||r.brand_name||r.group_name||""):key==="level"?r.level||"":key==="admin"?r.admin_type||"":key==="group"?r.brand_group||groups.find(g=>g.id===r.brand_group_id)?.group_name||"":key==="activity"?r.activity_code||"":key==="active"?(r.is_active?"نشط":"لا"):key==="app"?(r.show_in_app?"نعم":"لا"):"";
+ const visibleRows=useMemo(()=>rows.filter(r=>columns.every(col=>String(cellValue(r,col.key)).toLowerCase().includes((columnFilters[col.key]||"").toLowerCase()))),[rows,columns,columnFilters,groups]);
+ const exportCsv=()=>{const csv=[columns.map(c=>c.label),...visibleRows.map(r=>columns.map(c=>cellValue(r,c.key)))].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="zed-master-data.csv";a.click();URL.revokeObjectURL(url);};
+ const openNew=()=>{setDraft(blankDraft(kind));setEditingId(null);setFormOpen(true);setError("");};
+ const openEdit=(row:Row)=>{const keys=kind==="geo"?["geo_code","name_ar","level","country_id","parent_id","is_active","show_in_app"]:kind==="categories"?["category_code","category_name","activity_code","parent_id","is_active","show_in_app"]:kind==="brands"?["brand_code","brand_name","activity_code","brand_group_id","is_active","show_in_app","display_order"]:["group_code","group_name","activity_code","is_active","show_in_app"];const next:Draft={};keys.forEach(k=>next[k]=row[k]??(k==="is_active"||k==="show_in_app"?false:""));setDraft(next);setEditingId(row.id);setFormOpen(true);setError("");};
+ const save=async(e:FormEvent)=>{e.preventDefault();if(!supabase||!companyId)return;if(editingId?!canEdit:!canAdd){setError("لا تملك صلاحية تنفيذ هذه العملية.");return;}setSaving(true);setError("");
+ const code=String(draft[cfg.code]||"").trim(),name=String(draft[cfg.name]||"").trim();if(!code||!name){setError("الكود والاسم العربي مطلوبان.");setSaving(false);return;}
+ if(kind==="groups"&&!/^Brg[0-9]{2}$/.test(code)){setError("كود المجموعة يجب أن يكون Brg متبوعًا برقمين.");setSaving(false);return;}
+ const payload:Draft={company_id:companyId,is_active:draft.is_active!==false,show_in_app:draft.show_in_app===true};
+ if(kind==="geo"){payload.geo_code=code;payload.name_ar=name;payload.level=draft.level;payload.parent_id||=null;payload.country_id=draft.level==="governorate"?(draft.country_id||null):(parents.find(p=>p.id===draft.parent_id)?.country_id||null);if(!["governorate","district","area"].includes(payload.level)){setError("المستوى الجغرافي غير صالح.");setSaving(false);return;}if(payload.level==="governorate"&&!payload.country_id){setError("اختر الدولة التابعة لها المحافظة.");setSaving(false);return;}if(payload.level!=="governorate"&&!payload.parent_id){setError("اختر المحافظة أو المركز التابع له السجل.");setSaving(false);return;}}
+ if(kind==="categories"){payload.category_code=code;payload.category_name=name;payload.activity_code=draft.activity_code||"Act01";payload.parent_id=draft.parent_id||null;}
+ if(kind==="brands"){payload.brand_code=code;payload.brand_name=name;payload.activity_code=draft.activity_code||"Act01";payload.brand_group_id=draft.brand_group_id||null;payload.brand_group=groups.find(g=>g.id===draft.brand_group_id)?.group_name||null;payload.display_order=Number(draft.display_order)||1000;}
+ if(kind==="groups"){payload.group_code=code;payload.group_name=name;payload.activity_code=draft.activity_code||"Act01";}
+ const result=editingId?await supabase.from(cfg.table).update(payload).eq("id",editingId).eq("company_id",companyId):await supabase.from(cfg.table).insert(payload);
+ if(result.error)setError("لم يتم حفظ التعديل: "+result.error.message);else{setFormOpen(false);setEditingId(null);await load();await loadOptions();}
+ setSaving(false);
+ };
+ const remove=async(row:Row)=>{if(!supabase||!companyId||!canDelete){setError("لا تملك صلاحية حذف السجلات.");return;}if(!window.confirm(`تأكيد حذف "${cellValue(row,"name")}"؟ إذا كان السجل مرتبطًا بأصناف أو سجلات تابعة سيرفض النظام الحذف.`))return;setError("");const {error}=await supabase.from(cfg.table).delete().eq("id",row.id).eq("company_id",companyId);if(error)setError("تعذر الحذف بسبب صلاحيات أو ارتباطات قائمة: "+error.message);else{await load();await loadOptions();}};
+ const field=(label:string,key:string,control:"text"|"activity"|"parent"|"country"|"level"|"group"|"boolean"="text")=><label className="live-master-field"><span>{label}</span>{control==="activity"?<select value={draft[key]||"Act01"} onChange={e=>setDraft(v=>({...v,[key]:e.target.value}))}>{activities.map(a=><option key={a.code} value={a.code}>{a.name} · {a.code}</option>)}</select>:control==="parent"?<select value={draft[key]||""} onChange={e=>setDraft(v=>({...v,[key]:e.target.value}))}><option value="">بدون أب</option>{parents.filter(p=>p.id!==editingId&&(kind!=="geo"||(draft.level==="district"?p.level==="governorate":draft.level==="area"?p.level==="district":false))).map(p=><option key={p.id} value={p.id}>{p.geo_code||p.category_code} · {p.name_ar||p.category_name}</option>)}</select>:control==="country"?<select value={draft[key]||""} onChange={e=>setDraft(v=>({...v,[key]:e.target.value}))}><option value="">اختر الدولة</option>{countries.map(c=><option key={c.id} value={c.id}>{c.country_code} · {c.name_ar}</option>)}</select>:control==="group"?<select value={draft[key]||""} onChange={e=>setDraft(v=>({...v,[key]:e.target.value}))}><option value="">بدون مجموعة</option>{groups.map(g=><option key={g.id} value={g.id}>{g.group_code} · {g.group_name}</option>)}</select>:control==="level"?<select value={draft[key]} onChange={e=>setDraft(v=>({...v,[key]:e.target.value,parent_id:""}))}><option value="governorate">محافظة</option><option value="district">حي / مركز</option><option value="area">منطقة / قرية</option></select>:control==="boolean"?<input type="checkbox" checked={draft[key]===true} onChange={e=>setDraft(v=>({...v,[key]:e.target.checked}))}/>:<input value={draft[key]??""} onChange={e=>setDraft(v=>({...v,[key]:e.target.value}))} required={key===cfg.code||key===cfg.name}/>}</label>;
  return <section className="live-master" dir="rtl">
   <div className="live-master-head"><div className="live-master-icon"><Icon size={22}/></div><div><small>بيانات المنشأة الحقيقية · Supabase</small><h2>{cfg.title}</h2><p>{cfg.subtitle}</p></div><span className="live-master-count"><Database size={15}/>{total.toLocaleString("ar-EG")} سجل</span></div>
-  <div className="live-master-toolbar"><div className="live-master-search"><Search size={16}/><input value={query} onChange={e=>{setPage(0);setQuery(e.target.value)}} placeholder="ابحث بالكود أو الاسم..."/></div>{kind==="geo"&&<select value={level} onChange={e=>{setPage(0);setLevel(e.target.value)}}><option>الكل</option><option value="country">دولة</option><option value="governorate">محافظة</option><option value="district">قسم / مركز / مدينة</option><option value="area">منطقة / قرية</option></select>}<button onClick={()=>void load()}><RefreshCw size={15}/> تحديث</button><button onClick={exportCsv} disabled={!visibleRows.length}><Download size={15}/> تصدير CSV</button></div>
-  {error&&<div className="live-master-error">{error}</div>}
-  <div className="live-master-summary"><span><CheckCircle2 size={15}/> البيانات محفوظة بالفعل في قاعدة المنشأة</span><span>عرض {rows.length.toLocaleString("ar-EG")} من {total.toLocaleString("ar-EG")}</span></div>
-  <div className="live-master-table-wrap"><table><thead><tr className="column-filter-row">{columns.map(col=><th key={col.key}><input aria-label={"بحث "+col.label} placeholder={"بحث "+col.label} value={columnFilters[col.key]||""} onChange={e=>setColumnFilters(v=>({...v,[col.key]:e.target.value}))}/></th>)}</tr><tr>{columns.map(col=><th key={col.key}>{col.label}</th>)}</tr></thead><tbody>{visibleRows.map(r=><tr key={r.id}>{columns.map(col=><td key={col.key} className={col.key==="code"?"code-cell":""}>{col.key==="active"?<input className="zed-bool-check" type="checkbox" checked={r.is_active===true} disabled readOnly aria-label={r.is_active===true?"نشط":"لا"}/>:col.key==="admin"?<>{cellValue(r,col.key)||"—"}{childCount.get(r.id)?<small> · {childCount.get(r.id)} تابع بالصفحة الحالية</small>:""}</>:cellValue(r,col.key)||"—"}</td>)}</tr>)}{!loading&&!visibleRows.length&&<tr><td colSpan={columns.length} className="live-master-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table>{loading&&<div className="live-master-empty">جارٍ تحميل البيانات...</div>}</div>
+  <div className="live-master-toolbar"><div className="live-master-search"><Search size={16}/><input value={query} onChange={e=>{setPage(0);setQuery(e.target.value)}} placeholder="ابحث بالكود أو الاسم..."/></div>{kind==="geo"&&<select value={level} onChange={e=>{setPage(0);setLevel(e.target.value)}}><option>الكل</option><option value="governorate">محافظة</option><option value="district">حي / مركز</option><option value="area">منطقة / قرية</option></select>}<button onClick={()=>void load()}><RefreshCw size={15}/> تحديث</button>{canAdd&&<button className="live-master-primary" onClick={openNew}><Plus size={15}/> إضافة سجل</button> }<button onClick={exportCsv} disabled={!visibleRows.length}><Download size={15}/> تصدير CSV</button></div>
+  {error&&<div className="live-master-error" role="alert">{error}</div>}
+  {formOpen&&(
+   <form className="live-master-editor" onSubmit={save}>
+    <div className="live-master-editor-head">
+     <strong>{editingId?"تعديل سجل":"إضافة سجل جديد"}</strong>
+     <button type="button" onClick={()=>setFormOpen(false)} aria-label="إغلاق"><X size={16}/></button>
+    </div>
+    <div className="live-master-editor-grid">
+     {field("الكود",cfg.code)}
+     {field(kind==="geo"?"الاسم بالعربية":kind==="brands"?"اسم البراند":kind==="groups"?"اسم المجموعة":"اسم الفئة",cfg.name)}
+     {kind==="geo"?(
+      <>
+       {field("المستوى","level","level")}
+       {draft.level==="governorate"?field("الدولة","country_id","country"):field(draft.level==="district"?"المحافظة":"المركز / الحي","parent_id","parent")}
+      </>
+     ):(
+      <>
+       {field("النشاط","activity_code","activity")}
+       {kind==="categories"&&field("الفئة الرئيسية","parent_id","parent")}
+       {kind==="brands"&&(
+        <>
+         {field("مجموعة البراند","brand_group_id","group")}
+         <label className="live-master-field"><span>ترتيب العرض</span><input type="number" min="0" value={draft.display_order??1000} onChange={e=>setDraft(v=>({...v,display_order:e.target.value}))}/></label>
+        </>
+       )}
+      </>
+     )}
+     {field("نشط","is_active","boolean")}
+     {field("عرض بالتطبيق","show_in_app","boolean")}
+    </div>
+    <div className="live-master-editor-actions">
+     <button type="submit" disabled={saving}><Save size={15}/>{saving?"جارٍ الحفظ...":"حفظ"}</button>
+     <button type="button" onClick={()=>setFormOpen(false)}>إلغاء</button>
+    </div>
+   </form>
+  )}
+  <div className="live-master-summary"><span><CheckCircle2 size={15}/> البيانات محفوظة في قاعدة المنشأة</span><span>عرض {rows.length.toLocaleString("ar-EG")} من {total.toLocaleString("ar-EG")}</span></div>
+  <div className="live-master-table-wrap"><table><thead><tr className="column-filter-row">{columns.map(col=><th key={col.key}><input aria-label={"بحث "+col.label} placeholder={"بحث "+col.label} value={columnFilters[col.key]||""} onChange={e=>setColumnFilters(v=>({...v,[col.key]:e.target.value}))}/></th>)}{(canEdit||canDelete)&&<th>إجراءات</th>}</tr><tr>{columns.map(col=><th key={col.key}>{col.label}</th>)}{(canEdit||canDelete)&&<th>إجراءات</th>}</tr></thead><tbody>{visibleRows.map(r=><tr key={r.id}>{columns.map(col=><td key={col.key} className={col.key==="code"?"code-cell":""}>{col.key==="active"?<input className="zed-bool-check" type="checkbox" checked={r.is_active===true} disabled readOnly aria-label={r.is_active===true?"نشط":"لا"}/>:col.key==="admin"?<>{cellValue(r,col.key)||"—"}{childCount.get(r.id)?<small> · {childCount.get(r.id)} تابع بالصفحة الحالية</small>:""}</>:cellValue(r,col.key)||"—"}</td>)}{(canEdit||canDelete)&&<td><div className="live-master-row-actions">{canEdit&&<button onClick={()=>openEdit(r)} title="تعديل" aria-label={"تعديل "+cellValue(r,"name")}><Edit3 size={14}/></button>}{canDelete&&<button onClick={()=>void remove(r)} title="حذف" aria-label={"حذف "+cellValue(r,"name")}><Trash2 size={14}/></button>}</div></td>}</tr>)}{!loading&&!visibleRows.length&&<tr><td colSpan={columns.length+((canEdit||canDelete)?1:0)} className="live-master-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table>{loading&&<div className="live-master-empty">جارٍ تحميل البيانات...</div>}</div>
   <div className="live-master-pagination"><button disabled={page===0} onClick={()=>setPage(p=>Math.max(0,p-1))}>السابق</button><span>صفحة {page+1} · 100 سجل لكل صفحة</span><button disabled={(page+1)*100>=total} onClick={()=>setPage(p=>p+1)}>التالي <ChevronLeft size={14}/></button></div>
-  <p className="live-master-note">هذه الشاشة تعرض وتصدّر السجلات الفعلية مباشرة. عمليات الإضافة والتعديل والحذف غير مفعّلة حتى تُراجع صلاحيات الكتابة على مستوى قاعدة البيانات وتُختبر قيود الربط بين السجلات.</p>
+  <p className="live-master-note">عمليات الإضافة والتعديل والحذف تستخدم صلاحيات المنشأة المطبقة في Supabase. يمنع النظام الحذف عند وجود سجلات مرتبطة وفق قيود قاعدة البيانات.</p>
  </section>;
 }
