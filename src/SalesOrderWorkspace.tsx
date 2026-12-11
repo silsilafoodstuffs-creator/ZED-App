@@ -102,10 +102,11 @@ export default function SalesOrderWorkspace(){
   const {data:doc,error:headerError}=await supabase.from("erp_sales_documents").insert(header).select("id,document_number").single();
   if(headerError||!doc){setError("تعذر إنشاء أمر البيع: "+(headerError?.message||"لم يرجع رقم المستند."));setSaving(false);return;}
   const payload=quoteLines.map(line=>({item_id:line.item_id,quantity:Number(line.quantity),unit_price:Number(line.unit_price),discount:Number(line.discount_amount||0),tax:Number(line.tax_amount||0),unit_id:line.unit_id||null}));
-  const {error:lineError}=await supabase.rpc("erp_add_operational_document_lines_v2",{p_document_id:doc.id,p_kind:"sales",p_lines:payload});
-  if(lineError){
+  const {data:lineCount,error:lineError}=await supabase.rpc("erp_add_operational_document_lines_v2",{p_document_id:doc.id,p_kind:"sales",p_lines:payload});
+  if(lineError||Number(lineCount)!==quoteLines.length){
+   const reason=lineError?.message||"لم يؤكد الخادم إضافة جميع البنود ("+String(lineCount??0)+" من "+quoteLines.length+").";
    const {data:cleanupData,error:cleanupError}=await supabase.from("erp_sales_documents").delete().eq("id",doc.id).eq("company_id",companyId).eq("document_type","order").eq("status","draft").select("id").maybeSingle();
-   setError("تعذر نسخ بنود عرض السعر إلى أمر البيع: "+lineError.message+(cleanupError||!cleanupData? " كما لم يتأكد حذف المسودة الفارغة؛ راجع المستند "+doc.document_number+".":" وتم التراجع عن المسودة الفارغة."));
+   setError("تعذر نسخ بنود عرض السعر إلى أمر البيع: "+reason+(cleanupError||!cleanupData? " كما لم يتأكد حذف المسودة الفارغة؛ راجع المستند "+doc.document_number+".":" وتم التراجع عن المسودة الفارغة."));
    setSaving(false);return;
   }
   setNotice("تم إنشاء أمر البيع "+doc.document_number+" كمسودة مرتبطة بعرض السعر "+selectedQuote.document_number+". لم تتغير أرصدة المخزون ولم يُنشأ قيد محاسبي.");
