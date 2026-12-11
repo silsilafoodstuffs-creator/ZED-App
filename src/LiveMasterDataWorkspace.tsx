@@ -54,7 +54,7 @@ export default function LiveMasterDataWorkspace({kind}:{kind:Kind}){
  const code=String(draft[cfg.code]||"").trim(),name=String(draft[cfg.name]||"").trim();if(!code||!name){setError("الكود والاسم العربي مطلوبان.");setSaving(false);return;}
  if(kind==="groups"&&!/^Brg[0-9]{2}$/.test(code)){setError("كود المجموعة يجب أن يكون Brg متبوعًا برقمين.");setSaving(false);return;}
  const payload:Draft={company_id:companyId,is_active:draft.is_active!==false,show_in_app:draft.show_in_app===true};
- if(kind==="geo"){payload.geo_code=code;payload.name_ar=name;payload.level=draft.level;payload.country_id||=null;payload.parent_id||=null;if(!["governorate","district","area"].includes(payload.level)){setError("المستوى الجغرافي غير صالح.");setSaving(false);return;}if(payload.level==="governorate"&&!payload.country_id){setError("اختر الدولة التابعة لها المحافظة.");setSaving(false);return;}if(payload.level!=="governorate"&&!payload.parent_id){setError("اختر المحافظة أو المركز التابع له السجل.");setSaving(false);return;}}
+ if(kind==="geo"){payload.geo_code=code;payload.name_ar=name;payload.level=draft.level;payload.parent_id||=null;payload.country_id=draft.level==="governorate"?(draft.country_id||null):(parents.find(p=>p.id===draft.parent_id)?.country_id||null);if(!["governorate","district","area"].includes(payload.level)){setError("المستوى الجغرافي غير صالح.");setSaving(false);return;}if(payload.level==="governorate"&&!payload.country_id){setError("اختر الدولة التابعة لها المحافظة.");setSaving(false);return;}if(payload.level!=="governorate"&&!payload.parent_id){setError("اختر المحافظة أو المركز التابع له السجل.");setSaving(false);return;}}
  if(kind==="categories"){payload.category_code=code;payload.category_name=name;payload.activity_code=draft.activity_code||"Act01";payload.parent_id=draft.parent_id||null;}
  if(kind==="brands"){payload.brand_code=code;payload.brand_name=name;payload.activity_code=draft.activity_code||"Act01";payload.brand_group_id=draft.brand_group_id||null;payload.brand_group=groups.find(g=>g.id===draft.brand_group_id)?.group_name||null;payload.display_order=Number(draft.display_order)||1000;}
  if(kind==="groups"){payload.group_code=code;payload.group_name=name;payload.activity_code=draft.activity_code||"Act01";}
@@ -68,7 +68,41 @@ export default function LiveMasterDataWorkspace({kind}:{kind:Kind}){
   <div className="live-master-head"><div className="live-master-icon"><Icon size={22}/></div><div><small>بيانات المنشأة الحقيقية · Supabase</small><h2>{cfg.title}</h2><p>{cfg.subtitle}</p></div><span className="live-master-count"><Database size={15}/>{total.toLocaleString("ar-EG")} سجل</span></div>
   <div className="live-master-toolbar"><div className="live-master-search"><Search size={16}/><input value={query} onChange={e=>{setPage(0);setQuery(e.target.value)}} placeholder="ابحث بالكود أو الاسم..."/></div>{kind==="geo"&&<select value={level} onChange={e=>{setPage(0);setLevel(e.target.value)}}><option>الكل</option><option value="governorate">محافظة</option><option value="district">حي / مركز</option><option value="area">منطقة / قرية</option></select>}<button onClick={()=>void load()}><RefreshCw size={15}/> تحديث</button>{canAdd&&<button className="live-master-primary" onClick={openNew}><Plus size={15}/> إضافة سجل</button> }<button onClick={exportCsv} disabled={!visibleRows.length}><Download size={15}/> تصدير CSV</button></div>
   {error&&<div className="live-master-error" role="alert">{error}</div>}
-  {formOpen&&<form className="live-master-editor" onSubmit={save}><div className="live-master-editor-head"><strong>{editingId?"تعديل سجل":"إضافة سجل جديد"}</strong><button type="button" onClick={()=>setFormOpen(false)} aria-label="إغلاق"><X size={16}/></button></div><div className="live-master-editor-grid">{field("الكود",cfg.code)}{field(kind==="geo"?"الاسم بالعربية":kind==="brands"?"اسم البراند":kind==="groups"?"اسم المجموعة":"اسم الفئة",cfg.name)}{kind==="geo"?<>{field("المستوى","level","level")}{draft.level==="governorate"?field("الدولة","country_id","country"):field(draft.level==="district"?"المحافظة":"المركز / الحي","parent_id","parent")}</>:<>{field("النشاط","activity_code","activity")}{kind==="categories"&&field("الفئة الرئيسية","parent_id","parent")}{kind==="brands"&&<>{field("مجموعة البراند","brand_group_id","group")}<label className="live-master-field"><span>ترتيب العرض</span><input type="number" min="0" value={draft.display_order??1000} onChange={e=>setDraft(v=>({...v,display_order:e.target.value}))}/></label>}</>}{field("نشط","is_active","boolean")}{field("عرض بالتطبيق","show_in_app","boolean")}</div><div className="live-master-editor-actions"><button type="submit" disabled={saving}><Save size={15}/>{saving?"جارٍ الحفظ...":"حفظ"}</button><button type="button" onClick={()=>setFormOpen(false)}>إلغاء</button></div></form>}
+  {formOpen&&(
+   <form className="live-master-editor" onSubmit={save}>
+    <div className="live-master-editor-head">
+     <strong>{editingId?"تعديل سجل":"إضافة سجل جديد"}</strong>
+     <button type="button" onClick={()=>setFormOpen(false)} aria-label="إغلاق"><X size={16}/></button>
+    </div>
+    <div className="live-master-editor-grid">
+     {field("الكود",cfg.code)}
+     {field(kind==="geo"?"الاسم بالعربية":kind==="brands"?"اسم البراند":kind==="groups"?"اسم المجموعة":"اسم الفئة",cfg.name)}
+     {kind==="geo"?(
+      <>
+       {field("المستوى","level","level")}
+       {draft.level==="governorate"?field("الدولة","country_id","country"):field(draft.level==="district"?"المحافظة":"المركز / الحي","parent_id","parent")}
+      </>
+     ):(
+      <>
+       {field("النشاط","activity_code","activity")}
+       {kind==="categories"&&field("الفئة الرئيسية","parent_id","parent")}
+       {kind==="brands"&&(
+        <>
+         {field("مجموعة البراند","brand_group_id","group")}
+         <label className="live-master-field"><span>ترتيب العرض</span><input type="number" min="0" value={draft.display_order??1000} onChange={e=>setDraft(v=>({...v,display_order:e.target.value}))}/></label>
+        </>
+       )}
+      </>
+     )}
+     {field("نشط","is_active","boolean")}
+     {field("عرض بالتطبيق","show_in_app","boolean")}
+    </div>
+    <div className="live-master-editor-actions">
+     <button type="submit" disabled={saving}><Save size={15}/>{saving?"جارٍ الحفظ...":"حفظ"}</button>
+     <button type="button" onClick={()=>setFormOpen(false)}>إلغاء</button>
+    </div>
+   </form>
+  )}
   <div className="live-master-summary"><span><CheckCircle2 size={15}/> البيانات محفوظة في قاعدة المنشأة</span><span>عرض {rows.length.toLocaleString("ar-EG")} من {total.toLocaleString("ar-EG")}</span></div>
   <div className="live-master-table-wrap"><table><thead><tr className="column-filter-row">{columns.map(col=><th key={col.key}><input aria-label={"بحث "+col.label} placeholder={"بحث "+col.label} value={columnFilters[col.key]||""} onChange={e=>setColumnFilters(v=>({...v,[col.key]:e.target.value}))}/></th>)}{(canEdit||canDelete)&&<th>إجراءات</th>}</tr><tr>{columns.map(col=><th key={col.key}>{col.label}</th>)}{(canEdit||canDelete)&&<th>إجراءات</th>}</tr></thead><tbody>{visibleRows.map(r=><tr key={r.id}>{columns.map(col=><td key={col.key} className={col.key==="code"?"code-cell":""}>{col.key==="active"?<input className="zed-bool-check" type="checkbox" checked={r.is_active===true} disabled readOnly aria-label={r.is_active===true?"نشط":"لا"}/>:col.key==="admin"?<>{cellValue(r,col.key)||"—"}{childCount.get(r.id)?<small> · {childCount.get(r.id)} تابع بالصفحة الحالية</small>:""}</>:cellValue(r,col.key)||"—"}</td>)}{(canEdit||canDelete)&&<td><div className="live-master-row-actions">{canEdit&&<button onClick={()=>openEdit(r)} title="تعديل" aria-label={"تعديل "+cellValue(r,"name")}><Edit3 size={14}/></button>}{canDelete&&<button onClick={()=>void remove(r)} title="حذف" aria-label={"حذف "+cellValue(r,"name")}><Trash2 size={14}/></button>}</div></td>}</tr>)}{!loading&&!visibleRows.length&&<tr><td colSpan={columns.length+((canEdit||canDelete)?1:0)} className="live-master-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table>{loading&&<div className="live-master-empty">جارٍ تحميل البيانات...</div>}</div>
   <div className="live-master-pagination"><button disabled={page===0} onClick={()=>setPage(p=>Math.max(0,p-1))}>السابق</button><span>صفحة {page+1} · 100 سجل لكل صفحة</span><button disabled={(page+1)*100>=total} onClick={()=>setPage(p=>p+1)}>التالي <ChevronLeft size={14}/></button></div>
