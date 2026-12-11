@@ -544,3 +544,14 @@ test("new operational modules open live-data workspaces without exposing writes 
   await expect(page.getByRole("heading", { name: "أوامر إسناد الأعمال للمقاولين", exact: true })).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
+
+
+test("API integration screen is safely unavailable in preview mode", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await page.getByRole("button", { name: "حركات" }).click();
+  await page.getByRole("button", { name: "الربط مع برامج أخرى (API)", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "الربط مع برامج أخرى (API)" })).toBeVisible();
+  await expect(page.getByRole("status").getByText(/وضع المعاينة لا يتيح/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "إصدار مفتاح API" })).toHaveCount(0);
+});
