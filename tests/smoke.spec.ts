@@ -549,7 +549,6 @@ test("new operational modules open live-data workspaces without exposing writes 
 test("API integration screen is safely unavailable in preview mode", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
-  await page.getByRole("button", { name: "إعدادات عامة" }).click();
   await page.getByRole("button", { name: "حركات" }).click();
   await page.getByRole("button", { name: "الربط مع برامج أخرى (API)" }).click();
   await expect(page.getByRole("heading", { name: "الربط مع برامج أخرى (API)" })).toBeVisible();
