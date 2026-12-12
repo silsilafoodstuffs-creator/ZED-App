@@ -761,3 +761,31 @@ test("every visible navigation item avoids the pending workspace placeholder", a
   expect(pageErrors).toEqual([]);
   expect(pendingItems, "Navigation items still using PendingWorkspace").toEqual([]);
 });
+
+
+test("sales campaigns open a company-scoped editable workspace", async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem("zed-company-id", "00000000-0000-4000-8000-000000000001");
+    sessionStorage.setItem("zed-member-role", "manager");
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await page.locator(".nav-main-toggle").filter({ hasText: "علاقات العملاء" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
+  await page.locator(".nav-item").filter({ hasText: "الحملات التسويقية" }).click();
+
+  await expect(page.getByRole("heading", { name: "الحملات التسويقية", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "إضافة سجل", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "إضافة سجل", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "تحرير الحملات التسويقية" })).toBeVisible();
+  for (const field of ["نوع الحملة", "اسم الحملة", "تاريخ البداية", "تاريخ النهاية", "المسؤول", "نشط"]) {
+    await expect(page.getByRole("dialog").getByLabel(field)).toBeVisible();
+  }
+  await page.getByLabel("نوع الحملة").selectOption("promotion");
+  await expect(page.getByLabel("نوع الحملة")).toHaveValue("promotion");
+  await page.getByLabel("اسم الحملة").fill("اختبار تحقق التواريخ");
+  await page.getByLabel("تاريخ البداية").fill("2027-02-10");
+  await page.getByLabel("تاريخ النهاية").fill("2027-02-01");
+  await page.getByRole("button", { name: "حفظ", exact: true }).click();
+  await expect(page.getByText("تاريخ نهاية الحملة يجب ألا يسبق تاريخ بدايتها.", { exact: true })).toBeVisible();
+});
