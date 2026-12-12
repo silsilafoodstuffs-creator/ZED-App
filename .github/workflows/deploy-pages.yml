@@ -50,7 +50,7 @@ jobs:
         run: npm run build
         env:
           VITE_SUPABASE_URL: https://teitsopmhruczplwlwgn.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ sb_publishable_y6pDeQ9rLq680rS7qqirPQ_LAo5ZcTu }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_y6pDeQ9rLq680rS7qqirPQ_LAo5ZcTu
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run consolidated browser suite
@@ -63,7 +63,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    needs: build
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
