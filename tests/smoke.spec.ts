@@ -787,5 +787,5 @@ test("sales campaigns open a company-scoped editable workspace", async ({ page }
   await page.getByLabel("تاريخ البداية").fill("2027-02-10");
   await page.getByLabel("تاريخ النهاية").fill("2027-02-01");
   await page.getByRole("button", { name: "حفظ", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("تاريخ نهاية الحملة يجب ألا يسبق تاريخ بدايتها");
+  await expect(page.getByText("تاريخ نهاية الحملة يجب ألا يسبق تاريخ بدايتها.", { exact: true })).toBeVisible();
 });
