@@ -98,7 +98,7 @@ This is a conservative baseline score against the requested weighted rubric, not
 | Security and permissions | 10 | 5 | RLS is enabled on inspected public tables and preview mode is restricted; 2 critical SECURITY DEFINER view findings and additional callable-function/policy warnings remain untriaged. |
 | Reports, import and export | 10 | 3 | Some CSV/export and report workspaces exist; full report formula, reconciliation, import and print parity is unverified. |
 | Tests and cross-client synchronization | 15 | 2 | Existing Playwright coverage and CI are present; no isolated Flutter↔React synchronization test suite has been executed. |
-| Build, deploy and production verification | 5 | 4 | Build, menu-parity and Pages artifact steps succeeded for current commit; E2E run `48930943528` completed successfully (Playwright job: success), and Pages deploy run `48930943534` completed successfully (build, test and deploy jobs: success). The published browser runtime was not independently verified independently in a live browser. |
+| Build, deploy and production verification | 5 | 4 | Build, menu-parity and Pages artifact steps succeeded for current commit; E2E run `48930943528` completed successfully (Playwright job: success), and Pages deploy run `48930943534` completed successfully (build, test and deploy jobs: success). The published browser runtime has not yet been independently verified in a live browser. |
 | **Total** | **100** | **35** | **35% provisional evidence-based baseline; not 100% certified.** |
 
 ### What the 35% means
