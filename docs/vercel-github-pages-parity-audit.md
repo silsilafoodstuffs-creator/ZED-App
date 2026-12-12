@@ -35,6 +35,14 @@ A source inventory extracted 113 unique navigation labels from the pinned Vercel
 
 This is **navigation-label parity only**. It does not establish screen, CRUD, workflow, permission, database, reporting, integration, or deployed-runtime parity.
 
+## Known implementation gaps in ZED at the pinned baseline
+
+- `src/App.tsx` retains a generic `PendingWorkspace` fallback for navigation entries that do not resolve to a dedicated implemented workspace. Opening a menu item is therefore not, by itself, evidence of a completed feature.
+- The current `LiveBusinessWorkspace` is reused by 64 screen definitions. It provides live reads, filtering/pagination and CSV export, but its own implementation is read-only and does not provide general insert/update/delete operations. Some of those screens may correctly be reports; operational screens among them still require dedicated workflows.
+- Other audited workspaces have partial operation coverage (for example, read-only user administration and partial employee, inventory, warehouse, treasury, cash-order and document workflows). These require per-module testing rather than assuming full CRUD from the presence of a workspace.
+
+These are substantive reasons the project cannot currently be certified at 100% functional parity.
+
 ## Remaining proof requirements
 
 The following are not yet proven by this static baseline:
