@@ -779,7 +779,7 @@ test("sales campaigns open a company-scoped editable workspace", async ({ page }
   await page.getByRole("button", { name: "إضافة سجل", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "تحرير الحملات التسويقية" })).toBeVisible();
   for (const field of ["نوع الحملة", "اسم الحملة", "تاريخ البداية", "تاريخ النهاية", "المسؤول", "نشط"]) {
-    await expect(page.getByRole("dialog").getByText(field, { exact: true })).toBeVisible();
+    await expect(page.getByRole("dialog").getByLabel(field)).toBeVisible();
   }
   await page.getByLabel("نوع الحملة").selectOption("promotion");
   await expect(page.getByLabel("نوع الحملة")).toHaveValue("promotion");
