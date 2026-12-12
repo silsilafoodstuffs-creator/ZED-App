@@ -18,9 +18,11 @@
 - Vercel project reports `live: false`.
 - Latest deployment state at audit time: `BLOCKED`.
 - SSO protection is enabled for `all_except_custom_domains`; the default Vercel deployment domains are therefore not an unauthenticated comparison target.
-- Recent deployment records inspected were blocked preview deployments from a feature branch, not a verified production deployment of the pinned reference commit.
+- The latest inspected production deployment is `dpl_EmtYfPxx2a9NGV3zdHABFnoiGDV1`, state `BLOCKED`, target `production`, and source commit `718b4ab52bb7b131b04757337c9a3c3490b2498b` on the legacy repository's `main` branch.
+- The requested pinned reference branch contains the complete React app under `react-preview/` (including `react-preview/package.json` and `react-preview/src/App.tsx`). The current legacy repository `main` commit used by the latest Vercel production deployment does **not** contain those files; its `react-preview/` tree contains only `react-preview/src/LiveItemsWorkspace.tsx`.
+- Therefore the live Vercel production target is not currently a valid running instance of the pinned React reference. The two source refs must not be conflated.
 
-The Vercel access protection was not disabled and no Vercel project settings were changed. A live browser-to-browser functional comparison requires an authorized, accessible deployment of the exact reference commit.
+The Vercel access protection was not disabled and no Vercel project settings were changed. A live browser-to-browser functional comparison requires restoring/identifying an authorized Vercel deployment built from the pinned React reference commit, without weakening access controls.
 
 ## Static navigation inventory
 
