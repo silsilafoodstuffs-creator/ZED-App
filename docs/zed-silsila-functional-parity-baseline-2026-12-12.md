@@ -85,3 +85,24 @@ These are shared-production findings and must be triaged against both Flutter an
 6. Report a weighted percentage only after defining and scoring the complete crosswalk. Until then, no defensible overall percentage is assigned.
 
 **Status:** Baseline inspection recorded. Functional parity is not yet achieved or certified.
+
+
+## 8. Provisional evidence-based progress score (2026-12-12)
+This is a conservative baseline score against the requested weighted rubric, not a declaration of completion. Scores are capped where runtime or cross-client evidence is missing.
+
+| Axis | Weight | Awarded | Evidence / reason |
+|---|---:|---:|---|
+| Screen parity and functional coverage | 20 | 5 | 115 ZED navigation labels against 468 unique Silsila page names in the historical Flutter inventory; generic PendingWorkspace fallback remains. |
+| Operations and business rules | 25 | 6 | Several dedicated workspaces and CRUD/RPC paths exist, but the generic OperationsWorkspace persists drafts locally; LiveBusinessWorkspace is read-only; user administration is read-only. |
+| Shared database integration | 15 | 10 | ZED is configured for the shared live Supabase project; 237 public tables and RLS enabled across inspected tables. Full cross-client write/read verification has not been performed. |
+| Security and permissions | 10 | 5 | RLS is enabled on inspected public tables and preview mode is restricted; 2 critical SECURITY DEFINER view findings and additional callable-function/policy warnings remain untriaged. |
+| Reports, import and export | 10 | 3 | Some CSV/export and report workspaces exist; full report formula, reconciliation, import and print parity is unverified. |
+| Tests and cross-client synchronization | 15 | 2 | Existing Playwright coverage and CI are present; no isolated Flutter↔React synchronization test suite has been executed. |
+| Build, deploy and production verification | 5 | 4 | Build, menu-parity and Pages artifact steps succeeded for current commit; E2E and final deploy workflow were still running at last poll, and published browser runtime was not independently verified. |
+| **Total** | **100** | **35** | **35% provisional evidence-based baseline; not 100% certified.** |
+
+### What the 35% means
+- It is a weighted engineering-progress estimate from inspected artifacts and confirmed workflow/database state, not a count of screens.
+- It deliberately does not award full credit for a screen merely existing or for preview-mode navigation.
+- It is expected to change when the full route-by-route crosswalk, authenticated CRUD tests, report reconciliation and cross-client tests are completed.
+- No production mutation, schema migration or security-policy change has been made as part of this audit.
