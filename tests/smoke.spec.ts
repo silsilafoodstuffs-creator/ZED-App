@@ -356,6 +356,28 @@ test("sales delivery and purchase receipt open live document workspaces without 
   expect(pageErrors).toEqual([]);
 });
 
+
+test("sales and purchase invoices use the live document workflow instead of read-only summaries", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "المبيعات" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
+  await page.locator(".nav-item").filter({ hasText: "فواتير البيع" }).click();
+  await expect(page.getByRole("heading", { name: "فاتورة مبيعات", exact: true })).toBeVisible();
+  await expect(page.getByText(/سجّل الدخول بحساب المنشأة لفتح مستندات التشغيل الحقيقية/)).toBeVisible();
+  await expect(page.getByText("مؤسسة النور التجارية", { exact: true })).toHaveCount(0);
+
+  await page.locator(".nav-main-toggle").filter({ hasText: "المشتريات" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
+  await page.locator(".nav-item").filter({ hasText: "فواتير الشراء" }).click();
+  await expect(page.getByRole("heading", { name: "فاتورة مشتريات", exact: true })).toBeVisible();
+  await expect(page.getByText(/سجّل الدخول بحساب المنشأة لفتح مستندات التشغيل الحقيقية/)).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
 test("cash order collection and payment workflow opens without seeded data", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
@@ -619,8 +641,8 @@ test("configured CRM, costing, price and production master screens use company-s
   await openItem("المبيعات", "بيانات أساسية", "قوائم الأسعار", "قوائم الأسعار");
   await openItem("المبيعات", "بيانات أساسية", "أهداف العملاء", "أهداف العملاء الشهرية");
   await openItem("المبيعات", "حركات", "عروض الأسعار", "عروض أسعار البيع");
-  await openItem("المبيعات", "حركات", "فواتير البيع", "فواتير البيع المسجلة");
-  await openItem("المشتريات", "حركات", "فواتير الشراء", "فواتير الشراء المسجلة");
+  await openItem("المبيعات", "حركات", "فواتير البيع", "فاتورة مبيعات");
+  await openItem("المشتريات", "حركات", "فواتير الشراء", "فاتورة مشتريات");
   await openItem("التصنيع", "بيانات أساسية", "مراكز العمل", "مراكز العمل والتصنيع");
   await openItem("علاقات العملاء", "بيانات أساسية", "علاقات العملاء", "إدارة العملاء المحتملين");
   await openItem("علاقات العملاء", "حركات", "الزيارات والمتابعات", "الزيارات والمتابعات");
