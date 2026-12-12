@@ -479,6 +479,21 @@ test("general program settings and tax integration status read the saved company
 });
 
 
+
+test("tax authority settings use the company-scoped e-invoice workspace without preview sample data", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await page.locator(".nav-main-toggle").filter({ hasText: "الفاتورة الإلكترونية" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
+  await page.locator(".nav-item").filter({ hasText: "إعدادات مصلحة الضرائب" }).click();
+  await expect(page.getByRole("heading", { name: "إعدادات الفاتورة الإلكترونية والضرائب", exact: true })).toBeVisible();
+  await expect(page.getByText(/سجّل الدخول بحساب المنشأة لعرض إعدادات الفاتورة الإلكترونية الفعلية/)).toBeVisible();
+  await expect(page.getByLabel("رقم التسجيل الضريبي *")).toHaveCount(0);
+  expect(pageErrors).toEqual([]);
+});
+
 test("sales and purchase orders and returns read the correct document types", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
