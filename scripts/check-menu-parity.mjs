@@ -5,7 +5,7 @@ const baselinePath = resolve("tests/fixtures/vercel-menu-baseline.json");
 const appPath = resolve("src/App.tsx");
 const baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
 const app = readFileSync(appPath, "utf8");
-const current = new Set([...app.matchAll(/\\{name:"([^"]+)"/g)].map((match) => match[1]));
+const current = new Set([...app.matchAll(/\{name:"([^"]+)"/g)].map((match) => match[1]));
 const aliases = baseline.renamedLabels ?? {};
 const missing = baseline.labels.filter((label) => {
   const target = aliases[label] ?? label;
