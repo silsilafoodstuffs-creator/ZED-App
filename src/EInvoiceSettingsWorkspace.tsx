@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2, RefreshCw, Save, ShieldCheck } from "lucide-react";
 import { supabase } from "./supabase";
 
@@ -82,7 +82,7 @@ export default function EInvoiceSettingsWorkspace() {
     setForm(old => ({ ...old, [key]: value }));
   };
 
-  const save = async (event: React.FormEvent<HTMLFormElement>) => {
+  const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!live || !supabase || !canManage) return;
     if (!form.taxpayer_number.trim()) {
@@ -90,7 +90,7 @@ export default function EInvoiceSettingsWorkspace() {
       setMessageType("warning");
       return;
     }
-    if (!/^\\d+$/.test(form.branch_code.trim())) {
+    if (!/^\d+$/.test(form.branch_code.trim())) {
       setMessage("كود الفرع يجب أن يحتوي على أرقام فقط.");
       setMessageType("warning");
       return;
