@@ -106,3 +106,26 @@ This is a conservative baseline score against the requested weighted rubric, not
 - It deliberately does not award full credit for a screen merely existing or for preview-mode navigation.
 - It is expected to change when the full route-by-route crosswalk, authenticated CRUD tests, report reconciliation and cross-client tests are completed.
 - No production mutation, schema migration or security-policy change has been made as part of this audit.
+
+
+## 9. Verified execution updates after the initial baseline (2026-12-12)
+
+The initial sections above remain a historical snapshot. The following changes were subsequently merged into `main` and verified by GitHub Actions:
+
+| Change | PR / merge commit | Functional crosswalk | Verification |
+|---|---|---|---|
+| Sales and purchase invoices now route to the live document workflow | [PR #12](https://github.com/silsilafoodstuffs-creator/ZED-App/pull/12) / `c7255996b0624cd57bc487fe2853833a7d713ac2` | `فواتير البيع` → `LiveDocumentsWorkspace(kind="sale", documentType="invoice")` → `erp_sales_documents`, `erp_sales_lines`, `erp_post_sales_document`, `erp_post_operational_document_accounting`. `فواتير الشراء` → corresponding purchase tables and posting RPCs. | PR E2E run `48933060201`: 35 passed; menu parity 113/113. Main E2E run `48933224779`: 35 passed. Main Pages deploy run `48933224739`: build, test and deploy succeeded. |
+| Tax authority settings now use a company-scoped editor instead of the generic read-only summary | [PR #13](https://github.com/silsilafoodstuffs-creator/ZED-App/pull/13) / `eae805b24f0ada0b339cf96d103914319642e40d` | `إعدادات مصلحة الضرائب` → `EInvoiceSettingsWorkspace` → existing `erp_einvoice_settings` unique company row. UI roles match existing SELECT/INSERT/UPDATE policies: owner, admin, accountant. Saving resets status to `not_tested`; no ETA submission or connection test is claimed. | PR E2E run `48933558095`: 36 passed; menu parity 113/113. Main E2E run `48933703910`: 36 passed. Main Pages deploy run `48933703851`: build, test and deploy succeeded. |
+
+### Current deployed revision
+- Latest merged commit at this update: `eae805b24f0ada0b339cf96d103914319642e40d`.
+- Latest Pages deployment: run `48933703851`, completed successfully on branch `main` with the same head SHA.
+- Published URL: https://silsilafoodstuffs-creator.github.io/ZED-App/
+- The deployment workflow confirms a successful Pages deployment. An independent direct HTTP/browser fetch of the published URL was unavailable from the current execution environment, so that specific verification remains open.
+
+### Boundaries and remaining proof
+- Both new features reuse existing Supabase tables and policies. No schema, RLS, Auth, or production row changes were made.
+- Invoice E2E coverage verifies route selection and safe preview behavior; authenticated draft creation, stock posting, journal posting, retry/idempotency, and cross-client visibility still require isolated non-production integration tests.
+- Tax settings E2E coverage verifies safe preview behavior; authenticated save/readback under owner/admin/accountant roles still requires an isolated test company. ETA authentication, secrets management, and actual submission remain unimplemented.
+- The 113/113 result is legacy React navigation-label parity only. It is not a full Flutter-to-React route/operation crosswalk.
+- The provisional weighted score remains 35% until authenticated data workflows, complete Silsila route mapping, financial/inventory reconciliation, cross-client synchronization and live-browser verification are proven. No increase is awarded merely for a passing preview test or deployment.
