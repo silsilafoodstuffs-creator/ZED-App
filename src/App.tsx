@@ -49,7 +49,7 @@ const nav = [
  ]},
  {title:"المشتريات",sections:[
   {title:"بيانات أساسية",items:[{name:"الموردون",icon:Building2}]},
-  {title:"حركات",items:[{name:"أوامر التوريد",icon:Truck},{name:"أوامر الشراء",icon:ClipboardList},{name:"أذون الاستلام",icon:Package},{name:"فواتير الشراء",icon:ShoppingBag},{name:"مرتجعات الشراء",icon:ReceiptText}]},
+  {title:"حركات",items:[{name:"طلب شراء",icon:ClipboardList},{name:"أوامر التوريد",icon:Truck},{name:"أوامر الشراء",icon:ClipboardList},{name:"أذون الاستلام",icon:Package},{name:"فواتير الشراء",icon:ShoppingBag},{name:"مرتجعات الشراء",icon:ReceiptText}]},
   {title:"تقارير",items:[{name:"تقارير المشتريات",icon:FileBarChart}]}
  ]},
  {title:"المخازن",sections:[
