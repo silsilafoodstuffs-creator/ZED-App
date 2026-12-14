@@ -1983,3 +1983,47 @@ main .content table td,
 .topbar .top-user-avatar{overflow:hidden;flex:0 0 34px}
 .topbar .top-user-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 @media(max-width:800px){.topbar .top-user-role{max-width:82px}}
+
+
+/* Requested readability pass: +2px logout label, +1px grids and dropdown choices. */
+.topbar .top-user-logout span {
+  font-size: 8px !important;
+}
+table thead th,
+main .content table thead th,
+main .content table th,
+.module-table-card th,
+.operation-table-scroll th,
+.table-wrap th,
+.live-master-table-wrap th,
+.inventory-table-scroll th,
+.users-table-scroll th,
+.users-permission-table th,
+.program-policies .pp-table th,
+[role="grid"] [role="columnheader"],
+[role="rowgroup"] [role="columnheader"] {
+  font-size: 13px !important;
+}
+table tbody td,
+main .content table tbody td,
+main .content table td,
+.module-table-card td,
+.operation-table-scroll td,
+.table-wrap tbody td,
+.live-master-table-wrap td,
+.inventory-table-scroll td,
+.users-table-scroll td,
+.users-permission-table td,
+.program-policies .pp-table td,
+[role="grid"] [role="gridcell"],
+[role="rowgroup"] [role="gridcell"] {
+  font-size: 11px !important;
+}
+select option,
+[role="option"],
+[role="menuitem"],
+.dropdown-menu li,
+.dropdown-menu [role="menuitem"],
+.select-menu-item {
+  font-size: 13px !important;
+}
