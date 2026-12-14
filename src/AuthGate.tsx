@@ -154,6 +154,12 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         if (!alive) return;
         if (!ok) await client.auth.signOut();
       } else {
+        // Never let stale sessionStorage roles survive an expired or absent Supabase session.
+        sessionStorage.removeItem("zed-is-platform-admin");
+        sessionStorage.removeItem("zed-member-role");
+        sessionStorage.removeItem("zed-company-id");
+        sessionStorage.removeItem("zed-user-id");
+        sessionStorage.removeItem("zed-user-name");
         setPreview(sessionStorage.getItem("zed-preview-mode") === "true");
       }
       setReady(true);
