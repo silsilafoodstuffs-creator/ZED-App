@@ -123,7 +123,12 @@ test("foundation and program settings screens open from general settings", async
   ]) {
     await page.locator(".nav-item").getByText(title, { exact: true }).first().click();
     await expect(page.getByRole("heading", { name: title, exact: true }).first()).toBeVisible();
-    if (title === "بيانات البرنامج") {\n      await expect(page.locator(".program-profile")).toBeVisible();\n      await expect(page.getByRole("heading", { name: "البيانات الأساسية" })).toBeVisible();\n      await expect(page.getByRole("heading", { name: "الهوية البصرية" })).toBeVisible();\n      await expect(page.locator(".program-data-grid")).toHaveCount(0);\n    }\n    if (title === "زد ستوديو") {
+    if (title === "بيانات البرنامج") {
+      await expect(page.locator(".program-profile")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "البيانات الأساسية" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "الهوية البصرية" })).toBeVisible();
+      await expect(page.locator(".program-data-grid")).toHaveCount(0);
+    }\n    if (title === "زد ستوديو") {
       await expect(page.getByText(/لا تملك صلاحية الوصول إلى زد ستوديو/)).toBeVisible();
     }
     if (title === "شاشات الاستوديو المنشورة") {
@@ -133,9 +138,10 @@ test("foundation and program settings screens open from general settings", async
       await expect(page.getByRole("navigation", { name: "تصنيفات سياسات البرنامج" })).toBeVisible();
       await expect(page.getByRole("button", { name: /تكويدية/ })).toBeVisible();
       await expect(page.getByRole("button", { name: /الهوية البصرية/ })).toBeVisible();
-      for (const action of ["تحديث", "حفظ", "تعديل", "معاينة", "طباعة", "Excel", "PDF"]) {
-        await expect(page.locator(".pp-quick-actions").getByRole("button", { name: new RegExp(action) })).toBeVisible();
-      }
+      await expect(page.locator(".pp-table th.pp-mandatory-col")).toHaveText("إلزامي");
+      await expect(page.locator(".pp-table th.pp-activation-col")).toHaveText("تفعيل");
+      await expect(page.locator(".pp-table .pp-edit-icon").first()).toBeVisible();
+      await expect(page.locator(".pp-quick-actions")).toHaveCount(0);
     }
   }
 
@@ -744,7 +750,7 @@ test("every visible navigation item avoids the pending workspace placeholder", a
     { group: "إعدادات عامة", sections: [
       { section: "بيانات أساسية", items: ["بيانات البرنامج","سياسات البرنامج","بيانات جغرافية","بيانات الشركة","فروع الشركة","الأنشطة","فئات الأنشطة","الفئات","مجموعات البراندات","البراندات","المستخدمين","زد ستوديو","شاشات الاستوديو المنشورة"] },
       { section: "حركات", items: ["إدارة التطبيقات","الربط مع برامج أخرى (API)","إعلانات التطبيق","مراجعة الحركات","قائمة اعتماد القيود","النسخ الاحتياطي"] },
-      { section: "تقارير", items: ["تقرير المستخدمين","تقرير نشاط النظام","تقرير استهلاك API","تقرير أخطاء التكامل","تقرير صلاحيات المستخدمين"] }
+      { section: "تقارير", items: ["تقرير بيانات الشركة","تقرير فروع الشركة","تقرير سياسات البرنامج","تقرير المستخدمين","تقرير نشاط النظام","تقرير استهلاك API","تقرير أخطاء التكامل","تقرير صلاحيات المستخدمين"] }
     ]},
     { group: "إدارة النشاط", sections: [
       { section: "بيانات أساسية", items: ["مركز النشاط","فروع النشاط","نقاط التشغيل"] },
