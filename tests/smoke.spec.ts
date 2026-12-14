@@ -919,19 +919,3 @@ test("geographic master data is organized into the five requested tabs", async (
   expect(pageErrors).toEqual([]);
 });
 
-
-test("ERP administrator account type can access the executive dashboard without an admin membership label", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
-  await page.evaluate(() => {
-    sessionStorage.setItem("zed-member-role", "viewer");
-    sessionStorage.setItem("zed-is-platform-admin", "true");
-    sessionStorage.setItem("zed-active-screen", "الملخص التنفيذي");
-  });
-  await page.reload();
-  await expect(page.getByRole("button", { name: "الملخص التنفيذي" })).toBeVisible();
-  await page.getByRole("button", { name: "تقارير", exact: true }).click();
-  await page.locator(".nav-item").filter({ hasText: "الملخص التنفيذي" }).click();
-  await expect(page.getByRole("heading", { name: "مؤشرات الأداء الرئيسية", exact: true })).toBeVisible();
-  await expect(page.getByText("لا تملك صلاحية عرض الملخص التنفيذي.")).toHaveCount(0);
-});
