@@ -247,9 +247,10 @@ test("cashbox administration is connected to live company data", async ({ page }
 test("unsaved edits defer sidebar navigation until the drawer is closed", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
-  await page.evaluate(() => { sessionStorage.setItem("zed-member-role", "admin"); sessionStorage.setItem("zed-active-screen", "الملخص التنفيذي"); });
-  await page.reload();
-  await expect(page.getByRole("heading", { name: "مؤشرات الأداء الرئيسية" })).toBeVisible();
+  await page.locator(".nav-main-toggle").filter({ hasText: "عن البرنامج" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "معلومات البرنامج" }).click();
+  await page.locator(".nav-item").filter({ hasText: "عن البرنامج" }).click();
+  await expect(page.getByRole("heading", { name: "منظومة إدارة الأعمال المتكاملة" })).toBeVisible();
 
   await page.evaluate(() => {
     (window as any).__editCloseRequested = false;
@@ -261,10 +262,10 @@ test("unsaved edits defer sidebar navigation until the drawer is closed", async 
   await page.waitForTimeout(50);
   await page.locator(".nav-item").getByText("سياسات البرنامج", { exact: true }).first().click();
   await expect.poll(() => page.evaluate(() => (window as any).__editCloseRequested)).toBe(true);
-  await expect(page.getByRole("heading", { name: "مؤشرات الأداء الرئيسية" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "منظومة إدارة الأعمال المتكاملة" })).toBeVisible();
 
   await page.evaluate(() => window.dispatchEvent(new Event("zed:edit-navigation-cancel")));
-  await expect(page.getByRole("heading", { name: "مؤشرات الأداء الرئيسية" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "منظومة إدارة الأعمال المتكاملة" })).toBeVisible();
 
   await page.evaluate(() => {
     (window as any).__editCloseRequested = false;
