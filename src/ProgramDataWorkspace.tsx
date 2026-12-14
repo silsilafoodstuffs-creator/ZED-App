@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useMemo,useState} from "react";
-import {Building2,Globe,ImagePlus,Palette,RefreshCw,Save,Settings2,ShieldCheck,Upload} from "lucide-react";
+import {Building2,Globe,ImagePlus,Palette,RefreshCw,Settings2,ShieldCheck,Upload} from "lucide-react";
 import {supabase} from "./supabase";
 import EditDrawer from "./EditDrawer";
 
