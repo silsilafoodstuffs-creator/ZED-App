@@ -127,7 +127,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     if (erpProfile?.user_type_id) {
       const { data: typeProfile } = await client.from("erp_user_types")
         .select("name_ar").eq("id", erpProfile.user_type_id).maybeSingle();
-      const typeName = String(typeProfile?.name_ar || "").toLowerCase().replace(/\\s+/g, "");
+      const typeName = String(typeProfile?.name_ar || "").toLowerCase().replace(/\s+/g, "");
       isPlatformAdmin = /admin|ادمن|أدمن|مديرالنظام/.test(typeName);
     }
     if (isPlatformAdmin) sessionStorage.setItem("zed-is-platform-admin", "true");
