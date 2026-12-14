@@ -330,8 +330,8 @@ export default function UsersWorkspace() {
         {selectedEmployee && <div className="users-selected-employee"><UserRound size={16} /><span><b>{selectedEmployee.full_name}</b> · {selectedEmployee.job_title || "بدون وظيفة"} · {branchMap.get(selectedEmployee.branch_id || "") || "بدون فرع"}</span><Building2 size={15} /></div>}
         {message && <div className="users-editor-message" role="alert">{message}</div>}
         <footer className="users-editor-foot">
-          {!editingEnabled && !isNew && <button className="users-action primary" onClick={() => setEditingEnabled(true)}><Pencil size={14} /> تعديل</button>}
-          {editingEnabled && <button className="users-action primary" onClick={() => void saveUser()} disabled={saving}><Save size={14} />{saving ? "جارٍ الحفظ..." : "حفظ"}</button>}
+          {!isNew && <button className="users-action secondary" onClick={() => setEditingEnabled(true)} disabled={editingEnabled}><Pencil size={14} /> تعديل</button>}
+          <button className="users-action primary" onClick={() => void saveUser()} disabled={!editingEnabled || saving}><Save size={14} />{saving ? "جارٍ الحفظ..." : "حفظ"}</button>
           {editingEnabled && !isNew && <button className="users-action secondary" onClick={() => { if (window.confirm("تحذير: سيتم التراجع عن التعديلات غير المحفوظة. هل تريد المتابعة؟")) openEdit(selected!); }}>إلغاء التعديل</button>}
           <button className="users-action secondary" onClick={closeEditor}><X size={14} /> إغلاق</button>
         </footer>
