@@ -15,6 +15,7 @@ type Member = { user_id: string; member_role: string; is_active: boolean };
 type Profile = { user_id: string; display_name: string; job_title: string | null; branch_id: string | null; permission_template_id: string | null };
 type Employee = { id: string; employee_code: string; full_name: string; branch_id: string | null; job_title: string | null; department_name: string | null; administration_id: string | null; department_id: string | null; job_id: string | null; is_active: boolean };
 type Branch = { id: string; branch_code: string; branch_name: string; is_active: boolean };
+type OrgUnit = { id: string; name_ar: string; parent_id: string | null };
 type Rule = { id: string; template_id: string; menu_name: string; submenu_name: string; page_name: string; can_access: boolean; can_add: boolean; can_save: boolean; can_edit: boolean; can_delete: boolean; can_refresh: boolean; can_preview: boolean; can_print: boolean; can_import_excel: boolean; can_export_excel: boolean; can_print_pdf: boolean; show_in_quick_tasks: boolean };
 type Matrix = Omit<Rule, "template_id"> & { user_id: string };
 type Tab = "types" | "users" | "classes" | "templates" | "permissions";
@@ -55,6 +56,8 @@ export default function UsersWorkspace() {
   const [matrix, setMatrix] = useState<Matrix[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
+  const [departments, setDepartments] = useState<OrgUnit[]>([]);
+  const [jobs, setJobs] = useState<OrgUnit[]>([]);
   const [selected, setSelected] = useState<UserRow | null>(null);
   const [form, setForm] = useState<UserForm>(emptyForm);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -80,9 +83,11 @@ export default function UsersWorkspace() {
         supabase.from("erp_permission_template_rules").select("id,template_id,menu_name,submenu_name,page_name,can_access,can_add,can_save,can_edit,can_delete,can_refresh,can_preview,can_print,can_import_excel,can_export_excel,can_print_pdf,show_in_quick_tasks").eq("company_id", companyId).order("menu_name"),
         supabase.from("erp_user_permission_matrix").select("id,user_id,menu_name,submenu_name,page_name,can_access,can_add,can_save,can_edit,can_delete,can_refresh,can_preview,can_print,can_import_excel,can_export_excel,can_print_pdf,show_in_quick_tasks").eq("company_id", companyId).order("menu_name"),
         supabase.from("erp_employees").select("id,employee_code,full_name,branch_id,job_title,department_name,administration_id,department_id,job_id,is_active").eq("company_id", companyId).eq("is_active", true).order("employee_code"),
-        supabase.from("erp_branches").select("id,branch_code,branch_name,is_active").eq("company_id", companyId).eq("is_active", true).order("branch_code")
+        supabase.from("erp_branches").select("id,branch_code,branch_name,is_active").eq("company_id", companyId).eq("is_active", true).order("branch_code"),
+        supabase.from("erp_hr_departments").select("id,name_ar,parent_id").eq("company_id", companyId).eq("is_active", true).order("department_code"),
+        supabase.from("erp_hr_jobs").select("id,name_ar,parent_id:department_id").eq("company_id", companyId).eq("is_active", true).order("job_code")
       ] as const);
-      const labels = ["المستخدمون", "أنواع المستخدمين", "التصنيفات", "قوالب الصلاحيات", "العضويات", "ملفات الأعضاء", "قواعد القوالب", "مصفوفة الصلاحيات", "الموظفون", "الفروع"];
+      const labels = ["المستخدمون", "أنواع المستخدمين", "التصنيفات", "قوالب الصلاحيات", "العضويات", "ملفات الأعضاء", "قواعد القوالب", "مصفوفة الصلاحيات", "الموظفون", "الفروع", "الإدارات والأقسام", "الوظائف"];
       const failures = requests.map((r, i) => r.error ? labels[i] + ": " + r.error.message : "").filter(Boolean);
       setUsers((requests[0].data || []) as UserRow[]);
       setTypes((requests[1].data || []) as TypeRow[]);
@@ -94,6 +99,8 @@ export default function UsersWorkspace() {
       setMatrix((requests[7].data || []) as Matrix[]);
       setEmployees((requests[8].data || []) as Employee[]);
       setBranches((requests[9].data || []) as Branch[]);
+      setDepartments((requests[10].data || []) as OrgUnit[]);
+      setJobs((requests[11].data || []) as OrgUnit[]);
       if (failures.length === labels.length) setError("تعذر قراءة سجلات المستخدمين. تحقق من عضوية المنشأة وسياسات الوصول.");
       else if (failures.length) setPartial("تعذر تحميل بعض البيانات المرتبطة: " + failures.join(" · "));
       setUpdated(new Date().toLocaleString("ar-EG"));
@@ -112,6 +119,8 @@ export default function UsersWorkspace() {
   const profileMap = useMemo(() => new Map(profiles.map(x => [x.user_id, x])), [profiles]);
   const employeeMap = useMemo(() => new Map(employees.map(x => [x.id, x])), [employees]);
   const branchMap = useMemo(() => new Map(branches.map(x => [x.id, x.branch_name])), [branches]);
+  const departmentMap = useMemo(() => new Map(departments.map(x => [x.id, x.name_ar])), [departments]);
+  const jobMap = useMemo(() => new Map(jobs.map(x => [x.id, x.name_ar])), [jobs]);
 
   const filteredUsers = users.filter(x => [x.user_code, x.name_ar, typeMap.get(x.user_type_id || "") || "", classMap.get(x.classification_id || "") || "", x.primary_activity_code || "", employeeMap.get(x.employee_id || "")?.full_name || ""].join(" ").toLowerCase().includes(query.toLowerCase()));
   const filteredTypes = types.filter(x => (x.type_code_display + " " + x.name_ar + " " + x.description).toLowerCase().includes(query.toLowerCase()));
@@ -291,7 +300,7 @@ export default function UsersWorkspace() {
             const branchId = profile?.branch_id || employee?.branch_id || "";
             return <tr key={row.id} onDoubleClick={() => openEdit(row)} onKeyDown={event => { if (event.key === "Enter") openEdit(row); }} tabIndex={0} title="دبل كليك لعرض وتعديل المستخدم">
               <td className="users-code">{row.user_code}</td><td><b>{row.name_ar}</b></td><td>{typeMap.get(row.user_type_id || "") || "—"}</td><td>{classMap.get(row.classification_id || "") || "—"}</td>
-              <td>{employee?.full_name || "—"}</td><td>{branchMap.get(branchId) || "—"}</td><td>{employee?.administration_id || "—"}</td><td>{employee?.department_name || "—"}</td><td>{employee?.job_title || profile?.job_title || "—"}</td>
+              <td>{employee?.full_name || "—"}</td><td>{branchMap.get(branchId) || "—"}</td><td>{departmentMap.get(employee?.administration_id || "") || "—"}</td><td>{departmentMap.get(employee?.department_id || "") || employee?.department_name || "—"}</td><td>{jobMap.get(employee?.job_id || "") || employee?.job_title || profile?.job_title || "—"}</td>
               <td>{member ? roleNames[member.member_role] || member.member_role : "—"}</td><td><span className={row.is_active && member?.is_active !== false ? "users-status on" : "users-status off"}>{row.is_active && member?.is_active !== false ? "نشط" : "موقوف"}</span></td>
               <td><button className="users-row-edit" title="تعديل المستخدم" aria-label={"تعديل " + row.name_ar} onClick={() => openEdit(row)}><Pencil size={14} /><span>تعديل</span></button></td>
             </tr>;
