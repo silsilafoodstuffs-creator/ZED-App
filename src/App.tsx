@@ -223,7 +223,7 @@ function AppContent(){
    <button type="button" onClick={()=>{setActive("بيانات البرنامج");setHelpOpen(false);}}><Settings2 size={17}/><span><b>إعداد البرنامج</b><small>بيانات البرنامج والهوية البصرية</small></span><ChevronLeft size={15}/></button>
    <button type="button" onClick={()=>{setActive("المستخدمين");setHelpOpen(false);}}><Users size={17}/><span><b>المستخدمون والصلاحيات</b><small>الحسابات والعضويات وصلاحيات الوصول</small></span><ChevronLeft size={15}/></button>
    <button type="button" onClick={()=>{setActive("سياسات البرنامج");setHelpOpen(false);}}><ShieldCheck size={17}/><span><b>سياسات البرنامج</b><small>التفعيل والتكويد وضوابط التشغيل</small></span><ChevronLeft size={15}/></button>
-   <button type="button" onClick={()=>{setActive("تقرير المستخدمين");setHelpOpen(false);}}><Info size={17}/><span><b>التقارير</b><small>مراجعة بيانات المستخدمين والنشاط</small></span><ChevronLeft size={15}/></button>
+   <button type="button" onClick={()=>{setActive("التقارير والتحليلات");setHelpOpen(false);}}><Info size={17}/><span><b>التقارير والتحليلات</b><small>متابعة التقارير والمؤشرات التشغيلية</small></span><ChevronLeft size={15}/></button>
   </div>
   <footer>زد ERP · مركز المساعدة والإرشادات</footer>
  </section>}
