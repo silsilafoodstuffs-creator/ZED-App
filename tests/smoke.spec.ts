@@ -253,7 +253,7 @@ test("cashbox administration is connected to live company data", async ({ page }
 test("unsaved edits defer sidebar navigation until the drawer is closed", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
-  await page.evaluate(() => sessionStorage.setItem("zed-member-role", "admin"));
+  await page.evaluate(() => { sessionStorage.setItem("zed-member-role", "admin"); sessionStorage.setItem("zed-active-screen", "الملخص التنفيذي"); });
   await page.reload();
   await expect(page.getByRole("heading", { name: "مؤشرات الأداء الرئيسية" })).toBeVisible();
 
