@@ -210,6 +210,8 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         setSession(null);
       }
     } catch (error) {
+      await client.auth.signOut();
+      setSession(null);
       setMessage("تعذر تسجيل الدخول: " + (error instanceof Error ? error.message : "تحقق من البريد الإلكتروني وكلمة المرور."));
     } finally {
       setBusy(false);
