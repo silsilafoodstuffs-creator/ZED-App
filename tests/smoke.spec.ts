@@ -123,7 +123,13 @@ test("foundation and program settings screens open from general settings", async
   ]) {
     await page.locator(".nav-item").getByText(title, { exact: true }).first().click();
     await expect(page.getByRole("heading", { name: title, exact: true }).first()).toBeVisible();
-    if (title === "بيانات البرنامج") {\n      await expect(page.locator(".program-profile")).toBeVisible();\n      await expect(page.getByRole("heading", { name: "البيانات الأساسية" })).toBeVisible();\n      await expect(page.getByRole("heading", { name: "الهوية البصرية" })).toBeVisible();\n      await expect(page.locator(".program-data-grid")).toHaveCount(0);\n    }\n    if (title === "زد ستوديو") {
+    if (title === "بيانات البرنامج") {
+      await expect(page.locator(".program-profile")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "البيانات الأساسية" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "الهوية البصرية" })).toBeVisible();
+      await expect(page.locator(".program-data-grid")).toHaveCount(0);
+    }
+    if (title === "زد ستوديو") {
       await expect(page.getByText(/لا تملك صلاحية الوصول إلى زد ستوديو/)).toBeVisible();
     }
     if (title === "شاشات الاستوديو المنشورة") {
