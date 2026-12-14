@@ -71,7 +71,7 @@ export default function LiveMasterDataWorkspace({kind}:{kind:Kind}){
   <div className="live-master-head"><div className="live-master-icon"><Icon size={22}/></div><div><small>بيانات المنشأة الحقيقية · Supabase</small><h2>{cfg.title}</h2><p>{cfg.subtitle}</p></div><span className="live-master-count"><Database size={15}/>{total.toLocaleString("ar-EG")} سجل</span></div>
   <div className="live-master-toolbar"><div className="live-master-search"><Search size={16}/><input value={query} onChange={e=>{setPage(0);setQuery(e.target.value)}} placeholder="ابحث بالكود أو الاسم..."/></div>{kind==="geo"&&<select value={level} onChange={e=>{setPage(0);setLevel(e.target.value)}}><option>الكل</option><option value="governorate">محافظة</option><option value="district">حي / مركز</option><option value="area">منطقة / قرية</option></select>}{kind!=="geo"&&<button onClick={()=>void load()}><RefreshCw size={15}/> تحديث</button>}{kind!=="geo"&&canAdd&&<button className="live-master-primary" onClick={openNew}><Plus size={15}/> إضافة سجل</button>}{kind!=="geo"&&<button onClick={exportCsv} disabled={!visibleRows.length}><Download size={15}/> تصدير CSV</button>}</div>
   {kind==="geo"&&<div className="zed-geo-quick-actions">
-   <button onClick={()=>void load()}>تحديث</button><button disabled={!canAdd} onClick={openNew}>إضافة سجل</button>
+   <button onClick={()=>void load()}>تحديث</button>{canAdd&&<button onClick={openNew}>إضافة سجل</button>}
    <button onClick={()=>setPage(0)}>أول صفحة</button><button onClick={()=>setPage(p=>Math.max(0,p-1))}>السابق</button>
    <button onClick={()=>setPage(p=>Math.min(pageCount-1,p+1))}>التالي</button><button onClick={()=>setPage(pageCount-1)}>آخر صفحة</button>
    <button onClick={()=>{setQuery("");setPage(0)}}>مسح البحث</button>
