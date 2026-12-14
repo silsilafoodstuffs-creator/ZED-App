@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from "react";
-import {MapPin,RefreshCw,Plus,Save,Edit3,Trash2,X,Download} from "lucide-react";
+import {MapPin,Save,Edit3,Trash2,X,Download} from "lucide-react";
 import {supabase} from "./supabase";
 type R=Record<string,any>;
 const types=["جمهورية","مملكة","إمارة","اتحاد إمارات","سلطنة","إمبراطورية","دولة","اتحاد فيدرالي","دوقية كبرى","بدون دولة"];
