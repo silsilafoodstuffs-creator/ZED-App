@@ -32,7 +32,7 @@ test("main menus are grouped into basic data, movements and reports", async ({ p
   await page.locator(".nav-item").filter({ hasText: "عن البرنامج" }).click();
   await expect(page.getByRole("heading", { name: "منظومة إدارة الأعمال المتكاملة" })).toBeVisible();
 
-  await page.evaluate(() => sessionStorage.setItem("zed-member-role", "admin"));
+  await page.evaluate(() => { sessionStorage.setItem("zed-member-role", "admin"); sessionStorage.setItem("zed-active-screen", "الملخص التنفيذي"); });
   await page.reload();
   await expect(page.getByRole("button", { name: "الملخص التنفيذي" })).toBeVisible();
   await page.getByRole("button", { name: "تقارير", exact: true }).click();

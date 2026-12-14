@@ -299,7 +299,7 @@ export default function UsersWorkspace() {
         <div className="users-actions">
           <button className="users-action secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={14} /> تحديث</button>
           <button className="users-action secondary" onClick={exportCsv}><Download size={14} /> Excel / CSV</button>
-          {tab === "users" && <button className="users-action primary" onClick={openNew} disabled={!companyId || !types.length}><Plus size={15} /> إضافة مستخدم</button>}
+          {tab === "users" && companyId && <button className="users-action primary" onClick={openNew} disabled={!types.length}><Plus size={15} /> إضافة مستخدم</button>}
         </div>
       </div>
       <div className="users-filters">

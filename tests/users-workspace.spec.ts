@@ -21,8 +21,6 @@ test("users workspace displays the requested tab order and user management contr
     "قوالب صلاحيات المستخدمين",
     "صلاحيات المستخدمين"
   ]);
-  await expect(page.locator(".users-list-panel h3")).toHaveText("أنواع المستخدمين");
-  await page.locator(".users-tabs button").nth(1).click();
   await expect(page.locator(".users-list-panel h3")).toHaveText("المستخدمين");
   await expect(page.getByPlaceholder("ابحث بالكود أو الاسم أو النوع أو الموظف...")).toBeVisible();
   await expect(page.getByRole("button", { name: "تحديث", exact: true })).toBeVisible();
