@@ -9,7 +9,7 @@ test("login and preview entry work without production credentials", async ({ pag
   await expect(page.getByAltText("شعار زد").first()).toBeVisible();
 
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
-  await expect(page.getByRole("complementary").getByText("وضع المعاينة", { exact: true })).toBeVisible();
+  await expect(page.locator(".topbar").getByText("وضع المعاينة", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "الملخص التنفيذي" })).toBeVisible();
   await expect(page.getByRole("button", { name: "عن البرنامج" })).toHaveCount(1);
   await expect.poll(() => page.locator("html").evaluate(el => getComputedStyle(el).getPropertyValue("--zed-table-header-bg").trim().toLowerCase())).toBe("#3e007d");
@@ -55,11 +55,28 @@ test("sidebar collapse toggle stays available and exit dialog supports all choic
 
   await page.getByRole("button", { name: "خروج من البرنامج" }).click();
   await page.getByRole("button", { name: "إلغاء الأمر" }).click();
-  await expect(page.getByRole("complementary").getByText("وضع المعاينة", { exact: true })).toBeVisible();
+  await expect(page.locator(".topbar").getByText("وضع المعاينة", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "خروج من البرنامج" }).click();
   await page.getByRole("button", { name: "نعم، خروج" }).click();
   await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
+});
+
+test("collapsed main navigation shows distinct menu icons with accessible names", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.locator(".collapse").click();
+  await expect(page.locator(".sidebar")).toHaveClass(/collapsed/);
+  const mainMenus = page.locator(".nav-main-toggle");
+  await expect(mainMenus).toHaveCount(12);
+  const firstMenu = mainMenus.first();
+  await expect(firstMenu.locator("svg").first()).toBeVisible();
+  await expect(firstMenu.locator("span")).toBeHidden();
+  await expect(firstMenu).toHaveAttribute("title", "إعدادات عامة");
+  await firstMenu.click();
+  await expect(page.locator(".sidebar")).not.toHaveClass(/collapsed/);
+  await expect(page.locator(".nav-main-content")).toBeVisible();
 });
 
 test("mobile preview does not create page-level horizontal overflow", async ({ page }) => {

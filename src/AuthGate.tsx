@@ -117,6 +117,9 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     const profileName = String(metadata.full_name || metadata.name || metadata.display_name || "").trim();
     if (profileName) sessionStorage.setItem("zed-user-name", profileName);
     else sessionStorage.removeItem("zed-user-name");
+    const profileAvatar = String(metadata.avatar_url || metadata.picture || metadata.avatar || "").trim();
+    if (profileAvatar) sessionStorage.setItem("zed-user-avatar", profileAvatar);
+    else sessionStorage.removeItem("zed-user-avatar");
     sessionStorage.setItem("zed-member-role", chosen.role);
     sessionStorage.removeItem("zed-preview-mode");
     setBusy(false);

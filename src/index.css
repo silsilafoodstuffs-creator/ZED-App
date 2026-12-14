@@ -1965,3 +1965,65 @@ main .content table td,
     max-width: 82px;
   }
 }
+
+/* Distinct main-section icons in the collapsed navigation rail */
+.sidebar .nav-main-toggle{position:relative;min-height:40px}
+.sidebar .nav-main-toggle>svg:first-child{flex:0 0 18px}
+.sidebar .nav-main-toggle .nav-main-chevron{margin-right:auto;flex:0 0 16px}
+.sidebar.collapsed .nav-main-toggle{width:100%;height:44px;min-height:44px;margin:4px 0;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0;font-size:0;color:#e5d8f2}
+.sidebar.collapsed .nav-main-toggle>svg:first-child{display:block;width:20px;height:20px;flex:0 0 20px;color:inherit}
+.sidebar.collapsed .nav-main-toggle .nav-main-chevron,
+.sidebar.collapsed .nav-main-toggle>span{display:none}
+.sidebar.collapsed .nav-main-toggle:hover,
+.sidebar.collapsed .nav-main-toggle.expanded{background:linear-gradient(90deg,#7d36c5,#5b229a);color:#fff;box-shadow:0 5px 16px #702caa40}
+.sidebar.collapsed .nav-main-content{display:none!important}
+.sidebar.collapsed .nav-group{margin:8px 0 12px}
+.sidebar-bottom .user-mini{display:none!important}
+.topbar .top-user-role{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#927da2;font-size:9px;font-weight:700;line-height:1.1}
+.topbar .top-user-avatar{overflow:hidden;flex:0 0 34px}
+.topbar .top-user-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+@media(max-width:800px){.topbar .top-user-role{max-width:82px}}
+
+
+/* Requested readability pass: +2px logout label, +1px grids and dropdown choices. */
+.topbar .top-user-logout span {
+  font-size: 8px !important;
+}
+table thead th,
+main .content table thead th,
+main .content table th,
+.module-table-card th,
+.operation-table-scroll th,
+.table-wrap th,
+.live-master-table-wrap th,
+.inventory-table-scroll th,
+.users-table-scroll th,
+.users-permission-table th,
+.program-policies .pp-table th,
+[role="grid"] [role="columnheader"],
+[role="rowgroup"] [role="columnheader"] {
+  font-size: 13px !important;
+}
+table tbody td,
+main .content table tbody td,
+main .content table td,
+.module-table-card td,
+.operation-table-scroll td,
+.table-wrap tbody td,
+.live-master-table-wrap td,
+.inventory-table-scroll td,
+.users-table-scroll td,
+.users-permission-table td,
+.program-policies .pp-table td,
+[role="grid"] [role="gridcell"],
+[role="rowgroup"] [role="gridcell"] {
+  font-size: 11px !important;
+}
+select option,
+[role="option"],
+[role="menuitem"],
+.dropdown-menu li,
+.dropdown-menu [role="menuitem"],
+.select-menu-item {
+  font-size: 13px !important;
+}
