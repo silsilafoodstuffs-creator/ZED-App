@@ -386,6 +386,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     sessionStorage.removeItem("zed-user-id");
     sessionStorage.removeItem("zed-user-name");
     sessionStorage.removeItem("zed-member-role");
+    sessionStorage.removeItem("zed-is-platform-admin");
     sessionStorage.removeItem("zed-preview-mode");
     setSession(null);
     setCompanies([]);
