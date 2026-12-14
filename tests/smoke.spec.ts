@@ -896,3 +896,25 @@ test("general settings exposes company, branch and program policy reports", asyn
   await page.locator(".nav-item").filter({ hasText: "تقرير سياسات البرنامج" }).click();
   await expect(page.getByRole("heading", { name: "تقرير سياسات البرنامج", exact: true })).toBeVisible();
 });
+
+
+test("geographic master data is organized into the five requested tabs", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
+  await page.locator(".nav-item").filter({ hasText: "بيانات جغرافية" }).click();
+  const tabs = page.getByRole("tab");
+  await expect(tabs).toHaveCount(5);
+  for (const label of ["الدول", "محافظات", "مراكز وأحياء", "مناطق وقرى", "تقسيم جغرافي"]) {
+    await expect(page.getByRole("tab", { name: label, exact: true })).toBeVisible();
+  }
+  await page.getByRole("tab", { name: "الدول", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "الدول", exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "مراكز وأحياء", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "بيانات جغرافية", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "إضافة سجل" })).toBeDisabled();
+  expect(pageErrors).toEqual([]);
+});
