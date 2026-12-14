@@ -6,7 +6,7 @@ type Kind="geo"|"categories"|"brands"|"groups";
 type Row=Record<string,any>;
 type Draft=Record<string,any>;
 const config:Record<Kind,{title:string;table:string;fields:string;search:string[];icon:any;subtitle:string;code:string;name:string}> = {
- geo:{title:"البيانات الجغرافية",table:"erp_geographic_data",fields:"id,parent_id,geo_code,name_ar,level,is_active,hierarchical_code,admin_type,country_id,show_in_app",search:["geo_code","name_ar"],icon:MapPin,subtitle:"الشجرة الجغرافية: محافظة ومركز / حي ومنطقة / قرية",code:"geo_code",name:"name_ar"},
+ geo:{title:"بيانات جغرافية",table:"erp_geographic_data",fields:"id,parent_id,geo_code,name_ar,level,is_active,hierarchical_code,admin_type,country_id,show_in_app",search:["geo_code","name_ar"],icon:MapPin,subtitle:"الشجرة الجغرافية: محافظة ومركز / حي ومنطقة / قرية",code:"geo_code",name:"name_ar"},
  categories:{title:"فئات الأصناف",table:"erp_item_categories",fields:"id,parent_id,category_code,category_name,activity_code,is_active,show_in_app",search:["category_code","category_name"],icon:Tags,subtitle:"الفئات الرئيسية والفرعية المرتبطة بالأصناف",code:"category_code",name:"category_name"},
  brands:{title:"البراندات",table:"erp_brands",fields:"id,brand_code,brand_name,brand_group,brand_group_id,activity_code,is_active,show_in_app,display_order",search:["brand_code","brand_name","brand_group"],icon:Award,subtitle:"العلامات التجارية وربطها بالمجموعات والأنشطة",code:"brand_code",name:"brand_name"},
  groups:{title:"مجموعات البراندات",table:"erp_brand_groups",fields:"id,group_code,group_name,activity_code,is_active,show_in_app",search:["group_code","group_name"],icon:Layers3,subtitle:"مجموعات العلامات التجارية حسب النشاط",code:"group_code",name:"group_name"}
