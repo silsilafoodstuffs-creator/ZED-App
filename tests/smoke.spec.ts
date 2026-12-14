@@ -859,3 +859,33 @@ test("sales campaigns open a company-scoped editable workspace", async ({ page }
   await page.getByRole("button", { name: "حفظ", exact: true }).click();
   await expect(page.getByText("تاريخ نهاية الحملة يجب ألا يسبق تاريخ بدايتها.", { exact: true })).toBeVisible();
 });
+
+
+test("header notification and help actions open separate working panels", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+
+  await page.getByRole("button", { name: "الإشعارات" }).click();
+  await expect(page.getByRole("dialog", { name: "مركز الإشعارات" })).toBeVisible();
+  await expect(page.getByText("سجّل الدخول إلى المنشأة لعرض إشعارات حسابك.")).toBeVisible();
+  await page.getByRole("button", { name: "إغلاق الإشعارات" }).click();
+
+  await page.getByRole("button", { name: "المساعدة" }).click();
+  await expect(page.getByRole("dialog", { name: "مركز المساعدة" })).toBeVisible();
+  await expect(page.getByText("إرشادات سريعة لاستخدام زد")).toBeVisible();
+  await page.locator(".help-links button").filter({ hasText: "سياسات البرنامج" }).click();
+  await expect(page.getByRole("dialog", { name: "مركز المساعدة" })).toHaveCount(0);
+  await expect(page.locator(".crumb b")).toHaveText("سياسات البرنامج");
+});
+
+test("general settings exposes company, branch and program policy reports", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
+  if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
+  const reports = page.locator(".nav-subgroup-toggle").filter({ hasText: "تقارير" }).first();
+  await reports.click();
+  await expect(page.locator(".nav-item").filter({ hasText: "تقرير بيانات الشركة" })).toBeVisible();
+  await expect(page.locator(".nav-item").filter({ hasText: "تقرير فروع الشركة" })).toBeVisible();
+  await expect(page.locator(".nav-item").filter({ hasText: "تقرير سياسات البرنامج" })).toBeVisible();
+});
