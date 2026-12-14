@@ -98,7 +98,7 @@ test("mobile preview does not create page-level horizontal overflow", async ({ p
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 2);
 });
 
-test("all seven foundation screens open from general settings", async ({ page }) => {
+test("foundation and program settings screens open from general settings", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
 
@@ -106,6 +106,7 @@ test("all seven foundation screens open from general settings", async ({ page })
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
 
   for (const title of [
+    "بيانات البرنامج",
     "سياسات البرنامج",
     "زد ستوديو",
     "شاشات الاستوديو المنشورة",
@@ -485,8 +486,8 @@ test("general program settings and tax integration status read the saved company
   await page.goto("/");
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
 
-  await page.locator(".nav-item").filter({ hasText: "إعدادات عامة" }).click();
-  await expect(page.getByRole("heading", { name: "إعدادات البرنامج والهوية", exact: true })).toBeVisible();
+  await page.locator(".nav-item").filter({ hasText: "بيانات البرنامج" }).click();
+  await expect(page.getByRole("heading", { name: "بيانات البرنامج", exact: true })).toBeVisible();
 
   await page.locator(".nav-main-toggle").filter({ hasText: "الفاتورة الإلكترونية" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
@@ -539,8 +540,8 @@ test("geographic master data preview does not expose company write actions", asy
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
-  await page.locator(".nav-item").filter({ hasText: "البيانات الجغرافية" }).click();
-  await expect(page.getByRole("heading", { name: "البيانات الجغرافية", exact: true })).toBeVisible();
+  await page.locator(".nav-item").filter({ hasText: "بيانات جغرافية" }).click();
+  await expect(page.getByRole("heading", { name: "بيانات جغرافية", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "إضافة سجل" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /تعديل/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /حذف/ })).toHaveCount(0);
@@ -733,8 +734,9 @@ test("every visible navigation item avoids the pending workspace placeholder", a
 
   const navigation = [
     { group: "إعدادات عامة", sections: [
-      { section: "بيانات أساسية", items: ["إعدادات عامة","بيانات الشركة","فروع الشركة","البيانات الجغرافية","الأنشطة","فئات الأنشطة","الفئات","مجموعات البراندات","البراندات","المستخدمين","سياسات البرنامج","زد ستوديو","شاشات الاستوديو المنشورة"] },
-      { section: "حركات", items: ["إدارة التطبيقات","الربط مع برامج أخرى (API)","إعلانات التطبيق"] }
+      { section: "بيانات أساسية", items: ["بيانات البرنامج","سياسات البرنامج","بيانات جغرافية","بيانات الشركة","فروع الشركة","الأنشطة","فئات الأنشطة","الفئات","مجموعات البراندات","البراندات","المستخدمين","زد ستوديو","شاشات الاستوديو المنشورة"] },
+      { section: "حركات", items: ["إدارة التطبيقات","الربط مع برامج أخرى (API)","إعلانات التطبيق","مراجعة الحركات","قائمة اعتماد القيود","النسخ الاحتياطي"] },
+      { section: "تقارير", items: ["تقرير المستخدمين","تقرير نشاط النظام","تقرير استهلاك API","تقرير أخطاء التكامل","تقرير صلاحيات المستخدمين"] }
     ]},
     { group: "إدارة النشاط", sections: [
       { section: "بيانات أساسية", items: ["مركز النشاط","فروع النشاط","نقاط التشغيل"] },
