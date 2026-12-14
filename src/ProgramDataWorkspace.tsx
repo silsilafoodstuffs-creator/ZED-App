@@ -66,18 +66,29 @@ export default function ProgramDataWorkspace(){
   <header className="program-data-head"><span><Settings2 size={23}/></span><div><small>إعدادات المنشأة</small><h2>بيانات البرنامج</h2><p>اسم البرنامج واللغة والشعار وألوان الهوية البصرية المحفوظة للشركة.</p></div><button type="button" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> تحديث</button></header>
   {loading&&<div className="workspace-loading" role="status">جارٍ تحميل بيانات البرنامج...</div>}
   {!loading&&error&&!saved&&<div className="live-business-error" role="alert">{error}</div>}
-  {saved&&draft&&<div className="program-data-grid-card">
-   <div className="program-data-grid-heading"><div><b>سجل بيانات البرنامج</b><small>بيانات الهوية والإعدادات المسجلة للمنشأة الحالية</small></div><span>{saved.updated_at?"آخر تحديث: "+new Date(saved.updated_at).toLocaleString("ar-EG"):"لم يسجل تحديث سابق"}</span></div>
-   <div className="program-data-grid-wrap"><table className="program-data-grid">
-    <thead><tr><th>م</th><th>اسم البرنامج</th><th>اللغة</th><th>الشعار</th><th>اللون الأساسي</th><th>اللون الثانوي</th><th>لون التمييز</th><th>لون الخلفية</th><th>آخر تحديث</th><th>الإجراءات</th></tr></thead>
-    <tbody><tr>
-     <td>1</td><td><strong>{saved.program_name||"زد"}</strong></td><td>{saved.language_code==="ar"?"العربية":saved.language_code==="en"?"English":saved.language_code||"—"}</td>
-     <td><span className="program-data-grid-logo">{saved.logo_base64?<img src={"data:"+(saved.logo_mime_type||"image/png")+";base64,"+saved.logo_base64} alt="شعار البرنامج"/>:<Building2 size={20}/>}</span></td>
-     {(["identity_primary_color","identity_secondary_color","identity_accent_color","identity_background_color"] as const).map(key=><td key={key}><span className="program-data-grid-color"><i style={{backgroundColor:saved[key]}}/>{saved[key]}</span></td>)}
-     <td>{saved.updated_at?new Date(saved.updated_at).toLocaleDateString("ar-EG"):"—"}</td>
-     <td><button type="button" className="program-data-row-edit" onClick={()=>{setDraft({...saved});setDrawerOpen(true);}}><Settings2 size={14}/> تعديل</button></td>
-    </tr></tbody>
-   </table></div>
+  {saved&&draft&&<div className="program-profile">
+   <section className="program-profile-hero" aria-label="ملف البرنامج">
+    <div className="program-profile-brand">
+     <div className="program-profile-logo">{saved.logo_base64?<img src={"data:"+(saved.logo_mime_type||"image/png")+";base64,"+saved.logo_base64} alt="شعار البرنامج"/>:<Building2 size={30}/>}</div>
+     <div className="program-profile-title"><span>ملف البرنامج</span><h3>{saved.program_name||"زد"}</h3><p>إعدادات وهوية البرنامج للمنشأة الحالية</p></div>
+    </div>
+    <div className="program-profile-hero-meta"><span className="program-profile-status"><i/> بيانات محفوظة</span><small>{saved.updated_at?"آخر تحديث · "+new Date(saved.updated_at).toLocaleString("ar-EG"):"لم يسبق تحديث البيانات"}</small></div>
+   </section>
+   <section className="program-profile-section">
+    <div className="program-profile-section-head"><div><span>01</span><div><h4>البيانات الأساسية</h4><p>التعريفات العامة المستخدمة داخل البرنامج</p></div></div><button type="button" onClick={()=>{setDraft({...saved});setDrawerOpen(true);}} disabled={!canEdit}><Settings2 size={15}/> تعديل البيانات</button></div>
+    <div className="program-profile-fields">
+     <article className="program-profile-field"><span>اسم البرنامج</span><strong>{saved.program_name||"—"}</strong><small>الاسم الظاهر في واجهة النظام</small></article>
+     <article className="program-profile-field"><span>لغة البرنامج</span><strong>{saved.language_code==="ar"?"العربية":saved.language_code==="en"?"الإنجليزية":saved.language_code||"—"}</strong><small>اللغة الافتراضية للواجهة</small></article>
+     <article className="program-profile-field"><span>الشعار</span><strong>{saved.logo_base64?"تم رفع الشعار":"لم يتم رفع شعار"}</strong><small>{saved.logo_mime_type||"يمكن إضافة صورة الشعار من التعديل"}</small></article>
+    </div>
+   </section>
+   <section className="program-profile-section">
+    <div className="program-profile-section-head"><div><span>02</span><div><h4>الهوية البصرية</h4><p>الألوان المعتمدة في مظهر البرنامج</p></div></div></div>
+    <div className="program-profile-colors">
+     {([["identity_primary_color","اللون الأساسي","العناصر الرئيسية"],["identity_secondary_color","اللون الثانوي","العناصر المساندة"],["identity_accent_color","لون التمييز","التنبيهات والعناصر البارزة"],["identity_background_color","لون الخلفية","خلفيات الشاشات"]] as const).map(([key,label,description])=><article className="program-profile-color" key={key}><i style={{backgroundColor:saved[key]}}/><div><span>{label}</span><strong>{saved[key]}</strong><small>{description}</small></div></article>)}
+    </div>
+   </section>
+   <footer className="program-profile-footer"><span><ShieldCheck size={16}/> البيانات المعروضة مرتبطة بإعدادات المنشأة المحفوظة.</span><span>آخر تعديل: {saved.updated_at?new Date(saved.updated_at).toLocaleDateString("ar-EG"):"—"}</span></footer>
   </div>}
   {notice&&<div className="settings-feedback"><ShieldCheck size={15}/>{notice}</div>}
   {drawerOpen&&draft&&<EditDrawer title="بيانات البرنامج" initialMode="view" dirty={dirty} saving={saving} error={error} canEdit={canEdit} onSave={save} onDiscard={discard} onClose={()=>setDrawerOpen(false)}>
@@ -88,6 +99,6 @@ export default function ProgramDataWorkspace(){
     <div className="program-data-hint"><Globe size={15}/> أي تعديل هنا يخص هوية البرنامج وإعداداته الافتراضية للشركة الحالية فقط.</div>
    </div>
   </EditDrawer>}
-  <style>{`.program-data-grid-card{background:#fff;border:1px solid #e8e0ef;border-radius:13px;overflow:hidden;box-shadow:0 5px 18px #24173508}.program-data-grid-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;background:#3E007D;color:#fff}.program-data-grid-heading>div{display:grid;gap:3px}.program-data-grid-heading b{font-size:14px}.program-data-grid-heading small,.program-data-grid-heading>span{font-size:10px;color:#eadcf7}.program-data-grid-wrap{width:100%;overflow-x:auto}.program-data-grid{width:100%;min-width:1050px;border-collapse:separate;border-spacing:0;text-align:center;font-size:12px}.program-data-grid th{position:sticky;top:0;padding:11px 9px;background:#3E007D;color:#fff;white-space:nowrap;border-left:1px solid #ffffff20}.program-data-grid td{padding:10px 9px;border-bottom:1px solid #eee8f3;white-space:nowrap;color:#443451;background:#fff}.program-data-grid tbody tr:hover td{background:#faf7fc}.program-data-grid td strong{color:#3E007D}.program-data-grid-logo{display:inline-grid;width:36px;height:36px;place-items:center;border:1px solid #eee6f4;border-radius:8px;color:#3E007D;overflow:hidden}.program-data-grid-logo img{width:100%;height:100%;object-fit:contain}.program-data-grid-color{display:inline-flex;align-items:center;gap:6px;direction:ltr;font-size:10px}.program-data-grid-color i{width:16px;height:16px;border:1px solid #0002;border-radius:4px}.program-data-row-edit{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:31px;padding:0 10px;border:1px solid #e4d7ef;border-radius:7px;background:#f7f1fc;color:#3E007D;font:inherit;font-size:11px;font-weight:700;white-space:nowrap}.program-data-row-edit:hover{background:#eee2fa}`}</style>
+
  </section>;
 }
