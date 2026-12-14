@@ -524,6 +524,8 @@ test("sales and purchase orders and returns read the correct document types", as
   await expect(page.locator("h2").filter({ hasText: "أوامر البيع المسجلة" })).toBeVisible();
   await page.locator(".nav-item").filter({ hasText: "مرتجعات البيع" }).click();
   await expect(page.getByRole("heading", { name: "مرتجعات البيع المسجلة", exact: true })).toBeVisible();
+  await expect(page.getByText(/لا ينشئ أو يرحّل مرتجعًا/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /إضافة سجل|حفظ|ترحيل|اعتماد|حذف/ })).toHaveCount(0);
 
   await page.locator(".nav-main-toggle").filter({ hasText: "المشتريات" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
@@ -531,6 +533,8 @@ test("sales and purchase orders and returns read the correct document types", as
   await expect(page.getByRole("heading", { name: "أوامر الشراء المسجلة", exact: true })).toBeVisible();
   await page.locator(".nav-item").filter({ hasText: "مرتجعات الشراء" }).click();
   await expect(page.getByRole("heading", { name: "مرتجعات الشراء المسجلة", exact: true })).toBeVisible();
+  await expect(page.getByText(/لا ينشئ أو يرحّل مرتجعًا/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /إضافة سجل|حفظ|ترحيل|اعتماد|حذف/ })).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
 
