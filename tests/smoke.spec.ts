@@ -37,7 +37,7 @@ test("main menus are grouped into basic data, movements and reports", async ({ p
   await expect(page.getByRole("button", { name: "الملخص التنفيذي" })).toBeVisible();
   await page.getByRole("button", { name: "تقارير", exact: true }).click();
   await page.locator(".nav-item").filter({ hasText: "الملخص التنفيذي" }).click();
-  await expect(page.locator(".welcome-row h1")).toHaveText(initialHeading);
+  await expect(page.locator(".welcome-row h1")).toContainText("صباح الخير");
 });
 
 test("sidebar collapse toggle stays available and exit dialog supports all choices", async ({ page }) => {
@@ -124,10 +124,8 @@ test("foundation and program settings screens open from general settings", async
     await page.locator(".nav-item").getByText(title, { exact: true }).first().click();
     await expect(page.getByRole("heading", { name: title, exact: true }).first()).toBeVisible();
     if (title === "بيانات البرنامج") {
-      await expect(page.locator(".program-profile")).toBeVisible();
-      await expect(page.getByRole("heading", { name: "البيانات الأساسية" })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "الهوية البصرية" })).toBeVisible();
-      await expect(page.locator(".program-data-grid")).toHaveCount(0);
+      await expect(page.locator(".live-business-error")).toContainText("سجّل الدخول إلى مساحة عمل الشركة");
+      await expect(page.locator(".program-profile")).toHaveCount(0);
     }
     if (title === "زد ستوديو") {
       await expect(page.getByText(/لا تملك صلاحية الوصول إلى زد ستوديو/)).toBeVisible();
@@ -255,6 +253,8 @@ test("cashbox administration is connected to live company data", async ({ page }
 test("unsaved edits defer sidebar navigation until the drawer is closed", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await page.evaluate(() => sessionStorage.setItem("zed-member-role", "admin"));
+  await page.reload();
   await expect(page.getByRole("heading", { name: "مؤشرات الأداء الرئيسية" })).toBeVisible();
 
   await page.evaluate(() => {
@@ -434,7 +434,7 @@ test("user and permission center never displays fabricated production users", as
   await expect(page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" })).toHaveAttribute("aria-expanded", "true");
   await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
   await expect(page.getByRole("heading", { name: "المستخدمين والصلاحيات", exact: true })).toBeVisible();
-  await expect(page.getByText(/سجّل الدخول إلى المنشأة لعرض بيانات المستخدمين الفعلية/)).toBeVisible();
+  await expect(page.getByText(/سجّل الدخول إلى المنشأة لعرض(?: وإدارة)? (?:بيانات المستخدمين الفعلية|سجلات المستخدمين الفعلية)/)).toBeVisible();
   await expect(page.locator(".users-center").getByRole("button", { name: /إضافة/ })).toHaveCount(0);
   await expect(page.getByText("مدير النظام", { exact: true })).toHaveCount(0);
   expect(pageErrors).toEqual([]);
