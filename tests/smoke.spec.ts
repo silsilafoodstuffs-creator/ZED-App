@@ -888,4 +888,11 @@ test("general settings exposes company, branch and program policy reports", asyn
   await expect(page.locator(".nav-item").filter({ hasText: "تقرير بيانات الشركة" })).toBeVisible();
   await expect(page.locator(".nav-item").filter({ hasText: "تقرير فروع الشركة" })).toBeVisible();
   await expect(page.locator(".nav-item").filter({ hasText: "تقرير سياسات البرنامج" })).toBeVisible();
+  await page.locator(".nav-item").filter({ hasText: "تقرير بيانات الشركة" }).click();
+  await expect(page.getByRole("heading", { name: "تقرير بيانات الشركة", exact: true })).toBeVisible();
+  await expect(page.locator(".pr-error")).toContainText("لا توجد شركة نشطة");
+  await page.locator(".nav-item").filter({ hasText: "تقرير فروع الشركة" }).click();
+  await expect(page.getByRole("heading", { name: "تقرير فروع الشركة", exact: true })).toBeVisible();
+  await page.locator(".nav-item").filter({ hasText: "تقرير سياسات البرنامج" }).click();
+  await expect(page.getByRole("heading", { name: "تقرير سياسات البرنامج", exact: true })).toBeVisible();
 });
