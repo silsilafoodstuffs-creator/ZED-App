@@ -1814,3 +1814,71 @@ select option,
 .select-menu-item {
   font-size: 12px !important;
 }
+
+
+/* Global DataGrid typography: Tajawal remains inherited; compact headers and cells. */
+:root {
+  --zed-table-head-size: 12px;
+  --zed-table-body-size: 10px;
+}
+table thead th,
+main .content table thead th,
+main .content table th,
+main .content table tbody td,
+main .content table td,
+.module-table-card th,
+.operation-table-scroll th,
+.table-wrap thead th,
+.live-master-table-wrap th,
+.live-business-table th,
+.live-parties-table-wrap th,
+.settings-table thead th,
+.accounts-table-scroll th,
+.inventory-table-scroll th,
+.users-table-scroll th,
+.users-permission-table th,
+.program-policies .pp-table th,
+[role="grid"] [role="columnheader"],
+[role="grid"] [role="gridcell"],
+[role="rowgroup"] [role="columnheader"],
+[role="rowgroup"] [role="gridcell"] {
+  font-family: inherit !important;
+}
+table thead th,
+main .content table thead th,
+main .content table th,
+.module-table-card th,
+.operation-table-scroll th,
+.table-wrap thead th,
+.live-master-table-wrap th,
+.live-business-table th,
+.live-parties-table-wrap th,
+.settings-table thead th,
+.accounts-table-scroll th,
+.inventory-table-scroll th,
+.users-table-scroll th,
+.users-permission-table th,
+.program-policies .pp-table th,
+[role="grid"] [role="columnheader"],
+[role="rowgroup"] [role="columnheader"] {
+  font-size: 12px !important;
+}
+table tbody td,
+main .content table tbody td,
+main .content table td,
+.module-table-card td,
+.operation-table-scroll td,
+.table-wrap tbody td,
+.live-master-table-wrap td,
+.live-business-table td,
+.live-parties-table-wrap td,
+.settings-table tbody td,
+.accounts-table-scroll td,
+.inventory-table-scroll td,
+.users-table-scroll td,
+.users-permission-table td,
+.program-policies .pp-table td,
+[role="grid"] [role="gridcell"],
+[role="rowgroup"] [role="gridcell"] {
+  font-size: 10px !important;
+}
