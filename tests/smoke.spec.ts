@@ -137,9 +137,9 @@ test("foundation and program settings screens open from general settings", async
       await expect(page.getByRole("navigation", { name: "تصنيفات سياسات البرنامج" })).toBeVisible();
       await expect(page.getByRole("button", { name: /تكويدية/ })).toBeVisible();
       await expect(page.getByRole("button", { name: /الهوية البصرية/ })).toBeVisible();
-      for (const action of ["تحديث", "حفظ", "تعديل", "معاينة", "طباعة", "Excel", "PDF"]) {
-        await expect(page.locator(".pp-quick-actions").getByRole("button", { name: new RegExp(action) })).toBeVisible();
-      }
+      await expect(page.getByPlaceholder("ابحث باسم السياسة أو الكود أو القيمة")).toBeVisible();
+      await expect(page.getByRole("button", { name: /إضافة سياسة/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: "تحديث", exact: true })).toBeVisible();
     }
   }
 
@@ -858,4 +858,41 @@ test("sales campaigns open a company-scoped editable workspace", async ({ page }
   await page.getByLabel("تاريخ النهاية").fill("2027-02-01");
   await page.getByRole("button", { name: "حفظ", exact: true }).click();
   await expect(page.getByText("تاريخ نهاية الحملة يجب ألا يسبق تاريخ بدايتها.", { exact: true })).toBeVisible();
+});
+
+
+test("header notification and help actions open separate working panels", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+
+  await page.getByRole("button", { name: "الإشعارات" }).click();
+  await expect(page.getByRole("dialog", { name: "مركز الإشعارات" })).toBeVisible();
+  await expect(page.getByText("سجّل الدخول إلى المنشأة لعرض إشعارات حسابك.")).toBeVisible();
+  await page.getByRole("button", { name: "إغلاق الإشعارات" }).click();
+
+  await page.getByRole("button", { name: "المساعدة" }).click();
+  await expect(page.getByRole("dialog", { name: "مركز المساعدة" })).toBeVisible();
+  await expect(page.getByText("إرشادات سريعة لاستخدام زد")).toBeVisible();
+  await page.locator(".help-links button").filter({ hasText: "سياسات البرنامج" }).click();
+  await expect(page.getByRole("dialog", { name: "مركز المساعدة" })).toHaveCount(0);
+  await expect(page.locator(".crumb b")).toHaveText("سياسات البرنامج");
+});
+
+test("general settings exposes company, branch and program policy reports", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
+  if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
+  const reports = page.locator(".nav-subgroup-toggle").filter({ hasText: "تقارير" }).first();
+  await reports.click();
+  await expect(page.locator(".nav-item").filter({ hasText: "تقرير بيانات الشركة" })).toBeVisible();
+  await expect(page.locator(".nav-item").filter({ hasText: "تقرير فروع الشركة" })).toBeVisible();
+  await expect(page.locator(".nav-item").filter({ hasText: "تقرير سياسات البرنامج" })).toBeVisible();
+  await page.locator(".nav-item").filter({ hasText: "تقرير بيانات الشركة" }).click();
+  await expect(page.getByRole("heading", { name: "تقرير بيانات الشركة", exact: true })).toBeVisible();
+  await expect(page.locator(".pr-error")).toContainText("لا توجد شركة نشطة");
+  await page.locator(".nav-item").filter({ hasText: "تقرير فروع الشركة" }).click();
+  await expect(page.getByRole("heading", { name: "تقرير فروع الشركة", exact: true })).toBeVisible();
+  await page.locator(".nav-item").filter({ hasText: "تقرير سياسات البرنامج" }).click();
+  await expect(page.getByRole("heading", { name: "تقرير سياسات البرنامج", exact: true })).toBeVisible();
 });
