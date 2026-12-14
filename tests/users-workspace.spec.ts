@@ -13,8 +13,8 @@ test("users workspace displays the requested tab order and user management contr
   await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
 
   await expect(page.getByRole("heading", { name: "المستخدمين والصلاحيات", exact: true })).toBeVisible();
-  const tabLabels = await page.locator(".users-tabs button").allTextContents();
-  expect(tabLabels.map(label => label.replace(/\s+/g, " ").trim())).toEqual([
+  const tabLabels = await page.locator(".users-tabs button").evaluateAll(buttons => buttons.map(button => Array.from(button.childNodes).filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent || "").join("").replace(/\s+/g, " ").trim()));
+  expect(tabLabels).toEqual([
     "أنواع المستخدمين",
     "المستخدمين",
     "تصنيفات المستخدمين",
@@ -22,7 +22,7 @@ test("users workspace displays the requested tab order and user management contr
     "صلاحيات المستخدمين"
   ]);
   await expect(page.locator(".users-list-panel h3")).toHaveText("أنواع المستخدمين");
-  await page.locator(".users-tabs").getByRole("button", { name: "المستخدمين" }).click();
+  await page.locator(".users-tabs button").nth(1).click();
   await expect(page.locator(".users-list-panel h3")).toHaveText("المستخدمين");
   await expect(page.getByPlaceholder("ابحث بالكود أو الاسم أو النوع أو الموظف...")).toBeVisible();
   await expect(page.getByRole("button", { name: "تحديث", exact: true })).toBeVisible();
