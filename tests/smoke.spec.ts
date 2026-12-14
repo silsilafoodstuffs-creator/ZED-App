@@ -260,6 +260,10 @@ test("unsaved edits defer sidebar navigation until the drawer is closed", async 
     window.dispatchEvent(new CustomEvent("zed:edit-state", { detail: { dirty: true } }));
   });
   await page.waitForTimeout(50);
+  const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
+  if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
+  const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).first();
+  if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
   await page.locator(".nav-item").getByText("سياسات البرنامج", { exact: true }).first().click();
   await expect.poll(() => page.evaluate(() => (window as any).__editCloseRequested)).toBe(true);
   await expect(page.getByRole("heading", { name: "منظومة إدارة الأعمال المتكاملة" })).toBeVisible();
@@ -551,7 +555,7 @@ test("geographic master data preview does not expose company write actions", asy
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
   await page.locator(".nav-item").filter({ hasText: "بيانات جغرافية" }).click();
   await expect(page.getByRole("heading", { name: "بيانات جغرافية", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "إضافة سجل" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "إضافة سجل" })).toBeDisabled();
   await expect(page.getByRole("button", { name: /تعديل/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /حذف/ })).toHaveCount(0);
   expect(pageErrors).toEqual([]);
@@ -898,8 +902,10 @@ test("geographic master data is organized into the five requested tabs", async (
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
-  await page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" }).click();
-  await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
+  const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
+  if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
+  const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).first();
+  if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
   await page.locator(".nav-item").filter({ hasText: "بيانات جغرافية" }).click();
   const tabs = page.getByRole("tab");
   await expect(tabs).toHaveCount(5);
@@ -910,6 +916,7 @@ test("geographic master data is organized into the five requested tabs", async (
   await expect(page.getByRole("heading", { name: "الدول", exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "مراكز وأحياء", exact: true }).click();
   await expect(page.getByRole("heading", { name: "بيانات جغرافية", exact: true })).toBeVisible();
+  await expect(page.locator(".zed-geo-quick-actions button")).toHaveCount(10);
   await expect(page.getByRole("button", { name: "إضافة سجل" })).toBeDisabled();
   expect(pageErrors).toEqual([]);
 });
