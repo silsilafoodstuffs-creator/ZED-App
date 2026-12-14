@@ -829,12 +829,12 @@ test("every visible navigation item avoids the pending workspace placeholder", a
 
 
 test("sales campaigns open a company-scoped editable workspace", async ({ page }) => {
-  await page.addInitScript(() => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await page.evaluate(() => {
     sessionStorage.setItem("zed-company-id", "00000000-0000-4000-8000-000000000001");
     sessionStorage.setItem("zed-member-role", "manager");
   });
-  await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
   await page.locator(".nav-main-toggle").filter({ hasText: "علاقات العملاء" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
   await page.locator(".nav-item").filter({ hasText: "الحملات التسويقية" }).click();
