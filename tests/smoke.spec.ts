@@ -10,7 +10,7 @@ test("login and preview entry work without production credentials", async ({ pag
 
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
   await expect(page.locator(".topbar").getByText("وضع المعاينة", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "الملخص التنفيذي" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "الملخص التنفيذي" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "عن البرنامج" })).toHaveCount(1);
   await expect.poll(() => page.locator("html").evaluate(el => getComputedStyle(el).getPropertyValue("--zed-table-header-bg").trim().toLowerCase())).toBe("#3e007d");
   await expect.poll(() => page.locator("html").evaluate(el => getComputedStyle(el).getPropertyValue("--zed-table-header-color").trim().toLowerCase())).toBe("#ffffff");
@@ -32,7 +32,11 @@ test("main menus are grouped into basic data, movements and reports", async ({ p
   await page.locator(".nav-item").filter({ hasText: "عن البرنامج" }).click();
   await expect(page.getByRole("heading", { name: "منظومة إدارة الأعمال المتكاملة" })).toBeVisible();
 
-  await page.getByRole("button", { name: "الملخص التنفيذي" }).click();
+  await page.evaluate(() => sessionStorage.setItem("zed-member-role", "admin"));
+  await page.reload();
+  await expect(page.getByRole("button", { name: "الملخص التنفيذي" })).toBeVisible();
+  await page.getByRole("button", { name: "تقارير", exact: true }).click();
+  await page.locator(".nav-item").filter({ hasText: "الملخص التنفيذي" }).click();
   await expect(page.getByRole("heading", { name: "مؤشرات الأداء الرئيسية" })).toBeVisible();
 });
 
