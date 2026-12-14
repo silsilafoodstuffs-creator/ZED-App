@@ -1882,3 +1882,86 @@ main .content table td,
 [role="rowgroup"] [role="gridcell"] {
   font-size: 10px !important;
 }
+
+
+/* Header actions: icon labels sit below icons at the requested 6px size. */
+.topbar .header-icon-action {
+  width: auto;
+  min-width: 38px;
+  height: 46px;
+  padding: 4px 5px 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.topbar .header-icon-action > span {
+  display: block;
+  font-family: inherit;
+  font-size: 6px !important;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.topbar .header-icon-action svg {
+  flex: 0 0 auto;
+}
+.topbar .header-icon-action em {
+  top: 4px;
+  right: 7px;
+}
+.topbar .top-user {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.topbar .top-user-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+}
+.topbar .top-user-name {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #38244c;
+  font-size: 11px;
+  font-weight: 800;
+}
+.topbar .top-user-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #a13c4b;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1;
+}
+.topbar .top-user-logout span {
+  font-size: 6px !important;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.topbar .top-user-logout svg {
+  width: 10px;
+  height: 10px;
+}
+@media (max-width: 800px) {
+  .topbar .header-icon-action {
+    min-width: 32px;
+    padding-inline: 3px;
+  }
+  .topbar .top-user-name {
+    max-width: 82px;
+  }
+}
