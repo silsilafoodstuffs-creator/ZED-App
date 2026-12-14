@@ -21,7 +21,7 @@ export default function ProgramPoliciesWorkspace(){
  const [users,setUsers]=useState<Policy[]>([]);
  const [programSettings,setProgramSettings]=useState<Policy>({});
  const [programName,setProgramName]=useState("زد"),[logoBase64,setLogoBase64]=useState(""),[logoMime,setLogoMime]=useState("");
- const [editMode,setEditMode]=useState(false),[previewOpen,setPreviewOpen]=useState(false);
+ const [editMode,setEditMode]=useState(true),[previewOpen,setPreviewOpen]=useState(false);
  const load=useCallback(async()=>{
   if(!supabase){setError("اتصال قاعدة البيانات غير مهيأ.");setLoading(false);return;}
   if(!companyId||!userId){setError("جلسة الدخول لا تحتوي على الشركة والمستخدم النشطين.");setLoading(false);return;}
