@@ -2180,8 +2180,8 @@ select option,
 .zed-geo-page-jump{display:flex;align-items:center;gap:6px;margin:0}
 .zed-geo-page-jump input{width:58px;height:32px;padding:0 6px;border:1px solid #e5d9ef;border-radius:7px;text-align:center;font:inherit;font-size:11px}
 .zed-geo-page-jump button{height:32px;padding:0 10px;border:1px solid #3e007d;border-radius:7px;background:#3e007d;color:#fff;font:inherit;font-size:11px;font-weight:800}
-.zed-geo-master-wrap th:nth-child(1),.zed-geo-master-wrap td:nth-child(1){position:sticky;right:0;width:112px;min-width:112px;max-width:112px;z-index:4;background:#fff}
-.zed-geo-master-wrap th:nth-child(2),.zed-geo-master-wrap td:nth-child(2){position:sticky;right:112px;width:180px;min-width:180px;z-index:3;background:#fff}
+.zed-geo-master-wrap th:nth-child(1),.zed-geo-master-wrap td:nth-child(1){position:sticky;right:0;width:44px;min-width:44px;max-width:44px;z-index:4;background:#fff}
+.zed-geo-master-wrap th:nth-child(2),.zed-geo-master-wrap td:nth-child(2){position:sticky;right:44px;width:112px;min-width:112px;max-width:112px;z-index:3;background:#fff}
 .zed-geo-master-wrap thead th:nth-child(1),.zed-geo-master-wrap thead th:nth-child(2){z-index:6;background:#3e007d!important;color:#fff!important}
 .zed-country-master-wrap th:first-child,.zed-country-master-wrap td:first-child{position:sticky;right:0;width:44px;min-width:44px;max-width:44px;z-index:4;background:#fff}
 .zed-country-master-wrap th:nth-child(2),.zed-country-master-wrap td:nth-child(2){position:sticky;right:44px;width:90px;min-width:90px;max-width:90px;z-index:3;background:#fff}
