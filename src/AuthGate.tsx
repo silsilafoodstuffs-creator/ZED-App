@@ -140,6 +140,11 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     const client = supabase;
     if (!client) {
+      sessionStorage.removeItem("zed-is-platform-admin");
+      sessionStorage.removeItem("zed-member-role");
+      sessionStorage.removeItem("zed-company-id");
+      sessionStorage.removeItem("zed-user-id");
+      sessionStorage.removeItem("zed-user-name");
       setPreview(sessionStorage.getItem("zed-preview-mode") === "true");
       setReady(true);
       return;
