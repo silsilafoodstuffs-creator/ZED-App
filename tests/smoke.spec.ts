@@ -137,9 +137,9 @@ test("foundation and program settings screens open from general settings", async
       await expect(page.getByRole("navigation", { name: "تصنيفات سياسات البرنامج" })).toBeVisible();
       await expect(page.getByRole("button", { name: /تكويدية/ })).toBeVisible();
       await expect(page.getByRole("button", { name: /الهوية البصرية/ })).toBeVisible();
-      for (const action of ["تحديث", "حفظ", "تعديل", "معاينة", "طباعة", "Excel", "PDF"]) {
-        await expect(page.locator(".pp-quick-actions").getByRole("button", { name: new RegExp(action) })).toBeVisible();
-      }
+      await expect(page.getByPlaceholder("ابحث باسم السياسة أو الكود أو القيمة")).toBeVisible();
+      await expect(page.getByRole("button", { name: /إضافة سياسة/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: "تحديث", exact: true })).toBeVisible();
     }
   }
 
