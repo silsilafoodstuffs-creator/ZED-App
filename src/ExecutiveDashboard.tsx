@@ -40,16 +40,7 @@ export default function ExecutiveDashboard({period,onNavigate}:{period:string;on
    const {data:{user}}=await supabase.auth.getUser();
    if(!user)throw new Error("انتهت جلسة الدخول. سجّل الدخول مرة أخرى.");
    const role=(sessionStorage.getItem("zed-member-role")||"").toLowerCase();
-   let permitted=["owner","admin","administrator","systemadmin"].includes(role);
-   if(!permitted){
-    const {data:erpUser,error:userError}=await db.from("erp_users").select("id").eq("company_id",companyId).eq("auth_user_id",user.id).eq("is_active",true).maybeSingle();
-    if(userError)throw userError;
-    if(erpUser?.id){
-     const {data:permission,error:permissionError}=await supabase.from("erp_user_permission_matrix").select("can_access").eq("company_id",companyId).eq("user_id",erpUser.id).eq("menu_name","إعدادات عامة").eq("submenu_name","بيانات أساسية").eq("page_name","الملخص التنفيذي").maybeSingle();
-     if(permissionError)throw permissionError;
-     permitted=permission?.can_access===true;
-    }
-   }
+   const permitted=role==="admin";
    if(!permitted){setAccess("denied");setMetrics(blank);setPrevious(blank);setSalesReps([]);setBuyers([]);setCustomers(null);setLoading(false);return;}
    setAccess("allowed");
    const prior=previousYearSpan(span);
@@ -103,6 +94,7 @@ export default function ExecutiveDashboard({period,onNavigate}:{period:string;on
  ];
  const rankCard=(title:string,items:StaffRow[])=> <section className="executive-live-panel"><header><div><Medal size={18}/><b>{title}</b></div><small>أعلى 5 حسب قيمة المستندات المرحلة</small></header>{items.length?<div className="executive-ranking">{items.map((item,i)=><div className="executive-rank-row" key={item.id}><span className="executive-rank-number">{i+1}</span><div className="executive-rank-person"><b>{item.name}</b><small>{item.count.toLocaleString("ar-EG")} مستند</small></div><strong>{money(item.total)} <small>ج.م</small></strong></div>)}</div>:<div className="executive-live-empty">{loading?"جارٍ تحميل الأداء...":"لا توجد مستندات أداء مسجلة في الفترة."}</div>}</section>;
  return <section className="executive-live" dir="rtl">
+  <div className="executive-watermark" aria-hidden="true"><img src={zed_LOGO} alt=""/></div>
   <div className="zed-visual-hero"><div className="zed-visual-brand"><img src={zed_LOGO} alt="شعار زد"/><div><b>زد</b><span>zed · BUSINESS OS</span><small>زد .. منظومة واحدة لإدارة أعمالك</small></div></div><div className="zed-visual-copy"><small><Sparkles size={14}/> منظومة إدارة أعمالك المتكاملة</small><h2>تجارتك اليومية تبدأ من هنا</h2><p>إدارة أكثر وضوحًا، وقرارات أسرع، وسوق مربوط ببعضه</p><div className="zed-visual-underline"/></div><div className="zed-visual-art" aria-hidden="true"><div className="zed-visual-bars"><i/><i/><i/><i/><i/></div><div className="zed-visual-cart"><ShoppingCart size={58}/><span><Package size={25}/></span></div><div className="zed-visual-orbit"/></div></div>
   <div className="zed-quick-actions"><button onClick={()=>onNavigate("فواتير البيع")}><ShoppingCart size={18}/><span>فاتورة البيع</span></button><button onClick={()=>onNavigate("جامع صور الأصناف")}><Camera size={18}/><span>جامع صور الأصناف</span></button></div>
   <div className="executive-live-head"><div><small>لوحة الأداء · بيانات فعلية من قاعدة المنشأة</small><h2>مؤشرات الأداء الرئيسية</h2><p>الفترة: {span.start} — {span.end} · مقارنة بنفس الفترة من العام السابق · مستندات مرحلة فقط · استبعاد السجلات التجريبية</p></div><button onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> تحديث</button></div>
