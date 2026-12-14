@@ -14,7 +14,7 @@ const config:Record<Kind,{title:string;table:string;fields:string;search:string[
 const displayGeoLevel=(value:string)=>({governorate:"محافظة",district:"حي / مركز",area:"منطقة / قرية"} as Record<string,string>)[value]||value;
 const displayAdminType=(value:string)=>({
  governorate:"محافظة",markaz:"مركز",qism:"قسم",neighborhood:"حي",city:"مدينة",
- outlying_area:"بدون مركز",administrative_unit:"وحدة إدارية",shiyakha:"شياخة",
+ outlying_area:"بدون حي أو مركز",administrative_unit:"وحدة إدارية",shiyakha:"شياخة",
  urban_locality:"منطقة حضرية",rural_locality:"قرية",local_area:"منطقة محلية","منطقة محلية":"منطقة محلية"
 } as Record<string,string>)[value]||value;
 const blankDraft=(kind:Kind):Draft=>kind==="geo"?{geo_code:"",name_ar:"",level:"governorate",country_id:"",parent_id:"",is_active:true,show_in_app:false}:kind==="categories"?{category_code:"",category_name:"",activity_code:"Act01",parent_id:"",is_active:true,show_in_app:true}:kind==="brands"?{brand_code:"",brand_name:"",activity_code:"Act01",brand_group_id:"",is_active:true,show_in_app:true,display_order:1000}:{group_code:"",group_name:"",activity_code:"Act01",is_active:true,show_in_app:true};
