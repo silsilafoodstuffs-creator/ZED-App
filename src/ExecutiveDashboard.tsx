@@ -40,7 +40,7 @@ export default function ExecutiveDashboard({period,onNavigate}:{period:string;on
    const {data:{user}}=await supabase.auth.getUser();
    if(!user)throw new Error("انتهت جلسة الدخول. سجّل الدخول مرة أخرى.");
    const role=(sessionStorage.getItem("zed-member-role")||"").toLowerCase();
-   const permitted=role==="admin";
+   const permitted=role==="admin"||sessionStorage.getItem("zed-is-platform-admin")==="true";
    if(!permitted){setAccess("denied");setMetrics(blank);setPrevious(blank);setSalesReps([]);setBuyers([]);setCustomers(null);setLoading(false);return;}
    setAccess("allowed");
    const prior=previousYearSpan(span);
