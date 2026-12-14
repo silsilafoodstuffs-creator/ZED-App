@@ -38,7 +38,7 @@ const emptyForm: UserForm = { user_code: "", name_ar: "", user_type_id: "", clas
 
 export default function UsersWorkspace() {
   const companyId = sessionStorage.getItem("zed-company-id") || "";
-  const [tab, setTab] = useState<Tab>("types");
+  const [tab, setTab] = useState<Tab>("users");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -179,6 +179,24 @@ export default function UsersWorkspace() {
     });
   };
 
+  const deactivateUser = async (row: UserRow) => {
+    if (!supabase || !companyId) { setMessage("يلزم تسجيل الدخول إلى المنشأة."); return; }
+    if (!window.confirm("سيتم إيقاف المستخدم وإخفاؤه من الاستخدام دون حذف سجل الحركات أو فك ارتباطات المصادقة. هل تريد المتابعة؟")) return;
+    setSaving(true);
+    setMessage("");
+    try {
+      const { data, error } = await supabase.from("erp_users")
+        .update({ is_active: false, updated_at: new Date().toISOString() })
+        .eq("id", row.id).eq("company_id", companyId).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("لم يتم إيقاف المستخدم؛ تحقق من صلاحيات الإدارة.");
+      setUsers(current => current.map(item => item.id === row.id ? { ...item, is_active: false } : item));
+      setMessage("تم إيقاف المستخدم مع الاحتفاظ بسجله وارتباطاته.");
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "تعذر إيقاف المستخدم.");
+    } finally { setSaving(false); }
+  };
+
   const saveUser = async () => {
     if (!supabase || !companyId) { setMessage("يلزم تسجيل الدخول إلى المنشأة للحفظ."); return; }
     if (!form.name_ar.trim() || !form.user_type_id) { setMessage("أدخل اسم المستخدم واختر نوع المستخدم."); return; }
@@ -302,7 +320,7 @@ export default function UsersWorkspace() {
               <td className="users-code">{row.user_code}</td><td><b>{row.name_ar}</b></td><td>{typeMap.get(row.user_type_id || "") || "—"}</td><td>{classMap.get(row.classification_id || "") || "—"}</td>
               <td>{employee?.full_name || "—"}</td><td>{branchMap.get(branchId) || "—"}</td><td>{departmentMap.get(employee?.administration_id || "") || "—"}</td><td>{departmentMap.get(employee?.department_id || "") || employee?.department_name || "—"}</td><td>{jobMap.get(employee?.job_id || "") || employee?.job_title || profile?.job_title || "—"}</td>
               <td>{member ? roleNames[member.member_role] || member.member_role : "—"}</td><td><span className={row.is_active && member?.is_active !== false ? "users-status on" : "users-status off"}>{row.is_active && member?.is_active !== false ? "نشط" : "موقوف"}</span></td>
-              <td><button className="users-row-edit" title="تعديل المستخدم" aria-label={"تعديل " + row.name_ar} onClick={() => openEdit(row)}><Pencil size={14} /><span>تعديل</span></button></td>
+              <td><div className="users-row-actions"><button className="users-row-edit" title="تعديل المستخدم" aria-label={"تعديل " + row.name_ar} onClick={() => openEdit(row)}><Pencil size={14} /><span>تعديل</span></button><button className="users-row-edit" title="إيقاف المستخدم دون حذف ارتباطاته" aria-label={"إيقاف " + row.name_ar} disabled={!row.is_active || saving} onClick={() => void deactivateUser(row)}><X size={14} /><span>إيقاف</span></button></div></td>
             </tr>;
           })}
           {!loading && !filteredUsers.length && <tr><td colSpan={12} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}
