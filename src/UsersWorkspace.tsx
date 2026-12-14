@@ -15,7 +15,7 @@ type Member = { user_id: string; member_role: string; is_active: boolean };
 type Profile = { user_id: string; display_name: string; job_title: string | null; branch_id: string | null; permission_template_id: string | null };
 type Employee = { id: string; employee_code: string; full_name: string; branch_id: string | null; job_title: string | null; department_name: string | null; administration_id: string | null; department_id: string | null; job_id: string | null; is_active: boolean };
 type Branch = { id: string; branch_code: string; branch_name: string; is_active: boolean };
-type OrgUnit = { id: string; name_ar: string; parent_id: string | null };
+type OrgUnit = { id: string; name_ar: string };
 type Rule = { id: string; template_id: string; menu_name: string; submenu_name: string; page_name: string; can_access: boolean; can_add: boolean; can_save: boolean; can_edit: boolean; can_delete: boolean; can_refresh: boolean; can_preview: boolean; can_print: boolean; can_import_excel: boolean; can_export_excel: boolean; can_print_pdf: boolean; show_in_quick_tasks: boolean };
 type Matrix = Omit<Rule, "template_id"> & { user_id: string };
 type Tab = "types" | "users" | "classes" | "templates" | "permissions";
@@ -85,7 +85,7 @@ export default function UsersWorkspace() {
         supabase.from("erp_employees").select("id,employee_code,full_name,branch_id,job_title,department_name,administration_id,department_id,job_id,is_active").eq("company_id", companyId).eq("is_active", true).order("employee_code"),
         supabase.from("erp_branches").select("id,branch_code,branch_name,is_active").eq("company_id", companyId).eq("is_active", true).order("branch_code"),
         supabase.from("erp_hr_departments").select("id,name_ar,parent_id").eq("company_id", companyId).eq("is_active", true).order("department_code"),
-        supabase.from("erp_hr_jobs").select("id,name_ar,parent_id:department_id").eq("company_id", companyId).eq("is_active", true).order("job_code")
+        supabase.from("erp_hr_jobs").select("id,name_ar").eq("company_id", companyId).eq("is_active", true).order("job_code")
       ] as const);
       const labels = ["المستخدمون", "أنواع المستخدمين", "التصنيفات", "قوالب الصلاحيات", "العضويات", "ملفات الأعضاء", "قواعد القوالب", "مصفوفة الصلاحيات", "الموظفون", "الفروع", "الإدارات والأقسام", "الوظائف"];
       const failures = requests.map((r, i) => r.error ? labels[i] + ": " + r.error.message : "").filter(Boolean);
