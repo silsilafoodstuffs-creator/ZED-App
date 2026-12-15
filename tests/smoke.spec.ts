@@ -83,7 +83,7 @@ test("new activity registration submits a pending admin-approval request", async
 test("remember me stores the login identity and selectors without storing the password", async ({ page }) => {
   await loginAsAdmin(page);
   await page.getByRole("button", { name: "خروج من البرنامج" }).click();
-  await page.getByRole("button", { name: "نعم، خروج" }).click();
+  await page.getByRole("button", { name: "نعم" }).click();
   await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
   await page.getByLabel("نوع النشاط").selectOption("Act01");
   await page.getByLabel("نوع المستخدم").selectOption("مورد");
@@ -97,7 +97,7 @@ test("remember me stores the login identity and selectors without storing the pa
   expect(await page.evaluate(() => localStorage.getItem("zed-login-account-type"))).toBe("مورد");
   expect(await page.evaluate(() => localStorage.getItem("zed-login-password"))).toBeNull();
   await page.getByRole("button", { name: "خروج من البرنامج" }).click();
-  await page.getByRole("button", { name: "نعم، خروج" }).click();
+  await page.getByRole("button", { name: "نعم" }).click();
   await page.reload();
   await expect(page.locator('.login-form input[type="email"]')).toHaveValue("attymanatty@gmail.com");
   await expect(page.getByLabel("نوع النشاط")).toHaveValue("Act01");
@@ -180,7 +180,7 @@ test("sign out returns to the real login screen", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "هل ترغب في تسجيل الخروج من البرنامج؟" })).toBeVisible();
   await expect(page.locator(".exit-dialog-question")).toHaveCSS("white-space", "nowrap");
   await expect(page.locator(".exit-dialog-actions button")).toHaveCount(3);
-  await page.getByRole("button", { name: "نعم، خروج" }).click();
+  await page.getByRole("button", { name: "نعم" }).click();
   await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
   await expect(page.getByRole("button", { name: /دخول المعاينة/ })).toHaveCount(0);
 });
