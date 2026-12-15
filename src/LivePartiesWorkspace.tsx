@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useState} from "react";
 import {supabase} from "./supabase";
 import EditDrawer from "./EditDrawer";
+import PartyProfileWorkspace from "./PartyProfileWorkspace";
 import {Building2,Users,Search,RefreshCw,Plus,Download,Pencil,Power,Save,X,Phone,MapPin,Mail,ShieldCheck,Package,ContactRound} from "lucide-react";
 import ExcelJS from "exceljs";
 
