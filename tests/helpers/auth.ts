@@ -4,11 +4,22 @@ const COMPANY_ID = "47278c99-7743-4dd4-9ce6-d11f28e02504";
 const ADMIN_ID = "f5fcb7b2-b76d-4098-b0b1-3e37ea8e07c4";
 const ADMIN_TYPE_ID = "e42afa79-69fe-4d83-a7f0-ea1e3e0019f5";
 const MAIN_BRANCH_ID = "be0fcecd-e175-4d47-b48e-cbc3f8737c53";
+const corsHeaders = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
+  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, accept, prefer, range, x-upsert",
+  "access-control-expose-headers": "content-range, x-total-count"
+};
 
 export async function loginAsAdmin(page: Page) {
   await page.route("**/auth/v1/token*", async route => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
     await route.fulfill({
       status: 200,
+      headers: corsHeaders,
       contentType: "application/json",
       body: JSON.stringify({
         access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJmNWZjYjdiMi1iNzZkLTQwOTgtYjBiMS0zZTM3ZWE4ZTA3YzQiLCJyb2xlIjoiYXV0aGVudGljYXRlZCIsImF1ZCI6ImF1dGhlbnRpY2F0ZWQiLCJleHAiOjQxMDI0NDQ4MDAsImlhdCI6MTc2MDAwMDAwMCwiZW1haWwiOiJhdHR5bWFuYXR0eUBnbWFpbC5jb20ifQ.mock-signature",
@@ -31,6 +42,10 @@ export async function loginAsAdmin(page: Page) {
   });
 
   await page.route("**/rest/v1/**", async route => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
     const url = new URL(route.request().url());
     const table = url.pathname.split("/").pop() || "";
     let data: unknown[] = [];
@@ -76,7 +91,7 @@ export async function loginAsAdmin(page: Page) {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      headers: { "content-range": `0-${Math.max(0, data.length - 1)}/${data.length}` },
+      headers: { ...corsHeaders, "content-range": `0-${Math.max(0, data.length - 1)}/${data.length}` },
       body: JSON.stringify(data)
     });
   });
