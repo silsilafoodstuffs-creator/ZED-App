@@ -57,6 +57,9 @@ jobs:
         run: npx playwright install chromium
       - name: Run consolidated browser suite
         run: npm run test:e2e
+        env:
+          VITE_SUPABASE_URL: https://teitsopmhruczplwlwgn.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_y6pDeQ9rLq680rS7qqirPQ_LAo5ZcTu
 
   deploy:
     if: github.event_name != 'pull_request'
