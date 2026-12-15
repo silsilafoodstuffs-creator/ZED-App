@@ -3,7 +3,7 @@ import { CheckCircle2,Eye,FileText,Package,Plus,RefreshCw,RotateCcw,Save,Shoppin
 import { supabase } from "./supabase";
 
 type Kind="sale"|"purchase";
-type Item={id:string;item_code:string;item_name:string;base_unit:string;purchase_price:number;sale_price:number;tax_rate:number};
+type Item={id:string;item_code:string;item_name:string;base_unit:string;purchase_price:number;sale_price:number;tax_rate:number;discount_limit?:number};
 type Unit={id:string;item_id:string;unit_code:string;unit_name:string;conversion_factor:number;is_base_unit:boolean;is_selectable:boolean};
 type Party={id:string;party_code:string;party_name:string;party_kind:string};
 type Wh={id:string;warehouse_code:string;warehouse_name:string;branch_id:string;branchName:string};
@@ -77,10 +77,10 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const loadData=async(showSpinner=true)=>{
   if(!live||!supabase){setLoading(false);return;}
   if(showSpinner)setLoading(true);
-  const [br,wh,it,un,pa,bal,res,documents,journals,purchaseOrders,deliveryRows,campaignRowsResult]=await Promise.all([
+  const [br,wh,it,un,pa,bal,res,documents,journals,purchaseOrders,deliveryRows,campaignRowsResult,discountLimitResult]=await Promise.all([
    supabase.from("erp_branches").select("id,branch_name").eq("company_id",companyId).eq("is_active",true),
    supabase.from("erp_warehouses").select("id,warehouse_code,warehouse_name,branch_id").eq("company_id",companyId).eq("is_active",true).order("warehouse_code"),
-   supabase.from("erp_items").select("id,item_code,item_name,base_unit,purchase_price,sale_price,tax_rate").eq("company_id",companyId).eq("is_active",true).order("item_code"),
+   supabase.from("erp_items").select("id,item_code,item_name,base_unit,purchase_price,sale_price,tax_rate,discount_limit").eq("company_id",companyId).eq("is_active",true).order("item_code"),
    supabase.from("erp_item_units").select("id,item_id,unit_code,unit_name,conversion_factor,is_base_unit,is_selectable").eq("company_id",companyId).eq("is_active",true).eq("is_selectable",true).order("conversion_factor"),
    supabase.from("erp_parties").select("id,party_code,party_name,party_kind").eq("company_id",companyId).eq("is_active",true).order("party_name"),
    supabase.from("erp_stock_balances").select("warehouse_id,item_id,quantity_on_hand,average_unit_cost").eq("company_id",companyId),
@@ -89,7 +89,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
    supabase.from("erp_journal_entries").select("id,source_id,source_type,status").eq("company_id",companyId).eq("source_type",kind==="sale"?"sales_accounting":"purchase_accounting").eq("status","posted").limit(500),
    requiresPurchaseOrder?supabase.from("erp_purchase_documents").select("id,document_number,supplier_id,status").eq("company_id",companyId).eq("document_type","order").in("status",["draft","approved","posted"]).order("created_at",{ascending:false}).limit(500):Promise.resolve({data:[],error:null})
   ]);
-  const error=br.error||wh.error||it.error||un.error||pa.error||bal.error||res.error||documents.error||journals.error||purchaseOrders.error||deliveryRows.error||campaignRowsResult.error;
+  const error=br.error||wh.error||it.error||un.error||pa.error||bal.error||res.error||documents.error||journals.error||purchaseOrders.error||deliveryRows.error||campaignRowsResult.error||discountLimitResult.error;
   if(error){setMessage("تعذر تحميل بيانات التشغيل: "+error.message);setLoading(false);return;}
   const branchMap=new Map<string,string>((br.data||[]).map((b:any)=>[b.id,b.branch_name]));
   const warehouseRows=(wh.data||[]).map((w:any)=>({...w,branchName:branchMap.get(w.branch_id)||"فرع غير محدد"}));
@@ -103,7 +103,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  };
  useEffect(()=>{void loadData();},[companyId,live,kind,documentType,docPage]);
  useEffect(()=>{const lastPage=Math.max(0,Math.ceil(docTotal/DOC_PAGE_SIZE)-1);if(docPage>lastPage)setDocPage(lastPage);},[docTotal,docPage]);
- const available=(itemId:string)=>{
+ useEffect(()=>{\n  let active=true;\n  const loadBalance=async()=>{\n   if(!live||!supabase||kind!=="sale"||!partyId){setCustomerBalance(0);return;}\n   const party=partyOptions.find(p=>p.id===partyId);\n   const {data,error}=await supabase.from("erp_sales_documents").select("document_type,grand_total,paid_total").eq("company_id",companyId).eq("customer_id",partyId).eq("status","posted");\n   if(!active)return;\n   if(error){setCustomerBalance(Number((party as any)?.opening_balance)||0);return;}\n   const balance=(Number((party as any)?.opening_balance)||0)+(data||[]).reduce((sum:any,d:any)=>sum+(d.document_type==="return"?-1:1)*(Number(d.grand_total)||0)-(Number(d.paid_total)||0),0);\n   setCustomerBalance(round2(balance));\n  };void loadBalance();return()=>{active=false;};\n },[partyId,live,companyId,kind]);\n const available=(itemId:string)=>{
   if(!warehouseId||!itemId)return 0;
   const onHand=Number(balances.find(b=>b.warehouse_id===warehouseId&&b.item_id===itemId)?.quantity_on_hand||0);
   const reserved=reservations.filter(r=>r.warehouse_id===warehouseId&&r.item_id===itemId).reduce((s,r)=>s+Number(r.quantity_base),0);
@@ -149,7 +149,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   setSaving(true);setMessage("");
   const now=Date.now();
   const header:any={company_id:companyId,branch_id:selectedWarehouse.branch_id,warehouse_id:warehouseId,document_date:date,document_type:documentType,status:"draft",subtotal:0,discount_total:0,tax_total:0,grand_total:0,paid_total:0,auto_number:now,created_by:userId,is_demo_data:false,notes:notes.trim()||null};
-  if(kind==="sale"){header.customer_id=partyId;header.source_channel="manual";header.is_tax_invoice=false;header.payment_type="آجل";}
+  if(kind==="sale"){header.customer_id=partyId;header.source_channel=invoiceSource;header.is_tax_invoice=false;header.payment_type=selectedParty?.transaction_type||"آجل";if(documentType==="invoice"){header.delivery_period_id=deliveryPeriodId||null;header.delivery_date=deliveryDate||null;header.invoice_expenses=invoiceExpensesValue;}}
   else {header.supplier_id=partyId;if(requiresPurchaseOrder)header.source_document_ids=[purchaseOrderId];}
   const {data:doc,error:headerError}=await supabase.from(docTable).insert(header).select("id,document_number").single();
   if(headerError||!doc){setMessage("تعذر إنشاء المسودة: "+(headerError?.message||"لم يتم إرجاع رقم المستند."));setSaving(false);return;}
@@ -160,7 +160,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
    const {data:cleanupData,error:cleanupError}=await supabase.from(docTable).delete().eq("id",doc.id).eq("company_id",companyId).eq("document_type",documentType).eq("status","draft").select("id").maybeSingle();
    setMessage("لم تُحفظ بنود المستند: "+reason+(cleanupError||!cleanupData?" وتعذر تأكيد تنظيف المسودة الفارغة؛ راجع المستند "+doc.document_number+".":" وتم التراجع عن المسودة الفارغة."));setSaving(false);return;
   }
-  setLines([blankLine()]);setNotes("");setMessage("تم حفظ "+documentLabel+" "+doc.document_number+" كمسودة في قاعدة زد. لم تتغير أرصدة المخزون بعد.");
+  if(kind==="sale"&&documentType==="invoice"){const {error:totalsError}=await supabase.from(docTable).update({subtotal,discount_total:discountTotal+invoiceDiscountValue,tax_total:taxTotal,grand_total,invoice_expenses:invoiceExpensesValue}).eq("id",doc.id).eq("company_id",companyId);if(totalsError){setMessage("تم حفظ البنود لكن تعذر تحديث إجمالي الفاتورة ومصاريفها: "+totalsError.message);setSaving(false);return;}}\n  setLines([blankLine()]);setNotes("");setInvoiceDiscount("0");setInvoiceDiscountPercent("0");setInvoiceExpenses("0");setMessage("تم حفظ "+documentLabel+" "+doc.document_number+" كمسودة في قاعدة زد. لم تتغير أرصدة المخزون بعد.");
   await loadData(false);setSaving(false);
  };
  const postDocument=async(doc:Doc)=>{
