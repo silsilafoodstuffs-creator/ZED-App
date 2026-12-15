@@ -126,12 +126,18 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   ]);
   const error=br.error||wh.error||it.error||un.error||pa.error||bal.error||res.error||documents.error||journals.error||purchaseOrders.error||deliveryRows.error||campaignRowsResult.error||discountLimitResult.error||shortageRows.error||datePermissionResult.error||stockRows.error;
   if(error){setMessage("تعذر تحميل بيانات التشغيل: "+error.message);setLoading(false);return;}
+  const campaigns=(campaignRowsResult.data||[]) as any[];
+  const campaignIds=campaigns.map(x=>x.id);
+  const campaignItemsResult=campaignIds.length?await supabase.from("erp_sales_campaign_items").select("campaign_id").in("campaign_id",campaignIds).eq("is_active",true):{data:[],error:null};
+  if(campaignItemsResult.error){setMessage("تعذر التحقق من عروض الأصناف: "+campaignItemsResult.error.message);setLoading(false);return;}
+  const campaignItemCounts=(campaignItemsResult.data||[]).reduce((acc:any,row:any)=>{acc[row.campaign_id]=(acc[row.campaign_id]||0)+1;return acc;},{});
+  const countCampaignItems=(type:string)=>campaigns.filter(x=>x.campaign_type===type&&(campaignItemCounts[x.id]||0)>0).reduce((sum,x)=>sum+campaignItemCounts[x.id],0);
   const branchMap=new Map<string,string>((br.data||[]).map((b:any)=>[b.id,b.branch_name]));
   const warehouseRows=(wh.data||[]).map((w:any)=>({...w,branchName:branchMap.get(w.branch_id)||"فرع غير محدد"}));
   setWarehouses(warehouseRows);setItems((it.data||[]) as Item[]);setUnits((un.data||[]) as Unit[]);setParties((pa.data||[]) as Party[]);
   setBalances((bal.data||[]) as Balance[]);setReservations((res.data||[]) as Reservation[]);setDocs((documents.data||[]) as Doc[]);setDocTotal(documents.count||0);setPurchaseOrderSources((purchaseOrders.data||[]) as PurchaseOrderSource[]);
   setDeliveryPeriods((deliveryRows.data||[]) as DeliveryPeriod[]);
-  setCampaignCounts({customer_magazine:(campaignRowsResult.data||[]).filter((x:any)=>x.campaign_type==="customer_magazine").length,promotion:(campaignRowsResult.data||[]).filter((x:any)=>x.campaign_type==="promotion").length,slow_moving:(campaignRowsResult.data||[]).filter((x:any)=>x.campaign_type==="slow_moving").length});
+  setCampaignCounts({customer_magazine:countCampaignItems("customer_magazine"),promotion:countCampaignItems("promotion"),slow_moving:countCampaignItems("slow_moving")});
   const dp=discountLimitResult.data as any;setInvoiceDiscountLimits({item:Number(dp?.max_item_discount_percent)||0,invoice:Number(dp?.max_invoice_discount_percent)||0,monthly:Number(dp?.max_monthly_discount_percent)||0});setShortageCount((shortageRows as any).count||(shortageRows.data||[]).length);setCanEditInvoiceDate(Boolean(datePermissionResult.data?.allow_access&&datePermissionResult.data?.can_edit));setStockTodayCount((stockRows as any).count||(stockRows.data||[]).length);
   const jm:Record<string,string>={};for(const j of journals.data||[])if(j.source_id)jm[j.source_id]=j.id;setJournalIds(jm);
   setWarehouseId(old=>warehouseRows.some((w:any)=>w.id===old)?old:(warehouseRows[0]?.id||""));
