@@ -146,11 +146,10 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const loadBalance=async()=>{
    if(!live||!supabase||kind!=="sale"||!partyId){setCustomerBalance(0);return;}
    const party=partyOptions.find(p=>p.id===partyId);
-   const {data,error}=await supabase.from("erp_sales_documents").select("document_type,grand_total,paid_total").eq("company_id",companyId).eq("customer_id",partyId).eq("status","posted");
+   const {data,error}=await supabase.rpc("erp_get_customer_current_balance",{p_company_id:companyId,p_customer_id:partyId});
    if(!active)return;
    if(error){setCustomerBalance(Number((party as any)?.opening_balance)||0);return;}
-   const balance=(Number((party as any)?.opening_balance)||0)+(data||[]).reduce((sum:any,d:any)=>sum+(d.document_type==="return"?-1:1)*(Number(d.grand_total)||0)-(Number(d.paid_total)||0),0);
-   setCustomerBalance(round2(balance));
+   setCustomerBalance(round2(Number(data)||Number((party as any)?.opening_balance)||0));
   };void loadBalance();return()=>{active=false;};
  },[partyId,live,companyId,kind]);
 
