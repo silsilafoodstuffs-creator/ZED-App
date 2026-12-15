@@ -77,7 +77,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const loadData=async(showSpinner=true)=>{
   if(!live||!supabase){setLoading(false);return;}
   if(showSpinner)setLoading(true);
-  const [br,wh,it,un,pa,bal,res,documents,journals,purchaseOrders]=await Promise.all([
+  const [br,wh,it,un,pa,bal,res,documents,journals,purchaseOrders,deliveryRows,campaignRowsResult]=await Promise.all([
    supabase.from("erp_branches").select("id,branch_name").eq("company_id",companyId).eq("is_active",true),
    supabase.from("erp_warehouses").select("id,warehouse_code,warehouse_name,branch_id").eq("company_id",companyId).eq("is_active",true).order("warehouse_code"),
    supabase.from("erp_items").select("id,item_code,item_name,base_unit,purchase_price,sale_price,tax_rate").eq("company_id",companyId).eq("is_active",true).order("item_code"),
@@ -89,7 +89,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
    supabase.from("erp_journal_entries").select("id,source_id,source_type,status").eq("company_id",companyId).eq("source_type",kind==="sale"?"sales_accounting":"purchase_accounting").eq("status","posted").limit(500),
    requiresPurchaseOrder?supabase.from("erp_purchase_documents").select("id,document_number,supplier_id,status").eq("company_id",companyId).eq("document_type","order").in("status",["draft","approved","posted"]).order("created_at",{ascending:false}).limit(500):Promise.resolve({data:[],error:null})
   ]);
-  const error=br.error||wh.error||it.error||un.error||pa.error||bal.error||res.error||documents.error||journals.error||purchaseOrders.error;
+  const error=br.error||wh.error||it.error||un.error||pa.error||bal.error||res.error||documents.error||journals.error||purchaseOrders.error||deliveryRows.error||campaignRowsResult.error;
   if(error){setMessage("تعذر تحميل بيانات التشغيل: "+error.message);setLoading(false);return;}
   const branchMap=new Map<string,string>((br.data||[]).map((b:any)=>[b.id,b.branch_name]));
   const warehouseRows=(wh.data||[]).map((w:any)=>({...w,branchName:branchMap.get(w.branch_id)||"فرع غير محدد"}));
