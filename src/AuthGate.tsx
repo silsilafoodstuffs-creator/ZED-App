@@ -199,8 +199,45 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     try {
       if (rememberMe) { localStorage.setItem("zed-login-email", email.trim()); localStorage.setItem("zed-remember-login", "true"); }
       else { localStorage.removeItem("zed-login-email"); localStorage.removeItem("zed-remember-login"); }
-      const { data, error } = await client.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-      if (error || !data.session) throw error || new Error("لم يتم إنشاء جلسة دخول.");
+      const normalizedEmail = email.trim().toLowerCase();
+      const { data, error } = await client.auth.signInWithPassword({ email: normalizedEmail, password });
+      if (error || !data.session || !data.user) throw error || new Error("لم يتم إنشاء جلسة دخول.");
+
+      // All non-admin users must select the exact activity and user type stored
+      // on their active ERP user record. The primary admin email is the only
+      // account allowed to bypass these two login selectors.
+      const { data: erpProfile, error: profileError } = await client.from("erp_users")
+        .select("user_type_id,primary_activity_code")
+        .eq("auth_user_id", data.user.id)
+        .eq("is_active", true)
+        .maybeSingle();
+      if (profileError) throw profileError;
+      if (!erpProfile) throw new Error("لا يوجد سجل مستخدم ERP نشط مرتبط بهذا الحساب.");
+
+      const primaryAdminEmail = normalizedEmail === "attymanatty@gmail.com";
+      let registeredType = "";
+      if (erpProfile.user_type_id) {
+        const { data: typeProfile, error: typeError } = await client.from("erp_user_types")
+          .select("name_ar")
+          .eq("id", erpProfile.user_type_id)
+          .maybeSingle();
+        if (typeError) throw typeError;
+        registeredType = String(typeProfile?.name_ar || "").trim();
+      }
+      const normalize = (value: unknown) => String(value ?? "").trim().toLowerCase().replace(/\\s+/g, "");
+      const isAdminType = /admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام/.test(normalize(registeredType));
+      const isAdmin = primaryAdminEmail || isAdminType;
+
+      if (!isAdmin) {
+        if (!registeredType || normalize(accountType) !== normalize(registeredType)) {
+          throw new Error("نوع المستخدم المختار لا يطابق نوع حسابك المسجل. اختر النوع الصحيح.");
+        }
+        const registeredActivity = String(erpProfile.primary_activity_code || "").trim();
+        if (!registeredActivity || normalize(activity) !== normalize(registeredActivity)) {
+          throw new Error("النشاط المختار لا يطابق النشاط الأساسي المسجل لحسابك.");
+        }
+      }
+
       setSession(data.session);
       const ok = await loadCompanies(data.session);
       if (!ok) {
@@ -415,6 +452,8 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         <div className="login-mobile-brand"><img className="login-mobile-full-logo" src={zed_LOGO} alt="شعار زد الكامل"/></div>
         <div className="login-form-heading"><span>مرحبًا بعودتك</span><h2>تسجيل الدخول</h2><p>استخدم حسابك المسجل في زد.</p></div>
         <form className="login-form" onSubmit={signIn}>
+          <label><span>نوع النشاط</span><div className="login-input-wrap"><Building2 size={17}/><select className="login-choice-select" aria-label="نوع النشاط" value={activity} onChange={e=>setActivity(e.target.value)} required disabled={!activities.length}><option value="" disabled>اختر نوع النشاط</option>{activities.map(item=><option key={item.code} value={item.code}>{item.name}</option>)}</select></div></label>
+          <label><span>نوع المستخدم</span><div className="login-input-wrap"><ShieldCheck size={17}/><select className="login-choice-select" aria-label="نوع المستخدم" value={accountType} onChange={e=>setAccountType(e.target.value)} required disabled={!userTypes.length}><option value="" disabled>اختر نوع المستخدم</option>{userTypes.map(type=><option key={type} value={type}>{type}</option>)}</select></div></label>
           <label><span>البريد الإلكتروني</span><div className="login-input-wrap"><Mail size={17}/><input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@company.com" required/></div></label>
           <label><span>كلمة المرور</span><div className="login-input-wrap"><LockKeyhole size={17}/><input type={showPassword?"text":"password"} autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="أدخل كلمة المرور" required/><button type="button" onClick={()=>setShowPassword(!showPassword)} aria-label="إظهار أو إخفاء كلمة المرور">{showPassword?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>
           <div className="login-form-meta"><label className="login-remember"><input type="checkbox" checked={rememberMe} onChange={(e)=>setRememberMe(e.target.checked)}/> تذكرني</label><button type="button" onClick={resetPassword}>نسيت كلمة المرور؟</button></div>
