@@ -61,7 +61,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const [itemPickerQuery,setItemPickerQuery]=useState("");
  const [itemPickerSelected,setItemPickerSelected]=useState<Record<string,{qty:string;unitId:string}>>({});
  const [invoiceDiscountLimits,setInvoiceDiscountLimits]=useState({item:0,invoice:0,monthly:0});
- const [shortageCount,setShortageCount]=useState(0);
+ const [shortageCount,setShortageCount]=useState(0);\n const [shortageItems,setShortageItems]=useState<any[]>([]);
  const [notes,setNotes]=useState("");
  const [lines,setLines]=useState<Line[]>([blankLine()]);
  const [loading,setLoading]=useState(live);
@@ -149,6 +149,30 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   return Math.max(0,onHand-reserved);
  };
 
+
+ const openIncomingStock=async()=>{
+  if(!live||!supabase)return;setOpenCampaign("stock_today");
+  const start=new Date();start.setHours(0,0,0,0);
+  const {data,error}=await supabase.from("erp_inventory_movements").select("item_id,quantity_in").eq("company_id",companyId).gte("movement_date",start.toISOString()).gt("quantity_in",0);
+  if(error){setMessage("تعذر تحميل وارد المخزون: "+error.message);return;}
+  const ids=[...new Set((data||[]).map((x:any)=>x.item_id))];
+  setCampaignRows(ids.map(id=>({id:"stock-"+id,item_id:id,offer_price:Number(items.find(i=>i.id===id)?.sale_price)||0,min_quantity:1})));
+ };
+ const openShortageArchive=async()=>{
+  if(!live||!supabase)return;setOpenCampaign("shortages");setShortageItems([]);
+  let q=supabase.from("erp_customer_shortages").select("id,item_id,source_document_number,source_date,requested_quantity,fulfilled_quantity,status").eq("company_id",companyId).in("status",["open","partial"]).order("source_date",{ascending:false}).limit(500);
+  if(partyId)q=q.eq("customer_id",partyId);
+  const {data,error}=await q;
+  if(error){setMessage("تعذر تحميل أرشيف النواقص: "+error.message);return;}
+  setShortageItems(data||[]);
+ };
+ const addShortageItem=(row:any)=>{
+  const item=items.find(x=>x.id===row.item_id);if(!item)return;
+  const unit=units.find(x=>x.item_id===item.id&&x.is_base_unit)||units.find(x=>x.item_id===item.id);
+  const qty=Math.max(0,Number(row.requested_quantity)-Number(row.fulfilled_quantity));
+  setLines(old=>[...old,{...blankLine(),itemId:item.id,unitId:unit?.id||"",qty:String(qty||1),price:String(item.sale_price)}]);
+  setOpenCampaign("");
+ };
  const openCampaignPicker=async(type:string)=>{
   if(!live||!supabase)return;
   setOpenCampaign(type);setCampaignRows([]);
@@ -357,10 +381,10 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  <button className={campaignCounts.customer_magazine>0?"has-data":""} onClick={()=>void openCampaignPicker("customer_magazine")}>عروض عملاء <b>{campaignCounts.customer_magazine}</b></button>
  <button className={campaignCounts.promotion>0?"has-data":""} onClick={()=>void openCampaignPicker("promotion")}>عروض ترويج خارجية <b>{campaignCounts.promotion}</b></button>
  <button className={campaignCounts.slow_moving>0?"has-data":""} onClick={()=>void openCampaignPicker("slow_moving")}>عروض رواكد داخلية <b>{campaignCounts.slow_moving}</b></button>
- <button onClick={()=>setMessage("وارد مخزون اليوم: لا توجد بيانات مرتبطة حاليًا.")}>وارد مخزون اليوم</button>
- <button className={shortageCount>0?"has-data":""} onClick={()=>setMessage("أرشيف نواقص العملاء المفتوح: "+shortageCount)}>أرشيف نواقص العملاء <b>{shortageCount}</b></button>
+ <button onClick={()=>void openIncomingStock()}>وارد مخزون اليوم</button>
+ <button className={shortageCount>0?"has-data":""} onClick={()=>void openShortageArchive()}>أرشيف نواقص العملاء <b>{shortageCount}</b></button>
 </div>}
-{openCampaign&&<div className="invoice-picker-backdrop" onClick={()=>setOpenCampaign("")}><div className="invoice-picker-modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><h3>العروض المتاحة</h3>{campaignRows.length?campaignRows.map(row=>{const item=items.find(x=>x.id===row.item_id);return <div className="invoice-picker-row" key={row.id}><span>{item?.item_code} — {item?.item_name||"صنف"}</span><b>{money(Number(row.offer_price)||0)} ج.م</b><button onClick={()=>{if(item){const unit=units.find(x=>x.item_id===item.id&&x.is_base_unit)||units.find(x=>x.item_id===item.id);setLines(old=>[...old,{...blankLine(),itemId:item.id,unitId:unit?.id||"",price:String(Number(row.offer_price)||item.sale_price)}]);}setOpenCampaign("");}}>إضافة</button></div>}):<p>لا توجد عروض متاحة حاليًا.</p>}<button onClick={()=>setOpenCampaign("")}>إغلاق</button></div></div>}
+{openCampaign&&<div className="invoice-picker-backdrop" onClick={()=>setOpenCampaign("")}><div className="invoice-picker-modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><h3>{openCampaign==="shortages"?"أرشيف نواقص العملاء":openCampaign==="stock_today"?"وارد مخزون اليوم":"العروض المتاحة"}</h3>{openCampaign==="shortages"?shortageItems.map(row=>{const item=items.find(x=>x.id===row.item_id);return <div className="invoice-picker-row" key={row.id}><span>{item?.item_code} — {item?.item_name||"صنف"} · {row.source_document_number||""}</span><b>متبقي {money(Number(row.requested_quantity)-Number(row.fulfilled_quantity))}</b><button onClick={()=>addShortageItem(row)}>إضافة</button></div>}):campaignRows.length?campaignRows.map(row=>{const item=items.find(x=>x.id===row.item_id);return <div className="invoice-picker-row" key={row.id}><span>{item?.item_code} — {item?.item_name||"صنف"}</span><b>{money(Number(row.offer_price)||0)} ج.م</b><button onClick={()=>{if(item){const unit=units.find(x=>x.item_id===item.id&&x.is_base_unit)||units.find(x=>x.item_id===item.id);setLines(old=>[...old,{...blankLine(),itemId:item.id,unitId:unit?.id||"",price:String(Number(row.offer_price)||item.sale_price)}]);}setOpenCampaign("");}}>إضافة</button></div>}):<p>لا توجد بيانات متاحة حاليًا.</p>}<button onClick={()=>setOpenCampaign("")}>إغلاق</button></div></div>}
 {itemPickerOpen&&<div className="invoice-picker-backdrop" onClick={()=>setItemPickerOpen(false)}><div className="invoice-picker-modal invoice-item-picker" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><h3>اختيار متعدد الأصناف — F11</h3><input autoFocus placeholder="بحث بكود أو اسم الصنف" value={itemPickerQuery} onChange={e=>setItemPickerQuery(e.target.value)}/><div className="invoice-picker-list">{items.filter(i=>(i.item_code+" "+i.item_name).toLowerCase().includes(itemPickerQuery.toLowerCase())).map(item=>{const selected=itemPickerSelected[item.id],opts=units.filter(u=>u.item_id===item.id);return <div className="invoice-picker-row" key={item.id}><label><input type="checkbox" checked={Boolean(selected)} onChange={e=>setItemPickerSelected(old=>{const next={...old};if(e.target.checked)next[item.id]={qty:"1",unitId:opts.find(u=>u.is_base_unit)?.id||opts[0]?.id||""};else delete next[item.id];return next;})}/>{item.item_code} — {item.item_name}</label><small>سعر الصنف {money(item.sale_price)} · رصيد المخزن {money(available(item.id))}</small>{selected&&<div className="invoice-picker-qty"><select value={selected.unitId} onChange={e=>setItemPickerSelected(old=>({...old,[item.id]:{...old[item.id],unitId:e.target.value}}))}>{opts.map(u=><option key={u.id} value={u.id}>{u.unit_name||u.unit_code}</option>)}</select><input type="number" min="0.001" value={selected.qty} onChange={e=>setItemPickerSelected(old=>({...old,[item.id]:{...old[item.id],qty:e.target.value}}))}/></div>}</div>})}</div><div className="invoice-picker-actions"><button onClick={()=>setItemPickerOpen(false)}>إلغاء</button><button onClick={()=>{const chosen=items.filter(i=>itemPickerSelected[i.id]);setLines(old=>[...old,...chosen.map(item=>({...blankLine(),itemId:item.id,unitId:itemPickerSelected[item.id].unitId,qty:itemPickerSelected[item.id].qty,price:String(item.sale_price)}))]);setItemPickerSelected({});setItemPickerOpen(false);setItemPickerQuery("");}}>موافق وتنزيل الأصناف</button></div></div></div>}
 {message&&<div className="operation-feedback">{message}</div>}
   <div className="operation-history"><div className="operation-table-head"><div><b><FileText size={16}/> سجل المستندات</b><small>عرض 50 مستندًا في الصفحة من قاعدة زد · الترحيل المخزني منفصل عن المحاسبي</small></div><div className="treasury-row-actions"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="بحث في المستندات"/><button className="operation-add" onClick={()=>void loadData()} disabled={loading}><RefreshCw size={14}/> تحديث</button></div></div>
