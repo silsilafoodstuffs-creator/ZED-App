@@ -2247,3 +2247,37 @@ select option,
 
 /* Login selectors mirror the activity and user-type choices in Silsila. */
 .login-choice-select{height:100%;min-width:0;flex:1;border:0;outline:0;background:transparent;color:#352044;font:inherit;font-size:12px;cursor:pointer}.login-choice-select:disabled{opacity:.55;cursor:not-allowed}.login-choice-select option{color:#352044;background:#fff}
+
+
+/* Login: compact, balanced activity and user-type selectors on one row. */
+.login-selectors-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}
+.login-selectors-row>label{display:grid;gap:8px;min-width:0}
+.login-selectors-row .login-input-wrap{height:46px;min-width:0;padding-inline:10px;gap:7px}
+.login-selectors-row .login-input-wrap>svg{width:15px;height:15px;flex:0 0 15px}
+.login-selectors-row .login-choice-select{font-size:11px}
+.login-registration-actions{grid-template-columns:minmax(0,1fr)!important}
+.login-registration-actions button{width:100%;background:linear-gradient(135deg,#fff,#f7f0fc)!important;border-color:#d9c4ec!important;color:#3E007D!important}
+.registration-kind-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.registration-kind-switch button{min-height:40px;border:1px solid #e6dcef;border-radius:9px;background:#faf7fc;color:#6b5a78;font-size:12px;font-weight:800}
+.registration-kind-switch button.active{background:#3E007D;color:#fff;border-color:#3E007D;box-shadow:0 4px 12px #3e007d22}
+.registration-approval-note{margin:0;padding:9px 11px;border-radius:8px;background:#f8f3fc;color:#725a86;font-size:11px;line-height:1.7}
+
+/* Clearer current-user identity and sign-out affordance. */
+.topbar .top-user-name{font-size:12px!important;max-width:170px}
+.topbar .top-user-logout{gap:5px}
+.topbar .top-user-logout span{font-size:10px!important;font-weight:800}
+.topbar .top-user-logout svg{width:13px;height:13px}
+@media(max-width:800px){.topbar .top-user-name{max-width:105px;font-size:11px!important}.topbar .top-user-logout span{font-size:9px!important}.topbar .top-user-logout svg{width:12px;height:12px}}
+@media(max-width:370px){.login-selectors-row{gap:7px}.login-selectors-row .login-input-wrap{padding-inline:7px;gap:5px}.login-selectors-row .login-choice-select{font-size:10px}.registration-kind-switch button{font-size:10px}}
+
+/* Compact confirmation dialog: one question line followed by three balanced actions. */
+.exit-dialog{width:min(100%,410px);padding:17px 18px;border-radius:13px}
+.exit-dialog-question{margin:0;color:#3b2b49;font-size:13px;font-weight:800;line-height:1.5;white-space:nowrap}
+.exit-dialog-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:13px}
+.exit-dialog-actions button{min-height:35px;padding:0 8px;border-radius:8px;font-size:11px}
+@media(max-width:420px){.exit-dialog{padding:15px 12px}.exit-dialog-question{font-size:11px}.exit-dialog-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.exit-dialog-actions button{font-size:10px;padding:0 4px;min-height:34px}}
+
+/* Unified success feedback for successful database writes across workspaces. */
+.toast{min-width:min(320px,calc(100vw - 32px));justify-content:flex-start}
+.toast span{font-size:12px;font-weight:800}
+.toast>svg{color:#a9e7c8}
