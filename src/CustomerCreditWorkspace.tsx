@@ -21,7 +21,7 @@ export default function CustomerCreditWorkspace(){
   if(!supabase||!companyId||!userId){setError("يلزم تسجيل الدخول إلى المنشأة لفتح بيانات ائتمان العملاء.");setLoading(false);return;}
   setLoading(true);setError("");
   const [customers,permission]=await Promise.all([
-   supabase.from("erp_parties").select("id,party_code,party_name,transaction_type,credit_limit,credit_days,credit_method,credit_invoice_count,credit_notes").eq("company_id",companyId).in("party_kind",["customer","both"]).order("party_code").limit(3000),
+   supabase.from("erp_parties").select("id,party_code,party_name,transaction_type,credit_limit,credit_days,credit_method,credit_invoice_count,credit_notes").eq("company_id",companyId).eq("can_be_customer",true).order("party_code").limit(3000),
    supabase.from("erp_user_permissions").select("allow_access,can_edit").eq("company_id",companyId).eq("user_id",userId).eq("menu_key","مبيعات::بيانات أساسية::ائتمان العملاء").maybeSingle()
   ]);
   if(customers.error){setError("تعذر تحميل بيانات ائتمان العملاء: "+customers.error.message);setLoading(false);return;}
