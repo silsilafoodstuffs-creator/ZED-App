@@ -37,6 +37,8 @@ export async function loginAsAdmin(page: Page) {
 
     if (table === "activity_types") {
       data = [{ id: "activity-food", code: "Act01", name: "مواد غذائية ومنظفات", name_en: null, sort_order: 1, is_active: true, show_in_app: true }];
+    } else if (table === "erp_user_types" && url.searchParams.has("id")) {
+      data = [{ id: ADMIN_TYPE_ID, name_ar: "ادمن", name_en: null, type_code: 1, type_code_display: "01", description: "مدير النظام", is_active: true, show_at_login: false }];
     } else if (table === "erp_user_types") {
       data = [
         { id: ADMIN_TYPE_ID, type_code: 1, type_code_display: "01", name_ar: "ادمن", name_en: null, description: "مدير النظام", is_active: true, show_at_login: false },
