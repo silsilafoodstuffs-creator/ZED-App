@@ -7,7 +7,7 @@ const MAIN_BRANCH_ID = "be0fcecd-e175-4d47-b48e-cbc3f8737c53";
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
-  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, accept, prefer, range, x-upsert",
+  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, accept, accept-profile, content-profile, prefer, range, range-unit, x-upsert",
   "access-control-expose-headers": "content-range, x-total-count"
 };
 
