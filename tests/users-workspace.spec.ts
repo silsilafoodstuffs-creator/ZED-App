@@ -23,6 +23,9 @@ test("users workspace displays the requested tab order and user management contr
     "صلاحيات المستخدمين"
   ]);
   await expect(page.locator(".users-list-panel h3")).toHaveText("المستخدمين");
+  await expect(page.locator(".users-data-grid tbody tr")).toHaveCount(3);
+  await expect(page.locator(".users-data-grid tbody")).toContainText("حساب خارجي");
+  await expect(page.locator(".users-data-grid tbody")).toContainText("مالك المنشأة");
   await expect(page.getByPlaceholder("ابحث بالكود أو الاسم أو النوع أو الموظف...")).toBeVisible();
   await expect(page.getByRole("button", { name: "تحديث", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Excel / CSV", exact: true })).toBeVisible();
