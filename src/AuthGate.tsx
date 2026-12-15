@@ -120,10 +120,11 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     const { data: erpProfile } = await client.from("erp_users")
       .select("user_type_id").eq("auth_user_id", current.user.id).eq("is_active", true).maybeSingle();
     let isPlatformAdmin = false;
+    let typeName = "";
     if (erpProfile?.user_type_id) {
       const { data: typeProfile } = await client.from("erp_user_types")
         .select("name_ar").eq("id", erpProfile.user_type_id).maybeSingle();
-      const typeName = String(typeProfile?.name_ar || "").toLowerCase().replace(/\s+/g, "");
+      typeName = String(typeProfile?.name_ar || "").toLowerCase().replace(/\s+/g, "");
       isPlatformAdmin = /admin|ادمن|أدمن|مديرالنظام/.test(typeName);
     }
     const isPrimaryAdminEmail = Boolean(erpProfile) && String(current.user.email || "").trim().toLowerCase() === "attymanatty@gmail.com" && /admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام/.test(typeName);
