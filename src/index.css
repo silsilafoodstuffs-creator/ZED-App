@@ -2228,3 +2228,10 @@ select option,
 .sales-invoice-lines tfoot th{background:#f4edf9;color:#3e007d;font-weight:900;border-top:2px solid #d9c8e8;padding:9px 7px}
 .invoice-tax-toggle{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;margin:4px 0;border-radius:8px;background:#f4edf9;color:#3e007d;font-weight:800}
 .invoice-tax-toggle input{accent-color:#3e007d}
+
+
+.invoice-picker-selected-grid{margin-top:12px;padding:10px;border:1px solid #e5d9ef;border-radius:10px;background:#faf7fd}
+.invoice-picker-selected-grid h4{margin:0 0 8px;color:#3e007d}
+.invoice-picker-selected-grid table{width:100%;border-collapse:collapse}
+.invoice-picker-selected-grid th,.invoice-picker-selected-grid td{padding:7px;border-bottom:1px solid #eee7f4;text-align:right}
+.invoice-picker-selected-grid select,.invoice-picker-selected-grid input{max-width:140px;padding:7px;border:1px solid #ded4e8;border-radius:7px}
