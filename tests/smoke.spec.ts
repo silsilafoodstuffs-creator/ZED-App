@@ -9,10 +9,56 @@ test("login requires credentials and has no preview bypass", async ({ page }) =>
   await expect(page.getByLabel("نوع النشاط")).toBeVisible();
   await expect(page.getByLabel("نوع المستخدم")).toBeVisible();
   await expect(page.getByLabel("نوع المستخدم")).toContainText("مورد");
+  const activityBounds = await page.getByLabel("نوع النشاط").boundingBox();
+  const typeBounds = await page.getByLabel("نوع المستخدم").boundingBox();
+  expect(activityBounds).not.toBeNull();
+  expect(typeBounds).not.toBeNull();
+  expect(Math.abs(activityBounds!.y - typeBounds!.y)).toBeLessThan(3);
+  expect(Math.abs(activityBounds!.width - typeBounds!.width)).toBeLessThan(8);
+  await expect(page.getByRole("button", { name: "تسجيل مستخدم جديد" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "تسجيل حساب نشاط" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /دخول المعاينة/ })).toHaveCount(0);
   await expect(page.getByText(/استكشاف التصميم أولاً|معاينة محلية فقط/)).toHaveCount(0);
 });
 
+
+
+test("registration is unified and offers new-activity or existing-activity approval paths", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "تسجيل مستخدم جديد" }).click();
+  await expect(page.getByRole("heading", { name: "تسجيل مستخدم جديد" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "مستخدم ضمن نشاط قائم" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "تسجيل نشاط جديد" })).toBeVisible();
+  await expect(page.getByLabel("النشاط الأساسي")).toBeVisible();
+  await page.getByRole("button", { name: "تسجيل نشاط جديد" }).click();
+  await expect(page.getByLabel("اسم النشاط الجديد")).toBeVisible();
+  await expect(page.getByLabel("اسم صاحب النشاط")).toBeVisible();
+  await expect(page.getByRole("button", { name: "إرسال طلب التسجيل" })).toBeVisible();
+});
+
+test("remember me stores the login identity and selectors without storing the password", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.getByRole("button", { name: "خروج من البرنامج" }).click();
+  await page.getByRole("button", { name: "نعم، خروج" }).click();
+  await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
+  await page.getByLabel("نوع النشاط").selectOption("Act01");
+  await page.getByLabel("نوع المستخدم").selectOption("مورد");
+  await page.getByLabel("تذكرني").check();
+  await page.locator('.login-form input[type="email"]').fill("remember@example.com");
+  await page.locator('.login-form input[type="password"]').fill("Test-Password-123!");
+  await page.getByRole("button", { name: "تسجيل الدخول" }).click();
+  await expect(page.locator(".topbar")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("zed-login-email"))).toBe("remember@example.com");
+  expect(await page.evaluate(() => localStorage.getItem("zed-login-activity"))).toBe("Act01");
+  expect(await page.evaluate(() => localStorage.getItem("zed-login-account-type"))).toBe("مورد");
+  expect(await page.evaluate(() => localStorage.getItem("zed-login-password"))).toBeNull();
+  await page.getByRole("button", { name: "خروج من البرنامج" }).click();
+  await page.getByRole("button", { name: "نعم، خروج" }).click();
+  await page.reload();
+  await expect(page.locator('.login-form input[type="email"]')).toHaveValue("remember@example.com");
+  await expect(page.getByLabel("نوع النشاط")).toHaveValue("Act01");
+  await expect(page.getByLabel("نوع المستخدم")).toHaveValue("مورد");
+});
 
 test("non-admin login rejects a user type that differs from the ERP record", async ({ page }) => {
   await attemptNonAdminLogin(page, "Act01", "عميل");
