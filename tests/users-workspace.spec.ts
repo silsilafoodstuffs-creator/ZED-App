@@ -1,3 +1,4 @@
+import { loginAsAdmin } from "./helpers/auth";
 import { test, expect } from "@playwright/test";
 
 test("users workspace displays the requested tab order and user management controls", async ({ page }) => {
@@ -5,7 +6,7 @@ test("users workspace displays the requested tab order and user management contr
   page.on("pageerror", error => pageErrors.push(error.message));
 
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
   if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
   const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
