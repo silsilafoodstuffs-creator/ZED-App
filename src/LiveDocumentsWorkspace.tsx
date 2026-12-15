@@ -231,6 +231,13 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
    if(itemDiscountPercent>invoiceDiscountLimits.item+0.0001){setMessage("تجاوز خصم أحد الأصناف الحد المسموح لهذا المستخدم ("+invoiceDiscountLimits.item+"%).");return;}
    if(invoicePercent>invoiceDiscountLimits.invoice+0.0001){setMessage("تجاوز خصم الفاتورة الحد المسموح لهذا المستخدم ("+invoiceDiscountLimits.invoice+"%).");return;}
    if(invoiceDiscountValue>Math.max(0,subtotal-discountTotal)){setMessage("خصم الفاتورة أكبر من صافي الأصناف.");return;}
+   const monthStart=new Date();monthStart.setDate(1);monthStart.setHours(0,0,0,0);
+   const {data:monthlyRows,error:monthlyError}=await supabase.from(docTable).select("subtotal,discount_total").eq("company_id",companyId).eq("created_by",userId).eq("status","posted").gte("document_date",monthStart.toISOString().slice(0,10));
+   if(monthlyError){setMessage("تعذر التحقق من حد الخصم الشهري: "+monthlyError.message);return;}
+   const usedBase=(monthlyRows||[]).reduce((sum:any,row:any)=>sum+(Number(row.subtotal)||0),0);
+   const usedDiscount=(monthlyRows||[]).reduce((sum:any,row:any)=>sum+(Number(row.discount_total)||0),0);
+   const projectedMonthly=(usedBase+subtotal)>0?(usedDiscount+discountTotal+invoiceDiscountValue)*100/(usedBase+subtotal):0;
+   if(projectedMonthly>invoiceDiscountLimits.monthly+0.0001){setMessage("تجاوز إجمالي خصومات الشهر الحد المسموح لهذا المستخدم ("+invoiceDiscountLimits.monthly+"%).");return;}
   }
   const requestedByItem=new Map<string,number>();
   for(let i=0;i<lines.length;i++){
