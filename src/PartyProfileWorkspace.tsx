@@ -14,7 +14,7 @@ export default function PartyProfileWorkspace({party,companyId,canWrite,onClose}
  const [ledger,setLedger]=useState<LedgerRow[]>([]);
  const [filter,setFilter]=useState("all");
  const [selected,setSelected]=useState("");
- const [relationshipRole,setRelationshipRole]=useState<"supplier"|"customer">("supplier");
+ const [relationshipRole,setRelationshipRole]=useState<"supplier"|"customer">(party.can_be_supplier?"supplier":"customer");
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
  const [message,setMessage]=useState("");
