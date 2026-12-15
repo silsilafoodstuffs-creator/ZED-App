@@ -41,7 +41,7 @@ const FinancialReportsWorkspace = lazy(() => import("./FinancialReportsWorkspace
 import zed_LOGO, { ZED_LOGO_WHITE } from "./brand";
 import AuthGate, { useAuth } from "./AuthGate";
 import { supabase } from "./supabase";
-import { MapPin, Heart, LogOut, Info, PanelRightClose, PanelRightOpen, Activity, ArrowDownLeft, ArrowUpLeft, Bell, Boxes, BriefcaseBusiness, Building2, CalendarDays, ChevronDown, ChevronLeft, CircleHelp, ClipboardList, Command, CreditCard, Download, FileBarChart, Home, LayoutDashboard, LifeBuoy, Menu, Package, Plus, ReceiptText, Search, Settings2, ShoppingBag, ShoppingCart, Sparkles, Truck, Users, Wallet, X, LockKeyhole, Eye, EyeOff, Mail, ShieldCheck, GitBranch, Layers3, Tags, Award, UserRoundCog, KeyRound, SlidersHorizontal, RefreshCw, Scale } from "lucide-react";
+import { CheckCircle2, MapPin, Heart, LogOut, Info, PanelRightClose, PanelRightOpen, Activity, ArrowDownLeft, ArrowUpLeft, Bell, Boxes, BriefcaseBusiness, Building2, CalendarDays, ChevronDown, ChevronLeft, CircleHelp, ClipboardList, Command, CreditCard, Download, FileBarChart, Home, LayoutDashboard, LifeBuoy, Menu, Package, Plus, ReceiptText, Search, Settings2, ShoppingBag, ShoppingCart, Sparkles, Truck, Users, Wallet, X, LockKeyhole, Eye, EyeOff, Mail, ShieldCheck, GitBranch, Layers3, Tags, Award, UserRoundCog, KeyRound, SlidersHorizontal, RefreshCw, Scale } from "lucide-react";
 
 const nav = [
  { title:"إعدادات عامة",icon:Settings2,sections:[
@@ -187,7 +187,13 @@ function AppContent(){
     });
    });
   return ()=>{cancelled=true;};
- },[authenticated]); const [exitDialog,setExitDialog]=useState(false); const [pendingExit,setPendingExit]=useState(false);
+ },[authenticated]); const [exitDialog,setExitDialog]=useState(false); const [pendingExit,setPendingExit]=useState(false); const [toastMessage,setToastMessage]=useState("");
+ useEffect(()=>{
+  let timer:ReturnType<typeof window.setTimeout>|undefined;
+  const showToast=(event:Event)=>{const detail=(event as CustomEvent<{message?:string}>).detail;if(!detail?.message)return;setToastMessage(detail.message);if(timer)window.clearTimeout(timer);timer=window.setTimeout(()=>setToastMessage(""),3000);};
+  window.addEventListener("zed:toast",showToast);
+  return()=>{window.removeEventListener("zed:toast",showToast);if(timer)window.clearTimeout(timer);};
+ },[]);
  useEffect(()=>{
   const editState=(event:Event)=>setEditDirty(Boolean((event as CustomEvent<{dirty?:boolean}>).detail?.dirty));
   const editClosed=()=>setEditDirty(false);
@@ -236,7 +242,8 @@ return <div className="shell">
     <footer>© 2026 زد — منظومة واحدة لإدارة أعمالك <span>إصدار React التجريبي · تختلف مصادر البيانات حسب الشاشة</span></footer>
    </div>
   </main>
-  {exitDialog&&<div className="dialog-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setExitDialog(false)}}><section className="exit-dialog" role="dialog" aria-modal="true" aria-labelledby="exit-dialog-title"><div className="exit-dialog-icon"><LogOut size={23}/></div><h2 id="exit-dialog-title">تأكيد الخروج من البرنامج</h2><p>هل أنت متأكد أنك تريد الخروج من برنامج زد؟ تأكد من حفظ أي تغييرات قبل المتابعة.</p><div className="exit-dialog-actions"><button className="exit-confirm" onClick={()=>{void (async()=>{const signedOut=await auth?.signOut();if(signedOut!==false)setExitDialog(false);})();}}>نعم، خروج</button><button className="exit-no" onClick={()=>setExitDialog(false)}>لا</button><button className="exit-cancel" onClick={()=>setExitDialog(false)}>إلغاء الأمر</button></div></section></div>}
+  {toastMessage&&<div className="toast" role="status" aria-live="polite"><CheckCircle2 size={17}/><span>{toastMessage}</span><button type="button" aria-label="إغلاق الإشعار" onClick={()=>setToastMessage("")}><X size={14}/></button></div>}
+  {exitDialog&&<div className="dialog-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setExitDialog(false)}}><section className="exit-dialog" role="dialog" aria-modal="true" aria-labelledby="exit-dialog-title"><p id="exit-dialog-title" className="exit-dialog-question">هل ترغب في تسجيل الخروج من البرنامج؟</p><div className="exit-dialog-actions"><button className="exit-confirm" onClick={()=>{void (async()=>{const signedOut=await auth?.signOut();if(signedOut!==false)setExitDialog(false);})();}}>نعم، خروج</button><button className="exit-no" onClick={()=>setExitDialog(false)}>لا</button><button className="exit-cancel" onClick={()=>setExitDialog(false)}>إلغاء الأمر</button></div></section></div>}
  </div>
 }
 export default function App(){return <AuthGate><AppContent/></AuthGate>; }
