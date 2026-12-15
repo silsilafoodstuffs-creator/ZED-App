@@ -85,16 +85,17 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const selectedItems=lines.map(l=>items.find(i=>i.id===l.itemId));
  const invoiceDiscountValue=Math.max(0,Number(invoiceDiscount)||0);
  const invoiceExpensesValue=Math.max(0,Number(invoiceExpenses)||0);
- const rawSubtotal=round2(lines.reduce((sum,l)=>sum+Math.max(0,Number(l.qty)||0)*Math.max(0,Number(l.price)||0),0));
+ const rawSubtotal=round2(lines.reduce((sum,l)=>sum+Math.max(0,Number(l.qty)||0)*Math.max(Number(l.policyPrice??l.price)||0,Number(l.price)||0),0));
  const lineTotals=lines.map((l,index)=>{
   const item=selectedItems[index];
   const unit=units.find(u=>u.id===l.unitId);
-  const qty=Math.max(0,Number(l.qty)||0),price=Math.max(0,Number(l.price)||0),discount=Math.max(0,Number(l.discount)||0);
-  const base=round2(qty*price),disc=Math.min(base,discount);
-  const invoiceShare=rawSubtotal>0?round2(index===lines.length-1?Math.max(0,invoiceDiscountValue-lines.slice(0,index).reduce((sum,prior,j)=>sum+(Math.max(0,Number(prior.qty)||0)*Math.max(0,Number(prior.price)||0)/rawSubtotal*invoiceDiscountValue),0)):base/rawSubtotal*invoiceDiscountValue):0;
+  const qty=Math.max(0,Number(l.qty)||0),price=Math.max(0,Number(l.price)||0),policyPrice=Math.max(0,Number(l.policyPrice??l.price)||0),manualDiscount=Math.max(0,Number(l.discount)||0);
+  const saleBase=round2(qty*price),base=round2(qty*Math.max(policyPrice,price));
+  const priceDiscount=Math.max(0,base-saleBase),disc=Math.min(base,priceDiscount+manualDiscount);
+  const invoiceShare=rawSubtotal>0?round2(index===lines.length-1?Math.max(0,invoiceDiscountValue-lines.slice(0,index).reduce((sum,prior)=>sum+(Math.max(0,Number(prior.qty)||0)*Math.max(Number(prior.policyPrice??prior.price)||0,Number(prior.price)||0)/rawSubtotal*invoiceDiscountValue),0)):base/rawSubtotal*invoiceDiscountValue):0;
   const taxRate=kind==="sale"&&documentType==="invoice"&&!isTaxInvoice?0:Math.max(0,Number(item?.tax_rate)||0);
-  const tax=round2(Math.max(0,base-disc-invoiceShare)*taxRate/100);
-  return {base,discount:disc,invoiceShare,tax,total:round2(base-disc-invoiceShare+tax),baseQty:qty*(Number(unit?.conversion_factor)||1),unitName:unit?.unit_name||unit?.unit_code||item?.base_unit||"وحدة"};
+  const tax=round2(Math.max(0,saleBase-manualDiscount-invoiceShare)*taxRate/100);
+  return {base,discount:disc,invoiceShare,tax,total:round2(saleBase-manualDiscount-invoiceShare+tax),baseQty:qty*(Number(unit?.conversion_factor)||1),unitName:unit?.unit_name||unit?.unit_code||item?.base_unit||"وحدة"};
  });
  const subtotal=round2(lineTotals.reduce((s,l)=>s+l.base,0));
  const discountTotal=round2(lineTotals.reduce((s,l)=>s+l.discount,0));
@@ -212,7 +213,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   if(kind==="sale"&&supabase&&partyId){
    const {data,error}=await supabase.rpc("erp_resolve_item_price",{p_company_id:companyId,p_item_id:itemId,p_price_kind:"sale",p_quantity:1,p_party_id:partyId,p_price_date:date,p_item_unit_id:unit?.id||null});
    const resolved=Array.isArray(data)?data[0]:data;
-   if(!error&&resolved){policyPrice=Number(resolved.base_unit_price)||basePrice;salePrice=Number(resolved.net_unit_price)||policyPrice;}
+   if(!error&&resolved){policyPrice=Number(resolved.net_unit_price)||Number(resolved.base_unit_price)||basePrice;salePrice=policyPrice;}
   }
   updateLine(line.id,{itemId,unitId:unit?.id||"",price:String(round2(salePrice*factor)),policyPrice:round2(policyPrice*factor),pricingLimit:Number(item.discount_limit)||0,discount:"0"});
  };
@@ -265,7 +266,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   else {header.supplier_id=partyId;if(requiresPurchaseOrder)header.source_document_ids=[purchaseOrderId];}
   const {data:doc,error:headerError}=await supabase.from(docTable).insert(header).select("id,document_number").single();
   if(headerError||!doc){setMessage("تعذر إنشاء المسودة: "+(headerError?.message||"لم يتم إرجاع رقم المستند."));setSaving(false);return;}
-  const payload=lines.map((l,i)=>({item_id:l.itemId,quantity:Number(l.qty),unit_price:Number(l.price),discount:lineTotals[i].discount+lineTotals[i].invoiceShare,tax:lineTotals[i].tax,unit_id:l.unitId||null,policy_unit_price:Number(l.policyPrice??l.price),pricing_limit:Number(l.pricingLimit)||0,tax_rate:Number(items.find(x=>x.id===l.itemId)?.tax_rate)||0,discount_percent:lineTotals[i].base?lineTotals[i].discount*100/lineTotals[i].base:0,invoice_discount_share:lineTotals[i].invoiceShare})));
+  const payload=lines.map((l,i)=>({item_id:l.itemId,quantity:Number(l.qty),unit_price:Number(l.policyPrice??l.price),discount:lineTotals[i].discount+lineTotals[i].invoiceShare,tax:lineTotals[i].tax,unit_id:l.unitId||null,policy_unit_price:Number(l.policyPrice??l.price),pricing_limit:Number(l.pricingLimit)||0,tax_rate:Number(items.find(x=>x.id===l.itemId)?.tax_rate)||0,discount_percent:lineTotals[i].base?lineTotals[i].discount*100/lineTotals[i].base:0,invoice_discount_share:lineTotals[i].invoiceShare})));
   const {data:lineCount,error:linesError}=await supabase.rpc("erp_add_operational_document_lines_v2",{p_document_id:doc.id,p_kind:kind==="sale"?"sales":"purchase",p_lines:payload});
   if(linesError||Number(lineCount)!==lines.length){
    const reason=linesError?.message||"لم يؤكد الخادم إضافة جميع البنود ("+String(lineCount??0)+" من "+lines.length+").";
@@ -379,8 +380,8 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
     <td>{money(baseItemPrice*factor)}</td><td>{money(policyPrice)}</td><td>{money(l.pricingLimit||item?.discount_limit||0)}</td>
     <td><input className="cell-input number-input" type="number" min={Math.max(0,policyPrice-(Number(l.pricingLimit)||Number(item?.discount_limit)||0))} step="0.01" value={l.price} onChange={e=>updateLine(l.id,{price:e.target.value})}/></td>
     <td>{money(Number(item?.tax_rate)||0)}%</td><td>{money(lineTotals[i].tax)}</td>
-    <td><input className="cell-input number-input" type="number" min="0" max={invoiceDiscountLimits.item} step="0.01" value={discountPercent} onChange={e=>{const p=Math.min(invoiceDiscountLimits.item,Math.max(0,Number(e.target.value)||0));updateLine(l.id,{discount:String(round2(lineTotals[i].base*p/100))});}}/></td>
-    <td><input className="cell-input number-input" type="number" min="0" step="0.01" value={l.discount} onChange={e=>updateLine(l.id,{discount:e.target.value})}/></td>
+    <td><span>{money(discountPercent)}%</span></td>
+    <td><span>{money(lineTotals[i].discount)}</span></td>
     <td className="operation-amount">{money(lineTotals[i].total)} ج.م</td><td>{item?money(available(item.id))+" "+item.base_unit:"—"}</td>
     <td><button className="remove-line" title="حذف البند" onClick={()=>setLines(old=>old.filter(x=>x.id!==l.id))}><Trash2 size={14}/></button></td>
    </tr>})}</tbody>
