@@ -316,7 +316,7 @@ export default function UsersWorkspace() {
       setRequestBusyId("");
     }
   };
-  const activityName = (code: string | null) => code ? (code === "Act01" ? "مواد غذائية ومنظفات" : code) : "—";
+  const activityName = (code: string | null) => code || "—";
   const registrationStatus = (status: RegistrationRequest["status"]) => ({
     pending_owner: "بانتظار صاحب النشاط",
     pending_admin: "بانتظار الإدارة",
@@ -386,7 +386,7 @@ export default function UsersWorkspace() {
               <td><div className="users-row-actions">
                 {(ownerCanDecide || adminCanDecide) && <button className="users-row-edit" disabled={requestBusyId === row.id} onClick={() => void decideRegistration(row,"approve")}><Check size={14}/><span>{requestBusyId === row.id ? "جارٍ..." : ownerCanDecide ? "موافقة صاحب النشاط" : "اعتماد الإدارة"}</span></button>}
                 {(ownerCanDecide || adminCanReject) && <button className="users-row-edit" disabled={requestBusyId === row.id} onClick={() => void decideRegistration(row,"reject")}><Ban size={14}/><span>رفض</span></button>}
-                {!ownerCanDecide && !adminCanDecide && !(isPlatformAdmin && adminCanReject) && <span className="users-muted">—</span>}
+                {!ownerCanDecide && !adminCanDecide && !(isPlatformAdmin && adminCanReject) && <span>—</span>}
               </div></td>
             </tr>;
           })}
