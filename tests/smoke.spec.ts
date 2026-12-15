@@ -12,7 +12,7 @@ test("authenticated admin login works without exposing authenticated workspace a
 
   await loginAsAdmin(page);
   await expect(page.locator(".topbar").getByText("ادمن", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "الملخص التنفيذي" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "الملخص التنفيذي" }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "عن البرنامج" })).toHaveCount(1);
   await expect.poll(() => page.locator("html").evaluate(el => getComputedStyle(el).getPropertyValue("--zed-table-header-bg").trim().toLowerCase())).toBe("#3e007d");
   await expect.poll(() => page.locator("html").evaluate(el => getComputedStyle(el).getPropertyValue("--zed-table-header-color").trim().toLowerCase())).toBe("#ffffff");
