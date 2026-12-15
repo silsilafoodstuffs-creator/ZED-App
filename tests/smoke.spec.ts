@@ -22,7 +22,7 @@ test("authenticated admin login works without exposing authenticated workspace a
 
 test("main menus are grouped into basic data, movements and reports", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
 
   await page.getByRole("button", { name: "المبيعات" }).click();
   await expect(page.getByRole("button", { name: "بيانات أساسية" })).toBeVisible();
@@ -38,7 +38,7 @@ test("main menus are grouped into basic data, movements and reports", async ({ p
 
 test("sidebar collapse toggle stays available and exit dialog supports all choices", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.locator(".collapse").click();
@@ -64,7 +64,7 @@ test("sidebar collapse toggle stays available and exit dialog supports all choic
 
 test("collapsed main navigation shows distinct menu icons with accessible names", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.locator(".collapse").click();
   await expect(page.locator(".sidebar")).toHaveClass(/collapsed/);
@@ -82,7 +82,7 @@ test("collapsed main navigation shows distinct menu icons with accessible names"
 test("authenticated mobile workspace does not create page-level horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.getByRole("button", { name: "فتح القوائم" }).click();
   await expect(page.locator(".sidebar")).toHaveClass(/mobile-open/);
   await expect(page.locator(".nav-main-toggle").first()).toBeVisible();
@@ -103,7 +103,7 @@ test("foundation and program settings screens open from general settings", async
   page.on("pageerror", error => pageErrors.push(error.message));
 
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
 
   for (const title of [
     "بيانات البرنامج",
@@ -147,7 +147,7 @@ test("warehouse management opens the live Supabase workspace", async ({ page }) 
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.locator(".nav-main-toggle").filter({ hasText: "المخازن" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
   await page.locator(".nav-item").filter({ hasText: "إدارة المخازن" }).click();
@@ -163,7 +163,7 @@ test("item catalog opens the live Supabase workspace", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.locator(".nav-main-toggle").filter({ hasText: "المخازن" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
   await page.locator(".nav-item").filter({ hasText: "المخازن والأصناف" }).click();
@@ -184,7 +184,7 @@ test("chart of accounts is connected to the live Supabase ledger", async ({ page
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.locator(".nav-main-toggle").filter({ hasText: "الإدارة المالية" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
   await page.locator(".nav-item").filter({ hasText: "دليل الحسابات" }).click();
@@ -201,7 +201,7 @@ test("journal workspace separates draft saving from posting", async ({ page }) =
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.locator(".nav-main-toggle").filter({ hasText: "الإدارة المالية" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
   await page.locator(".nav-item").filter({ hasText: "قيود اليومية" }).click();
@@ -218,7 +218,7 @@ test("treasury screen supports centrally coded inter-cashbox transfers", async (
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.locator(".nav-main-toggle").filter({ hasText: "الإدارة المالية" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
   await page.locator(".nav-item").filter({ hasText: "سندات القبض والصرف" }).click();
@@ -235,7 +235,7 @@ test("cashbox administration is connected to live company data", async ({ page }
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.locator(".nav-main-toggle").filter({ hasText: "الإدارة المالية" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
   await page.locator(".nav-item").filter({ hasText: "الخزينة والبنوك" }).click();
@@ -248,7 +248,7 @@ test("cashbox administration is connected to live company data", async ({ page }
 
 test("unsaved edits defer sidebar navigation until the drawer is closed", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.locator(".nav-main-toggle").filter({ hasText: "عن البرنامج" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "معلومات البرنامج" }).click();
   await page.locator(".nav-item").filter({ hasText: "عن البرنامج" }).click();
@@ -290,7 +290,7 @@ test("inventory balances use the live stock ledger rather than local demo storag
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.locator(".nav-main-toggle").filter({ hasText: "المخازن" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
   await page.locator(".nav-item").filter({ hasText: "أرصدة المخزون" }).click();
@@ -303,7 +303,7 @@ test("inventory balances use the live stock ledger rather than local demo storag
 
 test("unmigrated ERP screens never show seeded sample records", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.locator(".nav-main-toggle").filter({ hasText: "المخازن" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
   await page.locator(".nav-item").filter({ hasText: "طاقة السيارات" }).click();
@@ -318,7 +318,7 @@ test("warehouse transfers and stocktakes open live inventory workflows", async (
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.locator(".nav-main-toggle").filter({ hasText: "المخازن" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
   await page.locator(".nav-item").filter({ hasText: "التحويلات المخزنية" }).click();
@@ -336,7 +336,7 @@ test("employee master opens the live HR workspace without sample employee record
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.locator(".nav-main-toggle").filter({ hasText: "الموارد البشرية" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
   await page.locator(".nav-item").filter({ hasText: "ملفات الموظفين" }).click();
@@ -351,7 +351,7 @@ test("HR organization and jobs use live master-data editors without seeded recor
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.locator(".nav-main-toggle").filter({ hasText: "الموارد البشرية" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
   await page.locator(".nav-item").filter({ hasText: "الهيكل التنظيمي" }).click();
@@ -368,7 +368,7 @@ test("sales delivery and purchase receipt open live document workspaces without 
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
 
   await page.locator(".nav-main-toggle").filter({ hasText: "المبيعات" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
@@ -390,7 +390,7 @@ test("sales and purchase invoices use the live document workflow instead of read
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
 
   await page.locator(".nav-main-toggle").filter({ hasText: "المبيعات" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
@@ -411,7 +411,7 @@ test("cash order collection and payment workflow opens without seeded data", asy
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.locator(".nav-main-toggle").filter({ hasText: "الإدارة المالية" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
   await page.locator(".nav-item").filter({ hasText: "أوامر الصرف والتوريد" }).click();
@@ -429,7 +429,7 @@ test("user and permission center never displays fabricated production users", as
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   // Both the main group and its first section are expanded by default.
   await expect(page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" })).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" })).toHaveAttribute("aria-expanded", "true");
@@ -447,7 +447,7 @@ test("fixed assets, customer complaints and marketing campaigns open live compan
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
 
   await page.locator(".nav-main-toggle").filter({ hasText: "الإدارة المالية" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
@@ -471,7 +471,7 @@ test("cost centers, price lists and operational reports open their live company 
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
 
   await page.locator(".nav-main-toggle").filter({ hasText: "الإدارة المالية" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
@@ -495,7 +495,7 @@ test("general program settings and tax integration status read the saved company
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
 
   await page.locator(".nav-item").filter({ hasText: "بيانات البرنامج" }).click();
   await expect(page.getByRole("heading", { name: "بيانات البرنامج", exact: true })).toBeVisible();
@@ -513,7 +513,7 @@ test("tax authority settings use the company-scoped e-invoice workspace without 
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.locator(".nav-main-toggle").filter({ hasText: "الفاتورة الإلكترونية" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
   await page.locator(".nav-item").filter({ hasText: "إعدادات مصلحة الضرائب" }).click();
@@ -527,7 +527,7 @@ test("sales and purchase orders and returns read the correct document types", as
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
 
   await page.locator(".nav-main-toggle").filter({ hasText: "المبيعات" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
@@ -554,7 +554,7 @@ test("geographic master data preview does not expose company write actions", asy
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.locator(".nav-item").filter({ hasText: "بيانات جغرافية" }).click();
   await expect(page.getByRole("heading", { name: "بيانات جغرافية", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "إضافة سجل" })).toBeDisabled();
@@ -568,7 +568,7 @@ test("new operational modules open live-data workspaces without exposing writes 
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
 
   await page.locator(".nav-main-toggle").filter({ hasText: "إدارة النشاط" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
@@ -618,7 +618,7 @@ test("new operational modules open live-data workspaces without exposing writes 
 
 test("API integration screen is safely unavailable in preview mode", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.getByRole("button", { name: "حركات" }).click();
   await page.getByRole("button", { name: "الربط مع برامج أخرى (API)", exact: true }).click();
   await expect(page.getByRole("heading", { name: "الربط مع برامج أخرى (API)" })).toBeVisible();
@@ -629,7 +629,7 @@ test("API integration screen is safely unavailable in preview mode", async ({ pa
 
 test("product image collector is locked in preview mode", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.getByRole("button", { name: "المخازن" }).click();
   await page.getByRole("button", { name: "بيانات أساسية" }).click();
   await page.getByRole("complementary").getByRole("button", { name: "جامع صور الأصناف", exact: true }).click();
@@ -641,7 +641,7 @@ test("product image collector is locked in preview mode", async ({ page }) => {
 
 test("purchase order workspace is read-only in preview mode", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.getByRole("button", { name: "المشتريات" }).click();
   await page.getByRole("button", { name: "حركات" }).click();
   await page.getByRole("complementary").getByRole("button", { name: "أوامر الشراء", exact: true }).click();
@@ -655,7 +655,7 @@ test("supply orders route to the purchase source ledger instead of a pending pla
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.locator(".nav-main-toggle").filter({ hasText: "المشتريات" }).click();
   await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
   await page.locator(".nav-item").filter({ hasText: "أوامر التوريد" }).click();
@@ -669,7 +669,7 @@ test("configured CRM, costing, price and production master screens use company-s
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
 
   const openGroup = async (groupName: string, sectionName: string) => {
     const group = page.locator(".nav-main-toggle").filter({ hasText: groupName });
@@ -704,7 +704,7 @@ test("operational master and movement modules open as real workspaces", async ({
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
 
   const modules = [
     { group: "إدارة النشاط", section: "بيانات أساسية", name: "نقاط التشغيل", heading: "نقاط التشغيل" },
@@ -745,7 +745,7 @@ test("every visible navigation item avoids the pending workspace placeholder", a
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
 
   const navigation = [
     { group: "إعدادات عامة", sections: [
@@ -836,7 +836,7 @@ test("every visible navigation item avoids the pending workspace placeholder", a
 
 test("sales campaigns open a company-scoped editable workspace", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   await page.evaluate(() => {
     sessionStorage.setItem("zed-company-id", "00000000-0000-4000-8000-000000000001");
     sessionStorage.setItem("zed-member-role", "manager");
@@ -864,7 +864,7 @@ test("sales campaigns open a company-scoped editable workspace", async ({ page }
 
 test("header notification and help actions open separate working panels", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
 
   await page.getByRole("button", { name: "الإشعارات" }).click();
   await expect(page.getByRole("dialog", { name: "مركز الإشعارات" })).toBeVisible();
@@ -881,7 +881,7 @@ test("header notification and help actions open separate working panels", async 
 
 test("general settings exposes company, branch and program policy reports", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
   if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
   const reports = page.locator(".nav-subgroup-toggle").filter({ hasText: "تقارير" }).first();
@@ -903,7 +903,7 @@ test("geographic master data is organized into the five requested tabs", async (
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
+  await loginAsAdmin(page);
   const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
   if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
   const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).first();
