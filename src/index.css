@@ -2186,3 +2186,38 @@ select option,
 .zed-country-master-wrap th:first-child,.zed-country-master-wrap td:first-child{position:sticky;right:0;width:44px;min-width:44px;max-width:44px;z-index:4;background:#fff}
 .zed-country-master-wrap th:nth-child(2),.zed-country-master-wrap td:nth-child(2){position:sticky;right:44px;width:90px;min-width:90px;max-width:90px;z-index:3;background:#fff}
 .zed-country-master-wrap thead th:first-child,.zed-country-master-wrap thead th:nth-child(2){z-index:6;background:#3e007d!important;color:#fff!important}
+
+
+/* Sales invoice workspace */
+.sales-invoice-header{display:grid;grid-template-columns:minmax(280px,1.2fr) minmax(250px,1fr) minmax(220px,.75fr);gap:12px;padding:14px;margin:12px 0;border:1px solid #e8e1f0;border-radius:14px;background:linear-gradient(135deg,#fff 0%,#faf7fd 58%,#fff8ec 100%);align-items:start}
+.invoice-side{display:flex;flex-direction:column;gap:7px;min-width:0}
+.invoice-side label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:800;color:#4b3b5c}
+.invoice-side input,.invoice-side select{width:100%;min-width:0;border:1px solid #ded4e8;border-radius:8px;padding:8px 9px;background:#fff;color:#241735;font:inherit;font-size:12px}
+.invoice-side input[readonly]{background:#f5f1f8;color:#5e5368}
+.invoice-customer-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.invoice-side-center{padding:0 8px}
+.invoice-number{text-align:center;padding:12px 7px;background:#f4edf9;border:1px solid #e6d8f1;border-radius:10px;color:#3e007d;font-weight:900;font-size:15px}
+.invoice-number span{color:#ffa015;padding:0 5px}
+.invoice-status{text-align:center;border-radius:8px;background:#eee8f5;color:#3e007d;font-weight:900;padding:8px}
+.invoice-side-left>div{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 8px;border:1px solid #eee7f4;border-radius:8px;background:#fff;font-size:12px}
+.invoice-side-left b{color:#3e007d}
+.invoice-side-left .invoice-total{background:#fff3df;border-color:#ffd99a;font-weight:900}
+.invoice-total strong{color:#3e007d;font-size:16px}
+.invoice-source-actions{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px}
+.invoice-source-actions button{border:1px solid #e4d9ed;border-radius:9px;padding:8px 11px;background:#f2eaf8;color:#3e007d;font-weight:800;cursor:pointer}
+.invoice-source-actions button.has-data{background:#ffa015;border-color:#e58b00;color:#271b30}
+.invoice-source-actions b{margin-inline-start:5px}
+.invoice-picker-backdrop{position:fixed;inset:0;z-index:1000;background:#1d142c88;display:grid;place-items:center;padding:18px}
+.invoice-picker-modal{width:min(760px,96vw);max-height:86vh;overflow:auto;background:#fff;border-radius:16px;padding:18px;box-shadow:0 20px 70px #1c102d44}
+.invoice-picker-modal h3{margin:0 0 12px;color:#3e007d}
+.invoice-picker-modal>input{width:100%;border:1px solid #ddd1e9;border-radius:9px;padding:10px;margin-bottom:10px}
+.invoice-picker-list{max-height:58vh;overflow:auto}
+.invoice-picker-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px;border-bottom:1px solid #eee8f4;flex-wrap:wrap}
+.invoice-picker-row label{display:flex;align-items:center;gap:8px;font-weight:700}
+.invoice-picker-row small{color:#6b6074}
+.invoice-picker-row button,.invoice-picker-actions button{border:0;border-radius:8px;background:#3e007d;color:#fff;padding:8px 12px;font-weight:800;cursor:pointer}
+.invoice-picker-qty{display:flex;gap:6px;min-width:180px}
+.invoice-picker-qty select,.invoice-picker-qty input{width:50%;min-width:0;padding:7px;border:1px solid #ded4e8;border-radius:7px}
+.invoice-picker-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:12px}
+@media(max-width:980px){.sales-invoice-header{grid-template-columns:1fr 1fr}.invoice-side-left{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.invoice-side-left .invoice-total{grid-column:1/-1}}
+@media(max-width:640px){.sales-invoice-header{grid-template-columns:1fr}.invoice-side-left{grid-column:auto;display:flex}.invoice-customer-row{grid-template-columns:1fr 1fr}}
