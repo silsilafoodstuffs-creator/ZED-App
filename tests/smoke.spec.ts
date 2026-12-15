@@ -6,6 +6,8 @@ test("login requires credentials and has no preview bypass", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
   await expect(page.locator('.login-form input[type="email"]')).toBeVisible();
   await expect(page.locator('.login-form input[type="password"]')).toBeVisible();
+  await expect(page.getByLabel("نوع النشاط")).toBeVisible();
+  await expect(page.getByLabel("نوع المستخدم")).toBeVisible();
   await expect(page.getByRole("button", { name: /دخول المعاينة/ })).toHaveCount(0);
   await expect(page.getByText(/استكشاف التصميم أولاً|معاينة محلية فقط/)).toHaveCount(0);
 });
@@ -14,7 +16,9 @@ test("confirmed primary admin email enters as admin regardless of login selector
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await expect(page.getByText(/نوع النشاط|اختار طريقة دخولك/)).toHaveCount(0);
+  await expect(page.getByLabel("نوع النشاط")).toBeVisible();
+  await expect(page.getByLabel("نوع المستخدم")).toBeVisible();
+  // The primary administrator may enter regardless of the selected values.
   await loginAsAdmin(page);
   await expect(page.locator(".topbar").getByText("ادمن", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "الملخص التنفيذي" }).first()).toBeVisible();
