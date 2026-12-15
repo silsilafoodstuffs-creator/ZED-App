@@ -126,7 +126,8 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       const typeName = String(typeProfile?.name_ar || "").toLowerCase().replace(/\s+/g, "");
       isPlatformAdmin = /admin|ادمن|أدمن|مديرالنظام/.test(typeName);
     }
-    isPlatformAdmin = isPlatformAdmin || ["owner", "admin"].includes(String(chosen.role || "").toLowerCase());
+    const isPrimaryAdminEmail = String(current.user.email || "").trim().toLowerCase() === "attymanatty@gmail.com";
+    isPlatformAdmin = isPrimaryAdminEmail || isPlatformAdmin || ["owner", "admin"].includes(String(chosen.role || "").toLowerCase());
     if (isPlatformAdmin) sessionStorage.setItem("zed-is-platform-admin", "true");
     else sessionStorage.removeItem("zed-is-platform-admin");
     setBusy(false);
