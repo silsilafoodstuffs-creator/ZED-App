@@ -48,7 +48,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const [deliveryDate,setDeliveryDate]=useState(today());
  const [deliveryPeriods,setDeliveryPeriods]=useState<DeliveryPeriod[]>([]);
  const [deliveryPeriodId,setDeliveryPeriodId]=useState("");
- const [invoiceDiscount,setInvoiceDiscount]=useState("0");
+ const [invoiceDiscount,setInvoiceDiscount]=useState("0");\n const [isTaxInvoice,setIsTaxInvoice]=useState(false);
  const [invoiceDiscountPercent,setInvoiceDiscountPercent]=useState("0");
  const [invoiceExpenses,setInvoiceExpenses]=useState("0");
  const [customerBalance,setCustomerBalance]=useState(0);
@@ -84,7 +84,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const item=selectedItems[index];
   const unit=units.find(u=>u.id===l.unitId);
   const qty=Math.max(0,Number(l.qty)||0),price=Math.max(0,Number(l.price)||0),discount=Math.max(0,Number(l.discount)||0);
-  const base=round2(qty*price),disc=Math.min(base,discount),tax=round2((base-disc)*Math.max(0,Number(item?.tax_rate)||0)/100);
+  const base=round2(qty*price),disc=Math.min(base,discount),tax=round2((base-disc)*(kind==="sale"&&documentType==="invoice"&&!isTaxInvoice?0:Math.max(0,Number(item?.tax_rate)||0))/100);
   return {base,discount:disc,tax,total:round2(base-disc+tax),baseQty:qty*(Number(unit?.conversion_factor)||1),unitName:unit?.unit_name||unit?.unit_code||item?.base_unit||"وحدة"};
  });
  const subtotal=round2(lineTotals.reduce((s,l)=>s+l.base,0));
@@ -199,6 +199,13 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   if(!selectedWarehouse){setMessage("لا يوجد مخزن نشط متاح في نطاق صلاحيتك.");return;}
   if(!date||date>today()){setMessage("تاريخ المستند مطلوب ولا يجوز أن يكون مستقبليًا.");return;}
   if(!lines.length||lines.some(l=>!l.itemId||!Number.isFinite(Number(l.qty))||Number(l.qty)<=0||!Number.isFinite(Number(l.price))||Number(l.price)<0||!Number.isFinite(Number(l.discount))||Number(l.discount)<0)){setMessage("أكمل الصنف والكمية الصحيحة والسعر غير السالب والخصم الصحيح في كل البنود.");return;}
+  if(kind==="sale"&&documentType==="invoice"){
+   const itemDiscountPercent=lines.reduce((max,l,i)=>Math.max(max,lineTotals[i].base>0?lineTotals[i].discount*100/lineTotals[i].base:0),0);
+   const invoicePercent=subtotal>0?invoiceDiscountValue*100/subtotal:0;
+   if(itemDiscountPercent>invoiceDiscountLimits.item+0.0001){setMessage("تجاوز خصم أحد الأصناف الحد المسموح لهذا المستخدم ("+invoiceDiscountLimits.item+"%).");return;}
+   if(invoicePercent>invoiceDiscountLimits.invoice+0.0001){setMessage("تجاوز خصم الفاتورة الحد المسموح لهذا المستخدم ("+invoiceDiscountLimits.invoice+"%).");return;}
+   if(invoiceDiscountValue>Math.max(0,subtotal-discountTotal)){setMessage("خصم الفاتورة أكبر من صافي الأصناف.");return;}
+  }
   const requestedByItem=new Map<string,number>();
   for(let i=0;i<lines.length;i++){
    const line=lines[i],item=items.find(x=>x.id===line.itemId);
@@ -215,7 +222,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   setSaving(true);setMessage("");
   const now=Date.now();
   const header:any={company_id:companyId,branch_id:selectedWarehouse.branch_id,warehouse_id:warehouseId,document_date:date,document_type:documentType,status:"draft",subtotal:0,discount_total:0,tax_total:0,grand_total:0,paid_total:0,auto_number:now,created_by:userId,is_demo_data:false,notes:notes.trim()||null};
-  if(kind==="sale"){header.customer_id=partyId;header.source_channel=invoiceSource;header.is_tax_invoice=false;header.payment_type=selectedParty?.transaction_type||"آجل";if(documentType==="invoice"){header.delivery_period_id=deliveryPeriodId||null;header.delivery_date=deliveryDate||null;header.invoice_expenses=invoiceExpensesValue;}}
+  if(kind==="sale"){header.customer_id=partyId;header.source_channel=invoiceSource;header.is_tax_invoice=false;header.payment_type=selectedParty?.transaction_type||"آجل";if(documentType==="invoice"){header.is_tax_invoice=isTaxInvoice;header.delivery_period_id=deliveryPeriodId||null;header.delivery_date=deliveryDate||null;header.invoice_expenses=invoiceExpensesValue;}}
   else {header.supplier_id=partyId;if(requiresPurchaseOrder)header.source_document_ids=[purchaseOrderId];}
   const {data:doc,error:headerError}=await supabase.from(docTable).insert(header).select("id,document_number").single();
   if(headerError||!doc){setMessage("تعذر إنشاء المسودة: "+(headerError?.message||"لم يتم إرجاع رقم المستند."));setSaving(false);return;}
@@ -322,22 +329,29 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   {partyOptions.length===0&&<div className="operation-feedback warning">لا يوجد {kind==="sale"?"عملاء":"موردون"} مسجلون في قاعدة المنشأة حاليًا. أضف الطرف أولًا من شاشة {kind==="sale"?"العملاء":"الموردين"}.</div>}
   {warehouses.length===0&&<div className="operation-feedback warning">لا توجد مخازن نشطة ضمن نطاق صلاحيتك.</div>}
   <div className="operation-table-card"><div className="operation-table-head"><div><b><Package size={16}/> بنود المستند</b><small>{lines.length} بند · الوحدات والأسعار تُقرأ من بيانات الصنف</small></div><div className="treasury-row-actions"><button className="operation-add" onClick={()=>setItemPickerOpen(true)}>اختيار متعدد الأصناف F11</button><button className="operation-add" onClick={()=>setLines(old=>[...old,blankLine()])}><Plus size={16}/> إضافة صنف</button></div></div>
-   <div className="operation-table-scroll"><table><thead><tr><th>الصنف</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة</th><th>الخصم</th><th>الضريبة</th><th>الإجمالي</th><th>المتاح</th><th></th></tr></thead><tbody>{lines.map((l,i)=>{const item=items.find(x=>x.id===l.itemId),unitList=units.filter(u=>u.item_id===l.itemId);return <tr key={l.id}>
-    <td><select className="cell-input item-name" value={l.itemId} onChange={e=>chooseItem(l,e.target.value)}><option value="">اختر الصنف</option>{items.map(it=><option key={it.id} value={it.id}>{it.item_code} — {it.item_name}</option>)}</select></td>
+   <div className="operation-table-scroll"><table className="sales-invoice-lines">
+   <thead><tr><th>م</th><th>كود صنف</th><th>اسم صنف</th><th>الوحدة</th><th>الكمية</th><th>سعر الصنف</th><th>سعر سياسة</th><th>حد التسعير</th><th>سعر البيع</th><th>نسبة ضريبة</th><th>قيمة ضريبة</th><th>خصم %</th><th>قيمة خصم</th><th>إجمالي القيمة</th><th>رصيد المخزن</th><th></th></tr></thead>
+   <tbody>{lines.map((l,i)=>{const item=items.find(x=>x.id===l.itemId),unitList=units.filter(u=>u.item_id===l.itemId),selectedUnit=units.find(u=>u.id===l.unitId),factor=Number(selectedUnit?.conversion_factor)||1,baseItemPrice=Number(item?.sale_price)||0,policyPrice=Number(l.policyPrice??baseItemPrice*factor),discountPercent=lineTotals[i].base>0?lineTotals[i].discount*100/lineTotals[i].base:0;return <tr key={l.id}>
+    <td>{i+1}</td>
+    <td>{item?.item_code||"—"}</td>
+    <td><select className="cell-input item-name" value={l.itemId} onChange={e=>void chooseItem(l,e.target.value)}><option value="">اختر الصنف</option>{items.map(it=><option key={it.id} value={it.id}>{it.item_code} — {it.item_name}</option>)}</select></td>
     <td><select className="cell-input" value={l.unitId} onChange={e=>chooseUnit(l,e.target.value)} disabled={!item}><option value="">الوحدة الأساسية</option>{unitList.map(u=><option key={u.id} value={u.id}>{u.unit_name||u.unit_code} × {u.conversion_factor}</option>)}</select></td>
     <td><input className="cell-input number-input" type="number" min="0.001" step="0.001" value={l.qty} onChange={e=>updateLine(l.id,{qty:e.target.value})}/></td>
-    <td><input className="cell-input number-input" type="number" min="0" step="0.01" value={l.price} onChange={e=>updateLine(l.id,{price:e.target.value})}/></td>
+    <td>{money(baseItemPrice*factor)}</td><td>{money(policyPrice)}</td><td>{money(l.pricingLimit||item?.discount_limit||0)}</td>
+    <td><input className="cell-input number-input" type="number" min={Math.max(0,policyPrice-(Number(l.pricingLimit)||Number(item?.discount_limit)||0))} step="0.01" value={l.price} onChange={e=>updateLine(l.id,{price:e.target.value})}/></td>
+    <td>{money(Number(item?.tax_rate)||0)}%</td><td>{money(lineTotals[i].tax)}</td>
+    <td><input className="cell-input number-input" type="number" min="0" max={invoiceDiscountLimits.item} step="0.01" value={discountPercent} onChange={e=>{const p=Math.min(invoiceDiscountLimits.item,Math.max(0,Number(e.target.value)||0));updateLine(l.id,{discount:String(round2(lineTotals[i].base*p/100))});}}/></td>
     <td><input className="cell-input number-input" type="number" min="0" step="0.01" value={l.discount} onChange={e=>updateLine(l.id,{discount:e.target.value})}/></td>
-    <td>{item?money(lineTotals[i].tax)+" ("+item.tax_rate+"%)":"—"}</td>
-    <td className="operation-amount">{money(lineTotals[i].total)} ج.م</td>
-    <td>{item?money(available(item.id))+" "+item.base_unit:"—"}</td>
+    <td className="operation-amount">{money(lineTotals[i].total)} ج.م</td><td>{item?money(available(item.id))+" "+item.base_unit:"—"}</td>
     <td><button className="remove-line" title="حذف البند" onClick={()=>setLines(old=>old.filter(x=>x.id!==l.id))}><Trash2 size={14}/></button></td>
-   </tr>})}</tbody></table></div>
+   </tr>})}</tbody>
+   <tfoot><tr><th colSpan={4}>الإجماليات · {lines.filter(x=>x.itemId).length} صنف</th><th>{money(lines.reduce((s,l)=>s+(Number(l.qty)||0),0))}</th><th>{money(lineTotals.reduce((s,l)=>s+l.base,0))}</th><th>{money(lines.reduce((s,l)=>s+(Number(l.policyPrice)||0)*(Number(l.qty)||0),0))}</th><th colSpan={2}>—</th><th>{money(lines.reduce((s,l)=>s+(Number(items.find(x=>x.id===l.itemId)?.tax_rate)||0),0))}%</th><th>{money(taxTotal)}</th><th>—</th><th>{money(discountTotal)}</th><th>{money(lineTotals.reduce((s,l)=>s+l.total,0))}</th><th colSpan={2}>—</th></tr></tfoot>
+  </table></div>
   </div>
   <div className="operation-bottom"><div className="operation-notes"><label>ملاحظات المستند<textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={3} placeholder="ملاحظات التشغيل أو رقم فاتورة المورد..."/></label><div className="operation-feedback">الوحدة الأساسية: الكمية المخزنية تُحوّل تلقائيًا حسب معامل الوحدة. {kind==="sale"?"البيع لا يتجاوز المتاح بعد الحجوزات.":"الاستلام يضيف الكميات عند الترحيل فقط."}</div></div><div className="operation-totals"><div><span>الإجمالي قبل الخصم</span><b>{money(subtotal)} ج.م</b></div><div><span>الخصم</span><b>{money(discountTotal)} ج.م</b></div><div><span>الضريبة</span><b>{money(taxTotal)} ج.م</b></div><div className="grand-total"><span>صافي المستند</span><strong>{money(grandTotal)} <small>ج.م</small></strong></div></div></div>
   <div className="operation-actions"><button className="operation-save" onClick={()=>void saveDraft()} disabled={saving||loading||!canCreate||!selectedParty||!selectedWarehouse}><Save size={16}/> {saving?"جارٍ التنفيذ...":"حفظ مسودة فعلية"}</button><button className="operation-reset" onClick={()=>{setLines([blankLine()]);setNotes("");setDate(today());}}><RotateCcw size={15}/> تفريغ النموذج</button></div></>}
   
-{kind==="sale"&&documentType==="invoice"&&<div className="invoice-source-actions">
+{kind==="sale"&&documentType==="invoice"&&<label className="invoice-tax-toggle"><input type="checkbox" checked={isTaxInvoice} onChange={e=>setIsTaxInvoice(e.target.checked)}/> فاتورة ضريبية</label>\n<div className="invoice-source-actions">
  <button className={campaignCounts.customer_magazine>0?"has-data":""} onClick={()=>void openCampaignPicker("customer_magazine")}>عروض عملاء <b>{campaignCounts.customer_magazine}</b></button>
  <button className={campaignCounts.promotion>0?"has-data":""} onClick={()=>void openCampaignPicker("promotion")}>عروض ترويج خارجية <b>{campaignCounts.promotion}</b></button>
  <button className={campaignCounts.slow_moving>0?"has-data":""} onClick={()=>void openCampaignPicker("slow_moving")}>عروض رواكد داخلية <b>{campaignCounts.slow_moving}</b></button>
