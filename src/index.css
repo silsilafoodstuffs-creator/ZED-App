@@ -2349,7 +2349,8 @@ select option,
   .login-layout{display:block;margin:7px 0 5px;min-height:0}
   .login-brand-panel{display:none}
   .login-form-panel{width:min(100%,540px);height:100%;margin:0 auto;padding:clamp(10px,2.2vh,18px) clamp(12px,4vw,28px)}
-  .login-mobile-brand{display:none}
+  .login-mobile-brand{display:flex;align-items:center;justify-content:center;min-height:clamp(46px,7vh,62px);margin:0 0 5px}
+  .login-mobile-full-logo{width:min(100%,150px);max-height:58px;object-fit:contain}
   .login-form-heading{margin-bottom:8px}
   .login-form-heading h2{font-size:22px}
   .login-form{gap:9px}
