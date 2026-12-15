@@ -71,7 +71,7 @@ export default function UsersWorkspace() {
 
   const load = async () => {
     if (!supabase || !companyId) {
-      setError("سجّل الدخول إلى المنشأة لعرض وإدارة سجلات المستخدمين الفعلية. وضع المعاينة للقراءة فقط.");
+      setError("سجّل الدخول إلى المنشأة لعرض وإدارة سجلات المستخدمين الفعلية.");
       return;
     }
     setLoading(true);
@@ -347,7 +347,7 @@ export default function UsersWorkspace() {
             return <tr key={row.id} onDoubleClick={() => openEdit(row)} onKeyDown={event => { if (event.key === "Enter") openEdit(row); }} tabIndex={0} title="دبل كليك لعرض وتعديل المستخدم">
               <td className="users-code">{row.user_code}</td><td><b>{row.name_ar}</b></td><td>{typeMap.get(row.user_type_id || "") || "—"}</td><td>{classMap.get(row.classification_id || "") || "—"}</td>
               <td>{employee?.full_name || "—"}</td><td>{branchMap.get(branchId) || "—"}</td><td>{departmentMap.get(employee?.administration_id || "") || "—"}</td><td>{departmentMap.get(employee?.department_id || "") || employee?.department_name || "—"}</td><td>{jobMap.get(employee?.job_id || "") || employee?.job_title || profile?.job_title || "—"}</td>
-              <td>{member ? roleNames[member.member_role] || member.member_role : "—"}</td><td><span className={row.is_active && member?.is_active !== false ? "users-status on" : "users-status off"}>{row.is_active && member?.is_active !== false ? "نشط" : "موقوف"}</span></td>
+              <td>{member ? roleNames[member.member_role] || member.member_role : row.auth_user_id ? "حساب خارجي" : "غير مرتبط"}</td><td><span className={row.is_active && member?.is_active !== false ? "users-status on" : "users-status off"}>{!row.is_active ? "موقوف" : member ? (member.is_active ? "نشط" : "عضوية موقوفة") : row.auth_user_id ? "حساب خارجي" : "غير مرتبط"}</span></td>
               <td><div className="users-row-actions"><button className="users-row-edit" title="تعديل المستخدم" aria-label={"تعديل " + row.name_ar} onClick={() => openEdit(row)}><Pencil size={14} /><span>تعديل</span></button><button className="users-row-edit" title="إيقاف المستخدم دون حذف ارتباطاته" aria-label={"إيقاف " + row.name_ar} disabled={!row.is_active || saving} onClick={() => void deactivateUser(row)}><X size={14} /><span>إيقاف</span></button></div></td>
             </tr>;
           })}
@@ -360,7 +360,7 @@ export default function UsersWorkspace() {
         {loading && <div className="users-empty">جارٍ تحميل بيانات المنشأة...</div>}
       </div>
     </section>
-    <div className="users-footnote"><LockKeyhole size={16} /><span>سجلات المستخدمين في زد مرتبطة مباشرة بقاعدة سلسلة. إضافة سجل مستخدم لا تنشئ تلقائيًا حساب دخول أو كلمة مرور؛ إنشاء حساب المصادقة يحتاج مسار دعوة آمن منفصل. لا يوجد حذف من هذه الشاشة لحماية الحسابات والحركات المرتبطة.</span></div>
+    <div className="users-footnote"><LockKeyhole size={16} /><span>سجلات المستخدمين في زد مرتبطة مباشرة بقاعدة سلسلة. حسابات العملاء والموردين الخارجية تظهر ضمن السجلات دون إنشاء عضوية داخلية تلقائيًا؛ أما صلاحيات دخول موظفي المنشأة فتُدار عبر العضوية وملف المستخدم وقالب الصلاحيات. لا يوجد حذف من هذه الشاشة لحماية الحسابات والحركات المرتبطة.</span></div>
 
     {editorOpen && <div className="users-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeEditor(); }}>
       <section className="users-editor-modal" role="dialog" aria-modal="true" aria-labelledby="users-editor-title" dir="rtl">
