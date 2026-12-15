@@ -290,8 +290,8 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   {live&&<>
 {kind==="sale"&&documentType==="invoice"&&<div className="sales-invoice-header">
  <div className="invoice-side invoice-side-right">
-  <label>تاريخ المستند<input type="date" value={date} max={today()} onChange={e=>setDate(e.target.value)}/></label>
-  <label>تاريخ الترحيل<input value="يُحدد من توقيت الخادم عند الترحيل" readOnly/></label>
+  <label>تاريخ المستند<input type="date" value={date} max={today()} disabled={!canCreate} onChange={e=>setDate(e.target.value)}/></label>
+  <label>تاريخ الترحيل<input value={docs.find(d=>d.id===expandedDocId)?.posted_at?new Date(docs.find(d=>d.id===expandedDocId)!.posted_at!).toLocaleString("ar-EG"):"غير مرحلة — يُسجل تلقائيًا من الخادم"} readOnly/></label>
   <div className="invoice-customer-row"><label>كود العميل<select value={partyId} onChange={e=>setPartyId(e.target.value)}><option value="">اختر الكود</option>{partyOptions.map(p=><option key={p.id} value={p.id}>{p.party_code}</option>)}</select></label><label>اسم العميل<input value={selectedParty?.party_name||""} readOnly/></label></div>
   <div className="invoice-customer-row"><label>الرصيد الحالي<input value={money(customerBalance)+" ج.م"} readOnly/></label><label>نوع العميل<input value={selectedParty?.transaction_type||"—"} readOnly/></label></div>
   <div className="invoice-customer-row"><label>مدة الائتمان (يوم)<input value={String(selectedParty?.credit_days||0)} readOnly/></label><label>قيمة الائتمان<input value={money(Number(selectedParty?.credit_limit)||0)+" ج.م"} readOnly/></label></div>
@@ -300,7 +300,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  <div className="invoice-side invoice-side-center">
   <div className="invoice-number">مسلسل الفاتورة يُنشأ عند الحفظ <span>/</span> {new Date(date+"T00:00:00").getFullYear()}</div>
   <label>مصدر الفاتورة<select value={invoiceSource} onChange={e=>setInvoiceSource(e.target.value)}><option value="manual">يدوي</option><option value="order">من أمر بيع</option><option value="quotation">من عرض سعر</option><option value="app">من تطبيق سلسلة</option><option value="external_app">من تطبيق خارجي</option><option value="follow_up">من شاشة متابعة العملاء</option><option value="call_center">من شاشة كول سنتر</option></select></label>
-  <div className="invoice-status">غير مرحلة</div>
+  <div className="invoice-status">{docs.find(d=>d.id===expandedDocId)?.status==="posted"?"مرحلة":"غير مرحلة"}</div>
   <label>فترة التوصيل المفضلة<select value={deliveryPeriodId} onChange={e=>setDeliveryPeriodId(e.target.value)}><option value="">اختر فترة التوصيل</option>{deliveryPeriods.map(p=><option key={p.id} value={p.id}>{p.period_name} ({p.starts_at}–{p.ends_at})</option>)}</select></label>
   <label>تاريخ التوصيل<input type="date" value={deliveryDate} min={date} onChange={e=>setDeliveryDate(e.target.value)}/></label>
  </div>
@@ -314,7 +314,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  </div>
 </div>}
 <div className="operation-form-grid">
-   <label><span>{kind==="sale"?"العميل":"المورد"}</span><select value={partyId} onChange={e=>setPartyId(e.target.value)}><option value="">اختر {kind==="sale"?"عميلًا":"موردًا"}</option>{partyOptions.map(p=><option key={p.id} value={p.id}>{p.party_code} — {p.party_name}</option>)}</select></label>
+   {!(kind==="sale"&&documentType==="invoice")&&<label><span>{kind==="sale"?"العميل":"المورد"}</span><select value={partyId} onChange={e=>setPartyId(e.target.value)}><option value="">اختر {kind==="sale"?"عميلًا":"موردًا"}</option>{partyOptions.map(p=><option key={p.id} value={p.id}>{p.party_code} — {p.party_name}</option>)}</select></label>
    <label><span>المخزن</span><select value={warehouseId} onChange={e=>setWarehouseId(e.target.value)}>{warehouses.map(w=><option key={w.id} value={w.id}>{w.warehouse_name} — {w.branchName}</option>)}</select></label>
    {requiresPurchaseOrder&&<label><span>أمر الشراء السابق (إلزامي)</span><select value={purchaseOrderId} onChange={e=>setPurchaseOrderId(e.target.value)}><option value="">اختر أمر شراء من نفس المورد</option>{availablePurchaseOrders.map(p=><option key={p.id} value={p.id}>{p.document_number} — {p.status==="draft"?"مسودة":p.status==="approved"?"معتمد":p.status}</option>)}</select></label>}
    <label><span>تاريخ المستند</span><input type="date" value={date} max={today()} onChange={e=>setDate(e.target.value)}/></label>
