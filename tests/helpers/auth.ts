@@ -41,6 +41,10 @@ export async function loginAsAdmin(page: Page) {
     });
   });
 
+  await page.route("**/auth/v1/logout*", async route => {
+    await route.fulfill({ status: 204, headers: corsHeaders });
+  });
+
   await page.route("**/rest/v1/**", async route => {
     if (route.request().method() === "OPTIONS") {
       await route.fulfill({ status: 204, headers: corsHeaders });
@@ -61,7 +65,10 @@ export async function loginAsAdmin(page: Page) {
         { id: "2424e7c8-3d5d-4649-a769-537693132c46", type_code: 3, type_code_display: "03", name_ar: "عميل", name_en: null, description: "عميل", is_active: true, show_at_login: true }
       ];
     } else if (table === "erp_company_members") {
-      data = [{ user_id: ADMIN_ID, company_id: COMPANY_ID, member_role: "owner", is_active: true }];
+      data = [
+        { user_id: ADMIN_ID, company_id: COMPANY_ID, member_role: "owner", is_active: true },
+        { user_id: "6999bcf9-0680-4282-810b-5e12178d874d", company_id: COMPANY_ID, member_role: "owner", is_active: true }
+      ];
     } else if (table === "erp_companies") {
       data = [{ id: COMPANY_ID, legal_name: "شركة اختبار", trade_name: "شركة اختبار" }];
     } else if (table === "erp_users") {
