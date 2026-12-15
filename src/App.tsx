@@ -38,7 +38,7 @@ const LiveEmployeeWorkspace = lazy(() => import("./LiveEmployeeWorkspace"));
 const LiveHrStructureWorkspace = lazy(() => import("./LiveHrStructureWorkspace"));
 const ExecutiveDashboard = lazy(() => import("./ExecutiveDashboard"));
 const FinancialReportsWorkspace = lazy(() => import("./FinancialReportsWorkspace"));
-import zed_LOGO from "./brand";
+import zed_LOGO, { ZED_LOGO_WHITE } from "./brand";
 import AuthGate, { useAuth } from "./AuthGate";
 import { supabase } from "./supabase";
 import { MapPin, Heart, LogOut, Info, PanelRightClose, PanelRightOpen, Activity, ArrowDownLeft, ArrowUpLeft, Bell, Boxes, BriefcaseBusiness, Building2, CalendarDays, ChevronDown, ChevronLeft, CircleHelp, ClipboardList, Command, CreditCard, Download, FileBarChart, Home, LayoutDashboard, LifeBuoy, Menu, Package, Plus, ReceiptText, Search, Settings2, ShoppingBag, ShoppingCart, Sparkles, Truck, Users, Wallet, X, LockKeyhole, Eye, EyeOff, Mail, ShieldCheck, GitBranch, Layers3, Tags, Award, UserRoundCog, KeyRound, SlidersHorizontal, RefreshCw, Scale } from "lucide-react";
