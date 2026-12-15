@@ -214,7 +214,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const next={...l,...patch};
   if(kind==="sale"&&patch.price!==undefined&&Number.isFinite(Number(patch.price))&&next.policyPrice!==undefined){
    const minimum=Math.max(0,next.policyPrice-(Number(next.pricingLimit)||0));
-   next.price=String(Math.max(minimum,Number(patch.price)));
+   next.price=String(Math.min(next.policyPrice,Math.max(minimum,Number(patch.price))));
   }
   return next;
  }));
