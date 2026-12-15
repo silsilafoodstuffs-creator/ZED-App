@@ -122,7 +122,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   setBalances((bal.data||[]) as Balance[]);setReservations((res.data||[]) as Reservation[]);setDocs((documents.data||[]) as Doc[]);setDocTotal(documents.count||0);setPurchaseOrderSources((purchaseOrders.data||[]) as PurchaseOrderSource[]);
   setDeliveryPeriods((deliveryRows.data||[]) as DeliveryPeriod[]);
   setCampaignCounts({customer_magazine:(campaignRowsResult.data||[]).filter((x:any)=>x.campaign_type==="customer_magazine").length,promotion:(campaignRowsResult.data||[]).filter((x:any)=>x.campaign_type==="promotion").length,slow_moving:(campaignRowsResult.data||[]).filter((x:any)=>x.campaign_type==="slow_moving").length});
-  const dp=discountLimitResult.data as any;setInvoiceDiscountLimits({item:Number(dp?.max_item_discount_percent)||0,invoice:Number(dp?.max_invoice_discount_percent)||0,monthly:Number(dp?.max_monthly_discount_percent)||0});setShortageCount(shortageRows.count||0);
+  const dp=discountLimitResult.data as any;setInvoiceDiscountLimits({item:Number(dp?.max_item_discount_percent)||0,invoice:Number(dp?.max_invoice_discount_percent)||0,monthly:Number(dp?.max_monthly_discount_percent)||0});setShortageCount((shortageRows as any).count||(shortageRows.data||[]).length);
   const jm:Record<string,string>={};for(const j of journals.data||[])if(j.source_id)jm[j.source_id]=j.id;setJournalIds(jm);
   setWarehouseId(old=>warehouseRows.some((w:any)=>w.id===old)?old:(warehouseRows[0]?.id||""));
   setPartyId(old=>(pa.data||[]).some((p:any)=>p.id===old&& (p.party_kind===partyKind||p.party_kind==="both"))?old:"");
@@ -259,7 +259,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
    const {data:cleanupData,error:cleanupError}=await supabase.from(docTable).delete().eq("id",doc.id).eq("company_id",companyId).eq("document_type",documentType).eq("status","draft").select("id").maybeSingle();
    setMessage("لم تُحفظ بنود المستند: "+reason+(cleanupError||!cleanupData?" وتعذر تأكيد تنظيف المسودة الفارغة؛ راجع المستند "+doc.document_number+".":" وتم التراجع عن المسودة الفارغة."));setSaving(false);return;
   }
-  if(kind==="sale"&&documentType==="invoice"){const {error:totalsError}=await supabase.from(docTable).update({subtotal,discount_total:discountTotal+invoiceDiscountValue,tax_total:taxTotal,grand_total,invoice_expenses:invoiceExpensesValue}).eq("id",doc.id).eq("company_id",companyId);if(totalsError){setMessage("تم حفظ البنود لكن تعذر تحديث إجمالي الفاتورة ومصاريفها: "+totalsError.message);setSaving(false);return;}}
+  if(kind==="sale"&&documentType==="invoice"){const {error:totalsError}=await supabase.from(docTable).update({subtotal,discount_total:discountTotal+invoiceDiscountValue,tax_total:taxTotal,grand_total:grandTotal,invoice_expenses:invoiceExpensesValue}).eq("id",doc.id).eq("company_id",companyId);if(totalsError){setMessage("تم حفظ البنود لكن تعذر تحديث إجمالي الفاتورة ومصاريفها: "+totalsError.message);setSaving(false);return;}}
   setLines([blankLine()]);setNotes("");setInvoiceDiscount("0");setInvoiceDiscountPercent("0");setInvoiceExpenses("0");setMessage("تم حفظ "+documentLabel+" "+doc.document_number+" كمسودة في قاعدة زد. لم تتغير أرصدة المخزون بعد.");
   await loadData(false);setSaving(false);
  };
