@@ -418,7 +418,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
     <td><select className="cell-input" value={l.unitId} onChange={e=>chooseUnit(l,e.target.value)} disabled={!item}><option value="">الوحدة الأساسية</option>{unitList.map(u=><option key={u.id} value={u.id}>{u.unit_name||u.unit_code} × {u.conversion_factor}</option>)}</select></td>
     <td><input className="cell-input number-input" type="number" min="0.001" step="0.001" value={l.qty} onChange={e=>updateLine(l.id,{qty:e.target.value})}/></td>
     <td>{money(baseItemPrice*factor)}</td><td>{money(policyPrice)}</td><td>{money(l.pricingLimit||item?.discount_limit||0)}</td>
-    <td><input className="cell-input number-input" type="number" min={Math.max(0,policyPrice-(Number(l.pricingLimit)||Number(item?.discount_limit)||0))} step="0.01" value={l.price} onChange={e=>updateLine(l.id,{price:e.target.value})}/></td>
+    <td><input className="cell-input number-input" type="number" min={Math.max(0,policyPrice-(Number(l.pricingLimit)||Number(item?.discount_limit)||0))} step="0.01" value={l.price} disabled={!canCreate&&!canEditInvoiceDate} onChange={e=>updateLine(l.id,{price:e.target.value})}/></td>
     <td>{money(Number(item?.tax_rate)||0)}%</td><td>{money(lineTotals[i].tax)}</td>
     <td><span>{money(discountPercent)}%</span></td>
     <td><span>{money(lineTotals[i].discount)}</span></td>
