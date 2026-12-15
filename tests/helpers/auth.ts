@@ -84,7 +84,12 @@ export async function loginAsAdmin(page: Page) {
   await page.goto("/");
   await page.locator('.login-form input[type="email"]').fill("attymanatty@gmail.com");
   await page.locator('.login-form input[type="password"]').fill("Test-Password-123!");
-  await page.getByRole("button", { name: /ادمن/ }).click();
-  await page.getByRole("button", { name: "تسجيل الدخول" }).click();
-  await page.locator(".topbar").waitFor();
+  await page.getByRole("button", { name: /ادمن/ }).click({ timeout: 10000 });
+  await page.getByRole("button", { name: "تسجيل الدخول" }).click({ timeout: 10000 });
+  try {
+    await page.locator(".topbar").waitFor({ timeout: 10000 });
+  } catch {
+    const message = await page.locator(".login-message").textContent().catch(() => "لم تظهر رسالة دخول.");
+    throw new Error("تعذر إكمال جلسة الأدمن الاختبارية: " + (message || "لم تظهر مساحة العمل."));
+  }
 }
