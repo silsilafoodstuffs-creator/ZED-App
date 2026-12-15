@@ -392,7 +392,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   <label>تاريخ التوصيل<input type="date" value={deliveryDate} min={date} disabled={!canCreate&&!canEditInvoiceDate} onChange={e=>setDeliveryDate(e.target.value)}/></label>
  </div>
  <div className="invoice-side invoice-side-left">
-  <div><span>قيمة الأصناف</span><b>{money(subtotal)} ج.م</b></div><div><span>خصم الأصناف</span><b>{money(discountTotal)} ج.م</b></div>
+  <div><span>قيمة الأصناف</span><b>{money(subtotal)} ج.م</b></div><div><span>خصم الأصناف</span><b>{money(discountTotal)} ج.م</b></div><div><span>نسبة خصم الأصناف</span><b>{subtotal>0?money(discountTotal*100/subtotal)+"%":"0%"}</b></div>
   <label>نسبة خصم الفاتورة<input type="number" min="0" max={invoiceDiscountLimits.invoice} value={invoiceDiscountPercent} onChange={e=>{setInvoiceDiscountPercent(e.target.value);setInvoiceDiscount(String(round2(subtotal*(Number(e.target.value)||0)/100)));}}/></label>
   <label>قيمة خصم الفاتورة<input type="number" min="0" value={invoiceDiscount} onChange={e=>{setInvoiceDiscount(e.target.value);setInvoiceDiscountPercent(subtotal?String(round2(Number(e.target.value)*100/subtotal)):"0");}}/></label>
   <div><span>قيمة الضريبة</span><b>{money(taxTotal)} ج.م</b></div><div><span>نسبة الضريبة</span><b>{subtotal?money(taxTotal/subtotal*100)+"%":"0%"}</b></div>
