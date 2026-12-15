@@ -74,3 +74,60 @@ test("users workspace displays the requested tab order and user management contr
 
   expect(pageErrors).toEqual([]);
 });
+
+
+test("activity owner approval is required before the admin approval step", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.evaluate(() => {
+    sessionStorage.setItem("zed-user-id", "6999bcf9-0680-4282-810b-5e12178d874d");
+    sessionStorage.removeItem("zed-is-platform-admin");
+  });
+  const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
+  if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
+  const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
+  if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
+  await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
+  await page.locator(".users-tabs button").filter({ hasText: "طلبات التسجيل" }).click();
+
+  let ownerApproved = false;
+  await page.route("**/rest/v1/erp_registration_requests*", async route => {
+    const row = {
+      id: "reg-owner-test-0001",
+      auth_user_id: "c4f98b0d-4e64-4b11-a7a2-3d8c3eab2e33",
+      request_kind: "join_activity",
+      request_name: "مستخدم ينتظر موافقة صاحب النشاط",
+      requester_email: "owner-approval@example.com",
+      requester_phone: "+201000000000",
+      requested_activity_code: "Act01",
+      requested_activity_name: null,
+      requested_user_type_name: "مورد",
+      owner_user_id: "6999bcf9-0680-4282-810b-5e12178d874d",
+      status: ownerApproved ? "pending_admin" : "pending_owner",
+      created_at: "2026-12-15T00:00:00.000Z",
+      owner_approved_at: ownerApproved ? "2026-12-15T00:10:00.000Z" : null,
+      admin_approved_at: null
+    };
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*", "content-range": "0-0/1" },
+      body: JSON.stringify([row])
+    });
+  });
+  await page.route("**/rest/v1/rpc/zed_approve_registration_request", async route => {
+    ownerApproved = true;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify({ status: "pending_admin", message: "تمت موافقة صاحب النشاط، والطلب بانتظار اعتماد الإدارة." })
+    });
+  });
+  await page.getByRole("button", { name: "تحديث", exact: true }).click();
+  await expect(page.getByRole("button", { name: "موافقة صاحب النشاط" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "اعتماد الإدارة" })).toHaveCount(0);
+  await page.getByRole("button", { name: "موافقة صاحب النشاط" }).click();
+  await expect(page.locator(".users-feedback")).toContainText("تمت موافقة صاحب النشاط، وأُحيل الطلب إلى الإدارة.");
+  await expect(page.locator(".users-table-scroll")).toContainText("بانتظار الإدارة");
+  await expect(page.getByRole("button", { name: "موافقة صاحب النشاط" })).toHaveCount(0);
+});
