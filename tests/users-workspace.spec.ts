@@ -5,7 +5,6 @@ test("users workspace displays the requested tab order and user management contr
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
 
-  await page.goto("/");
   await loginAsAdmin(page);
   const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
   if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
