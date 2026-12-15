@@ -126,7 +126,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       const typeName = String(typeProfile?.name_ar || "").toLowerCase().replace(/\s+/g, "");
       isPlatformAdmin = /admin|ادمن|أدمن|مديرالنظام/.test(typeName);
     }
-    const isPrimaryAdminEmail = Boolean(erpProfile) && String(current.user.email || "").trim().toLowerCase() === "attymanatty@gmail.com";
+    const isPrimaryAdminEmail = Boolean(erpProfile) && String(current.user.email || "").trim().toLowerCase() === "attymanatty@gmail.com" && /admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام/.test(typeName);
     isPlatformAdmin = isPrimaryAdminEmail || isPlatformAdmin || ["owner", "admin"].includes(String(chosen.role || "").toLowerCase());
     if (isPlatformAdmin) sessionStorage.setItem("zed-is-platform-admin", "true");
     else sessionStorage.removeItem("zed-is-platform-admin");
@@ -227,7 +227,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       // Only the designated primary administrator email bypasses the two login selectors.
       // Every other account must match its registered user type and primary activity.
       const normalize = (value: unknown) => String(value ?? "").trim().toLowerCase().replace(/\s+/g, "");
-      const isAdmin = primaryAdminEmail;
+      const isAdmin = primaryAdminEmail && /admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام/.test(normalize(registeredType));
 
       if (!isAdmin) {
         if (!registeredType || normalize(accountType) !== normalize(registeredType)) {
