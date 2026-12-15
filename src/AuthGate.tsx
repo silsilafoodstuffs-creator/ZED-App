@@ -9,9 +9,6 @@ type AuthContextValue = { signOut: () => Promise<boolean> };
 const AuthContext = createContext<AuthContextValue | null>(null);
 export const useAuth = () => useContext(AuthContext);
 type ActivityOption = { code: string; name: string };
-const userTypeIcons: Record<string, string> = {
-  "مورد": "▣", "عميل": "▤", "مندوب": "♙", "شركة شحن": "⇢", "ادمن": "✦", "أدمن": "✦",
-};
 
 export default function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -55,7 +52,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     const loadLoginCatalogs = async () => {
       const [activityResult, userTypeResult] = await Promise.all([
         client.from("activity_types").select("id,code,name,name_en,sort_order,is_active,show_in_app").eq("is_active", true).order("sort_order", { ascending: true }),
-        client.from("erp_user_types").select("name_ar,name_en,type_code,show_at_login").eq("is_active", true).order("type_code", { ascending: true }),
+        client.from("erp_user_types").select("name_ar,name_en,type_code").eq("is_active", true).eq("show_at_login", true).order("type_code", { ascending: true }),
       ]);
       if (!alive) return;
       if (!activityResult.error) {
@@ -64,10 +61,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         if (rows.length && !rows.some((row: ActivityOption) => row.code === activity)) setActivity(rows[0].code);
       }
       if (!userTypeResult.error) {
-        const rows = userTypeResult.data || [];
-        const visibleNames = rows.filter((row: any) => row.show_at_login).map((row: any) => String(row.name_ar || "").trim()).filter(Boolean);
-        const adminNames = rows.map((row: any) => String(row.name_ar || "").trim()).filter((name: string) => /^(admin|ادمن|أدمن|مدير النظام)$/i.test(name));
-        const names = [...new Set([...visibleNames, ...adminNames])];
+        const names = [...new Set((userTypeResult.data || []).map((row: any) => String(row.name_ar || "").trim()).filter(Boolean))] as string[];
         setUserTypes(names);
         if (names.length && !names.includes(accountType)) setAccountType(names[0]);
       }
@@ -421,11 +415,6 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         <div className="login-mobile-brand"><div className="login-brand-mark"><img src={zed_LOGO} alt="شعار زد"/></div><b>زد</b></div>
         <div className="login-form-heading"><span>مرحبًا بعودتك</span><h2>تسجيل الدخول</h2><p>استخدم حسابك المسجل في زد.</p></div>
         <form className="login-form" onSubmit={signIn}>
-          <label className="login-select-label"><span>نوع النشاط</span><select aria-label="نوع النشاط" value={activity} onChange={(e)=>setActivity(e.target.value)} disabled={!activities.length}><option value="">{activities.length ? "اختر النشاط" : "لا توجد أنشطة متاحة"}</option>{activities.map((item)=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
-          <div className="login-choice-block">
-            <span className="login-choice-title">اختار طريقة دخولك</span>
-            {userTypes.length ? <div className="login-user-type-options">{userTypes.map((type)=><button type="button" key={type} className={accountType===type?"selected":""} aria-pressed={accountType===type} onClick={()=>setAccountType(type)}><span>{userTypeIcons[type] || "♙"}</span>{type}</button>)}</div> : <p className="login-catalog-empty">لا توجد أنواع مستخدمين نشطة ومسموح بظهورها في التطبيق.</p>}
-          </div>
           <label><span>البريد الإلكتروني</span><div className="login-input-wrap"><Mail size={17}/><input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@company.com" required/></div></label>
           <label><span>كلمة المرور</span><div className="login-input-wrap"><LockKeyhole size={17}/><input type={showPassword?"text":"password"} autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="أدخل كلمة المرور" required/><button type="button" onClick={()=>setShowPassword(!showPassword)} aria-label="إظهار أو إخفاء كلمة المرور">{showPassword?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>
           <div className="login-form-meta"><label className="login-remember"><input type="checkbox" checked={rememberMe} onChange={(e)=>setRememberMe(e.target.checked)}/> تذكرني</label><button type="button" onClick={resetPassword}>نسيت كلمة المرور؟</button></div>
