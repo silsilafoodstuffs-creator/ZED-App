@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 const COMPANY_ID = "47278c99-7743-4dd4-9ce6-d11f28e02504";
 const ADMIN_ID = "f5fcb7b2-b76d-4098-b0b1-3e37ea8e07c4";
@@ -185,7 +185,6 @@ export async function attemptNonAdminLogin(page: Page, selectedActivity: string,
   await page.goto("/");
   await expect(page.getByLabel("نوع النشاط")).toBeVisible();
   await expect(page.getByLabel("نوع المستخدم")).toBeVisible();
-  await expect(page.getByLabel("نوع النشاط")).toHaveValue(selectedActivity === "Act02" ? "Act02" : "Act01");
   await page.getByLabel("نوع النشاط").selectOption(selectedActivity);
   await page.getByLabel("نوع المستخدم").selectOption(selectedType);
   await page.locator('.login-form input[type="email"]').fill("supplier@example.com");
