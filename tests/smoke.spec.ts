@@ -1,15 +1,17 @@
+import { loginAsAdmin } from "./helpers/auth";
 import { test, expect } from "@playwright/test";
 
-test("login and preview entry work without production credentials", async ({ page }) => {
+test("authenticated admin login works without exposing authenticated workspace access", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
   await expect(page.getByAltText("شعار زد").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /دخول المعاينة/ })).toHaveCount(0);
 
-  await page.getByRole("button", { name: /دخول المعاينة/ }).click();
-  await expect(page.locator(".topbar").getByText("وضع المعاينة", { exact: true })).toBeVisible();
+  await loginAsAdmin(page);
+  await expect(page.locator(".topbar").getByText("ادمن", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "الملخص التنفيذي" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "عن البرنامج" })).toHaveCount(1);
   await expect.poll(() => page.locator("html").evaluate(el => getComputedStyle(el).getPropertyValue("--zed-table-header-bg").trim().toLowerCase())).toBe("#3e007d");
@@ -77,7 +79,7 @@ test("collapsed main navigation shows distinct menu icons with accessible names"
   await expect(page.locator(".nav-main-content")).toBeVisible();
 });
 
-test("mobile preview does not create page-level horizontal overflow", async ({ page }) => {
+test("authenticated mobile workspace does not create page-level horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByRole("button", { name: /دخول المعاينة/ }).click();
