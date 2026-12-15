@@ -36,6 +36,50 @@ test("registration is unified and offers new-activity or existing-activity appro
   await expect(page.getByRole("button", { name: "إرسال طلب التسجيل" })).toBeVisible();
 });
 
+
+test("new activity registration submits a pending admin-approval request", async ({ page }) => {
+  let submitted: any = null;
+  await page.route("**/auth/v1/signup*", async route => {
+    const payload = route.request().postDataJSON() as any;
+    submitted = payload;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" },
+      body: JSON.stringify({
+        user: {
+          id: "8a5c3e6f-4f42-4a2c-9f2c-9f2b1d9d8c10",
+          aud: "authenticated",
+          role: "authenticated",
+          email: payload.email,
+          app_metadata: { provider: "email", providers: ["email"] },
+          user_metadata: payload.data,
+          created_at: "2026-12-15T00:00:00.000Z",
+          updated_at: "2026-12-15T00:00:00.000Z",
+          identities: []
+        },
+        session: null
+      })
+    });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "تسجيل مستخدم جديد" }).click();
+  await page.getByRole("button", { name: "تسجيل نشاط جديد" }).click();
+  await page.getByLabel("اسم النشاط الجديد").fill("نشاط اختبار جديد");
+  await page.getByLabel("اسم صاحب النشاط").fill("مستخدم اختبار");
+  await page.locator("form").last().getByLabel("نوع المستخدم").selectOption("fe33721a-3aa3-42f9-84f5-64013a47f943");
+  await page.locator("form").last().getByLabel("البريد الإلكتروني").fill("new-activity@example.com");
+  await page.locator("form").last().getByLabel("رقم الهاتف").fill("01000000000");
+  await page.locator("form").last().getByLabel("كلمة المرور").fill("Test-Password-123!");
+  await page.locator("form").last().getByLabel("تأكيد كلمة المرور").fill("Test-Password-123!");
+  await page.getByRole("button", { name: "إرسال طلب التسجيل" }).click();
+  await expect(page.getByText(/تم استلام طلب تسجيل النشاط الجديد/)).toBeVisible();
+  expect(submitted?.data?.zed_registration_kind).toBe("new_activity");
+  expect(submitted?.data?.zed_registration_activity_name).toBe("نشاط اختبار جديد");
+  expect(submitted?.data?.zed_registration_name).toBe("مستخدم اختبار");
+  expect(submitted?.data?.zed_registration_user_type_id).toBe("fe33721a-3aa3-42f9-84f5-64013a47f943");
+});
+
 test("remember me stores the login identity and selectors without storing the password", async ({ page }) => {
   await loginAsAdmin(page);
   await page.getByRole("button", { name: "خروج من البرنامج" }).click();
@@ -81,6 +125,9 @@ test("confirmed primary admin email enters as admin regardless of login selector
   // The primary administrator may enter regardless of the selected values.
   await loginAsAdmin(page);
   await expect(page.locator(".topbar").getByText("ادمن", { exact: true })).toBeVisible();
+  await expect(page.locator(".top-user-name")).toHaveText("ادمن");
+  expect(Number.parseFloat(await page.locator(".top-user-name").evaluate(el => getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12);
+  expect(Number.parseFloat(await page.locator(".top-user-logout span").evaluate(el => getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(10);
   await expect(page.getByRole("button", { name: "الملخص التنفيذي" }).first()).toBeVisible();
   await expect(page.getByText(/معاينة محلية فقط|وضع المعاينة/)).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem("zed-is-platform-admin"))).toBe("true");
@@ -131,9 +178,18 @@ test("sign out returns to the real login screen", async ({ page }) => {
   await loginAsAdmin(page);
   await page.getByRole("button", { name: "خروج من البرنامج" }).click();
   await expect(page.getByRole("dialog", { name: "هل ترغب في تسجيل الخروج من البرنامج؟" })).toBeVisible();
+  await expect(page.locator(".exit-dialog-question")).toHaveCSS("white-space", "nowrap");
+  await expect(page.locator(".exit-dialog-actions button")).toHaveCount(3);
   await page.getByRole("button", { name: "نعم، خروج" }).click();
   await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
   await expect(page.getByRole("button", { name: /دخول المعاينة/ })).toHaveCount(0);
+});
+
+
+test("global success feedback appears for completed save operations", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("zed:toast", { detail: { message: "تم الحفظ بنجاح" } })));
+  await expect(page.locator(".toast")).toContainText("تم الحفظ بنجاح");
 });
 
 test("visible navigation items do not route to pending placeholders", async ({ page }) => {
