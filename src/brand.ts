@@ -1,2 +1,3 @@
-const ZED_LOGO = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3E007D"/><stop offset="1" stop-color="#8B20D4"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="#fff"/><rect x="24" y="24" width="464" height="464" rx="100" fill="url(#g)"/><path d="M112 150h288v52L205 332h195v58H112v-52l195-130H112z" fill="#fff"/><circle cx="390" cy="120" r="24" fill="#FFA015"/><circle cx="120" cy="392" r="15" fill="#FF27C3"/></svg>`);
+const ZED_LOGO = "/ZED-App/zed-logo-purple.webp";
+export const ZED_LOGO_WHITE = "/ZED-App/zed-logo-white.webp";
 export default ZED_LOGO;
