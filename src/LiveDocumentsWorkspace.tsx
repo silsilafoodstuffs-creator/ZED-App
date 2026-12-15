@@ -104,7 +104,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
    supabase.from("erp_parties").select("id,party_code,party_name,party_kind,transaction_type,credit_limit,credit_days,credit_method,credit_invoice_count,credit_notes,opening_balance").eq("company_id",companyId).eq("is_active",true).order("party_name"),
    supabase.from("erp_stock_balances").select("warehouse_id,item_id,quantity_on_hand,average_unit_cost").eq("company_id",companyId),
    supabase.from("erp_stock_reservations").select("warehouse_id,item_id,quantity_base,status").eq("company_id",companyId).eq("status","active"),
-   supabase.from(docTable).select("id,document_number,document_date,document_type,status,subtotal,discount_total,tax_total,grand_total,customer_id,supplier_id,warehouse_id,branch_id,notes,created_at",{count:"exact"}).eq("company_id",companyId).eq("document_type",documentType).order("created_at",{ascending:false}).range(docPage*DOC_PAGE_SIZE,(docPage+1)*DOC_PAGE_SIZE-1),
+   supabase.from(docTable).select("id,document_number,document_date,document_timestamp,posted_at,delivery_period_id,delivery_date,invoice_expenses,document_type,status,subtotal,discount_total,tax_total,grand_total,paid_total,customer_id,supplier_id,warehouse_id,branch_id,notes,created_at",{count:"exact"}).eq("company_id",companyId).eq("document_type",documentType).order("created_at",{ascending:false}).range(docPage*DOC_PAGE_SIZE,(docPage+1)*DOC_PAGE_SIZE-1),
    supabase.from("erp_journal_entries").select("id,source_id,source_type,status").eq("company_id",companyId).eq("source_type",kind==="sale"?"sales_accounting":"purchase_accounting").eq("status","posted").limit(500),
    requiresPurchaseOrder?supabase.from("erp_purchase_documents").select("id,document_number,supplier_id,status").eq("company_id",companyId).eq("document_type","order").in("status",["draft","approved","posted"]).order("created_at",{ascending:false}).limit(500):Promise.resolve({data:[],error:null}),
    kind==="sale"&&documentType==="invoice"?supabase.from("erp_delivery_periods").select("id,period_code,period_name,starts_at,ends_at").eq("company_id",companyId).eq("is_active",true).order("starts_at"):Promise.resolve({data:[],error:null}),
@@ -112,15 +112,12 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
    kind==="sale"&&documentType==="invoice"?supabase.from("erp_sales_user_discount_limits").select("max_item_discount_percent,max_invoice_discount_percent,max_monthly_discount_percent").eq("company_id",companyId).eq("user_id",userId).eq("is_active",true).maybeSingle():Promise.resolve({data:null,error:null}),
    kind==="sale"&&documentType==="invoice"?supabase.from("erp_customer_shortages").select("id",{count:"exact",head:true}).eq("company_id",companyId).in("status",["open","partial"]):Promise.resolve({data:[],error:null})
   ]);
-  const error=br.error||wh.error||it.error||un.error||pa.error||bal.error||res.error||documents.error||journals.error||purchaseOrders.error||deliveryRows.error||campaignRowsResult.error||discountLimitResult.error;
+  const error=br.error||wh.error||it.error||un.error||pa.error||bal.error||res.error||documents.error||journals.error||purchaseOrders.error||deliveryRows.error||campaignRowsResult.error||discountLimitResult.error||shortageRows.error;
   if(error){setMessage("تعذر تحميل بيانات التشغيل: "+error.message);setLoading(false);return;}
   const branchMap=new Map<string,string>((br.data||[]).map((b:any)=>[b.id,b.branch_name]));
   const warehouseRows=(wh.data||[]).map((w:any)=>({...w,branchName:branchMap.get(w.branch_id)||"فرع غير محدد"}));
   setWarehouses(warehouseRows);setItems((it.data||[]) as Item[]);setUnits((un.data||[]) as Unit[]);setParties((pa.data||[]) as Party[]);
   setBalances((bal.data||[]) as Balance[]);setReservations((res.data||[]) as Reservation[]);setDocs((documents.data||[]) as Doc[]);setDocTotal(documents.count||0);setPurchaseOrderSources((purchaseOrders.data||[]) as PurchaseOrderSource[]);
-  setDeliveryPeriods((deliveryRows.data||[]) as DeliveryPeriod[]);
-  setCampaignCounts({customer_magazine:(campaignRowsResult.data||[]).filter((x:any)=>x.campaign_type==="customer_magazine").length,promotion:(campaignRowsResult.data||[]).filter((x:any)=>x.campaign_type==="promotion").length,slow_moving:(campaignRowsResult.data||[]).filter((x:any)=>x.campaign_type==="slow_moving").length});
-  const dp=discountLimitResult.data as any;setInvoiceDiscountLimits({item:Number(dp?.max_item_discount_percent)||0,invoice:Number(dp?.max_invoice_discount_percent)||0,monthly:Number(dp?.max_monthly_discount_percent)||0});setShortageCount(shortageRows.count||0);
   setDeliveryPeriods((deliveryRows.data||[]) as DeliveryPeriod[]);
   setCampaignCounts({customer_magazine:(campaignRowsResult.data||[]).filter((x:any)=>x.campaign_type==="customer_magazine").length,promotion:(campaignRowsResult.data||[]).filter((x:any)=>x.campaign_type==="promotion").length,slow_moving:(campaignRowsResult.data||[]).filter((x:any)=>x.campaign_type==="slow_moving").length});
   const dp=discountLimitResult.data as any;setInvoiceDiscountLimits({item:Number(dp?.max_item_discount_percent)||0,invoice:Number(dp?.max_invoice_discount_percent)||0,monthly:Number(dp?.max_monthly_discount_percent)||0});setShortageCount(shortageRows.count||0);
@@ -164,17 +161,6 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  };
  useEffect(()=>{if(kind!=="sale"||documentType!=="invoice")return;const handler=(event:KeyboardEvent)=>{if(event.key==="F11"){event.preventDefault();setItemPickerOpen(true);}};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);},[kind,documentType]);
 
- const openCampaignPicker=async(type:string)=>{
-  if(!live||!supabase)return;
-  setOpenCampaign(type);setCampaignRows([]);
-  const {data,error}=await supabase.from("erp_sales_campaigns").select("id,title,target_customer_ids").eq("company_id",companyId).eq("campaign_type",type).eq("is_active",true).lte("start_date",today()).gte("end_date",today()).order("start_date",{ascending:false});
-  if(error){setMessage("تعذر تحميل العروض: "+error.message);return;}
-  const allowed=(data||[]).filter((x:any)=>!Array.isArray(x.target_customer_ids)||!x.target_customer_ids.length||!partyId||x.target_customer_ids.includes(partyId));
-  const ids=allowed.map((x:any)=>x.id);if(!ids.length)return;
-  const {data:rows,error:rowsError}=await supabase.from("erp_sales_campaign_items").select("id,campaign_id,item_id,offer_price,min_quantity,remaining_quantity").eq("company_id",companyId).in("campaign_id",ids).eq("is_active",true);
-  if(rowsError){setMessage("تعذر تحميل أصناف العروض: "+rowsError.message);return;}
-  setCampaignRows((rows||[]).filter((x:any)=>Number(x.remaining_quantity??1)>0));
- };
  const updateLine=(id:string,patch:Partial<Line>)=>setLines(old=>old.map(l=>l.id===id?{...l,...patch}:l));
  const chooseItem=(line:Line,itemId:string)=>{
   const item=items.find(i=>i.id===itemId);if(!item){updateLine(line.id,{itemId:"",unitId:"",price:"0"});return;}
