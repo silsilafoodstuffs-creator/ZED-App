@@ -11,7 +11,7 @@ export async function loginAsAdmin(page: Page) {
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        access_token: "mock-admin-access-token",
+        access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJmNWZjYjdiMi1iNzZkLTQwOTgtYjBiMS0zZTM3ZWE4ZTA3YzQiLCJyb2xlIjoiYXV0aGVudGljYXRlZCIsImF1ZCI6ImF1dGhlbnRpY2F0ZWQiLCJleHAiOjQxMDI0NDQ4MDAsImlhdCI6MTc2MDAwMDAwMCwiZW1haWwiOiJhdHR5bWFuYXR0eUBnbWFpbC5jb20ifQ.mock-signature",
         token_type: "bearer",
         expires_in: 3600,
         refresh_token: "mock-admin-refresh-token",
