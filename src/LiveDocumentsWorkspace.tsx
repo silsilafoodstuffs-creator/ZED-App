@@ -83,19 +83,23 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const availablePurchaseOrders=purchaseOrderSources.filter(p=>p.supplier_id===partyId);
  const requiresPurchaseOrder=kind==="purchase"&&documentType==="invoice";
  const selectedItems=lines.map(l=>items.find(i=>i.id===l.itemId));
+ const invoiceDiscountValue=Math.max(0,Number(invoiceDiscount)||0);
+ const invoiceExpensesValue=Math.max(0,Number(invoiceExpenses)||0);
+ const rawSubtotal=round2(lines.reduce((sum,l)=>sum+Math.max(0,Number(l.qty)||0)*Math.max(0,Number(l.price)||0),0));
  const lineTotals=lines.map((l,index)=>{
   const item=selectedItems[index];
   const unit=units.find(u=>u.id===l.unitId);
   const qty=Math.max(0,Number(l.qty)||0),price=Math.max(0,Number(l.price)||0),discount=Math.max(0,Number(l.discount)||0);
-  const base=round2(qty*price),disc=Math.min(base,discount),tax=round2((base-disc)*(kind==="sale"&&documentType==="invoice"&&!isTaxInvoice?0:Math.max(0,Number(item?.tax_rate)||0))/100);
-  return {base,discount:disc,tax,total:round2(base-disc+tax),baseQty:qty*(Number(unit?.conversion_factor)||1),unitName:unit?.unit_name||unit?.unit_code||item?.base_unit||"وحدة"};
+  const base=round2(qty*price),disc=Math.min(base,discount);
+  const invoiceShare=rawSubtotal>0?round2(index===lines.length-1?Math.max(0,invoiceDiscountValue-lines.slice(0,index).reduce((sum,prior,j)=>sum+(Math.max(0,Number(prior.qty)||0)*Math.max(0,Number(prior.price)||0)/rawSubtotal*invoiceDiscountValue),0)):base/rawSubtotal*invoiceDiscountValue):0;
+  const taxRate=kind==="sale"&&documentType==="invoice"&&!isTaxInvoice?0:Math.max(0,Number(item?.tax_rate)||0);
+  const tax=round2(Math.max(0,base-disc-invoiceShare)*taxRate/100);
+  return {base,discount:disc,invoiceShare,tax,total:round2(base-disc-invoiceShare+tax),baseQty:qty*(Number(unit?.conversion_factor)||1),unitName:unit?.unit_name||unit?.unit_code||item?.base_unit||"وحدة"};
  });
  const subtotal=round2(lineTotals.reduce((s,l)=>s+l.base,0));
  const discountTotal=round2(lineTotals.reduce((s,l)=>s+l.discount,0));
  const taxTotal=round2(lineTotals.reduce((s,l)=>s+l.tax,0));
- const invoiceDiscountValue=Math.max(0,Number(invoiceDiscount)||0);
- const invoiceExpensesValue=Math.max(0,Number(invoiceExpenses)||0);
- const grandTotal=round2(Math.max(0,lineTotals.reduce((s,l)=>s+l.total,0)-invoiceDiscountValue)+invoiceExpensesValue);
+ const grandTotal=round2(lineTotals.reduce((s,l)=>s+l.total,0)+invoiceExpensesValue);
  const loadData=async(showSpinner=true)=>{
   if(!live||!supabase){setLoading(false);return;}
   if(showSpinner)setLoading(true);
@@ -257,18 +261,18 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   setSaving(true);setMessage("");
   const now=Date.now();
   const header:any={company_id:companyId,branch_id:selectedWarehouse.branch_id,warehouse_id:warehouseId,document_date:date,document_type:documentType,status:"draft",subtotal:0,discount_total:0,tax_total:0,grand_total:0,paid_total:0,auto_number:now,created_by:userId,is_demo_data:false,notes:notes.trim()||null};
-  if(kind==="sale"){header.customer_id=partyId;header.source_channel=invoiceSource;header.is_tax_invoice=false;header.payment_type=selectedParty?.transaction_type||"آجل";if(documentType==="invoice"){header.is_tax_invoice=isTaxInvoice;header.delivery_period_id=deliveryPeriodId||null;header.delivery_date=deliveryDate||null;header.invoice_expenses=invoiceExpensesValue;}}
+  if(kind==="sale"){header.customer_id=partyId;header.source_channel=invoiceSource;header.is_tax_invoice=false;header.payment_type=selectedParty?.transaction_type||"آجل";if(documentType==="invoice"){header.is_tax_invoice=isTaxInvoice;header.delivery_period_id=deliveryPeriodId||null;header.delivery_date=deliveryDate||null;header.invoice_expenses=invoiceExpensesValue;header.invoice_discount_amount=invoiceDiscountValue;header.invoice_discount_percent=subtotal?invoiceDiscountValue*100/subtotal:0;}}
   else {header.supplier_id=partyId;if(requiresPurchaseOrder)header.source_document_ids=[purchaseOrderId];}
   const {data:doc,error:headerError}=await supabase.from(docTable).insert(header).select("id,document_number").single();
   if(headerError||!doc){setMessage("تعذر إنشاء المسودة: "+(headerError?.message||"لم يتم إرجاع رقم المستند."));setSaving(false);return;}
-  const payload=lines.map((l,i)=>({item_id:l.itemId,quantity:Number(l.qty),unit_price:Number(l.price),discount:lineTotals[i].discount,tax:lineTotals[i].tax,unit_id:l.unitId||null}));
+  const payload=lines.map((l,i)=>({item_id:l.itemId,quantity:Number(l.qty),unit_price:Number(l.price),discount:lineTotals[i].discount+lineTotals[i].invoiceShare,tax:lineTotals[i].tax,unit_id:l.unitId||null,policy_unit_price:Number(l.policyPrice??l.price),pricing_limit:Number(l.pricingLimit)||0,tax_rate:Number(items.find(x=>x.id===l.itemId)?.tax_rate)||0,discount_percent:lineTotals[i].base?lineTotals[i].discount*100/lineTotals[i].base:0,invoice_discount_share:lineTotals[i].invoiceShare})));
   const {data:lineCount,error:linesError}=await supabase.rpc("erp_add_operational_document_lines_v2",{p_document_id:doc.id,p_kind:kind==="sale"?"sales":"purchase",p_lines:payload});
   if(linesError||Number(lineCount)!==lines.length){
    const reason=linesError?.message||"لم يؤكد الخادم إضافة جميع البنود ("+String(lineCount??0)+" من "+lines.length+").";
    const {data:cleanupData,error:cleanupError}=await supabase.from(docTable).delete().eq("id",doc.id).eq("company_id",companyId).eq("document_type",documentType).eq("status","draft").select("id").maybeSingle();
    setMessage("لم تُحفظ بنود المستند: "+reason+(cleanupError||!cleanupData?" وتعذر تأكيد تنظيف المسودة الفارغة؛ راجع المستند "+doc.document_number+".":" وتم التراجع عن المسودة الفارغة."));setSaving(false);return;
   }
-  if(kind==="sale"&&documentType==="invoice"){const {error:totalsError}=await supabase.from(docTable).update({subtotal,discount_total:discountTotal+invoiceDiscountValue,tax_total:taxTotal,grand_total:grandTotal,invoice_expenses:invoiceExpensesValue}).eq("id",doc.id).eq("company_id",companyId);if(totalsError){setMessage("تم حفظ البنود لكن تعذر تحديث إجمالي الفاتورة ومصاريفها: "+totalsError.message);setSaving(false);return;}}
+  if(kind==="sale"&&documentType==="invoice"){const {error:totalsError}=await supabase.from(docTable).update({subtotal,discount_total:discountTotal+invoiceDiscountValue,tax_total:taxTotal,grand_total:grandTotal,invoice_expenses:invoiceExpensesValue,invoice_discount_amount:invoiceDiscountValue,invoice_discount_percent:subtotal?invoiceDiscountValue*100/subtotal:0}).eq("id",doc.id).eq("company_id",companyId);if(totalsError){setMessage("تم حفظ البنود لكن تعذر تحديث إجمالي الفاتورة ومصاريفها: "+totalsError.message);setSaving(false);return;}}
   setLines([blankLine()]);setNotes("");setInvoiceDiscount("0");setInvoiceDiscountPercent("0");setInvoiceExpenses("0");setMessage("تم حفظ "+documentLabel+" "+doc.document_number+" كمسودة في قاعدة زد. لم تتغير أرصدة المخزون بعد.");
   await loadData(false);setSaving(false);
  };
