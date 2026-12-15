@@ -61,7 +61,8 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const [itemPickerQuery,setItemPickerQuery]=useState("");
  const [itemPickerSelected,setItemPickerSelected]=useState<Record<string,{qty:string;unitId:string}>>({});
  const [invoiceDiscountLimits,setInvoiceDiscountLimits]=useState({item:0,invoice:0,monthly:0});
- const [shortageCount,setShortageCount]=useState(0);\n const [shortageItems,setShortageItems]=useState<any[]>([]);
+ const [shortageCount,setShortageCount]=useState(0);
+ const [shortageItems,setShortageItems]=useState<any[]>([]);
  const [notes,setNotes]=useState("");
  const [lines,setLines]=useState<Line[]>([blankLine()]);
  const [loading,setLoading]=useState(live);
