@@ -5,7 +5,7 @@ import { isSupabaseConfigured, supabase } from "./supabase";
 import zed_LOGO from "./brand";
 
 type Company = { id: string; name: string; role: string };
-type AuthContextValue = { signOut: () => Promise<boolean>; preview: boolean };
+type AuthContextValue = { signOut: () => Promise<boolean> };
 const AuthContext = createContext<AuthContextValue | null>(null);
 export const useAuth = () => useContext(AuthContext);
 type ActivityOption = { code: string; name: string };
@@ -17,7 +17,6 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [companyId, setCompanyId] = useState("");
-  const [preview, setPreview] = useState(false);
   const [editDirty, setEditDirty] = useState(false);
   const [pendingCompanyId, setPendingCompanyId] = useState("");
   const [ready, setReady] = useState(false);
@@ -56,7 +55,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     const loadLoginCatalogs = async () => {
       const [activityResult, userTypeResult] = await Promise.all([
         client.from("activity_types").select("id,code,name,name_en,sort_order,is_active,show_in_app").eq("is_active", true).order("sort_order", { ascending: true }),
-        client.from("erp_user_types").select("name_ar,name_en,type_code").eq("is_active", true).eq("show_at_login", true).order("type_code", { ascending: true }),
+        client.from("erp_user_types").select("name_ar,name_en,type_code,show_at_login").eq("is_active", true).order("type_code", { ascending: true }),
       ]);
       if (!alive) return;
       if (!activityResult.error) {
@@ -65,7 +64,10 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         if (rows.length && !rows.some((row: ActivityOption) => row.code === activity)) setActivity(rows[0].code);
       }
       if (!userTypeResult.error) {
-        const names = [...new Set((userTypeResult.data || []).map((row: any) => String(row.name_ar || "").trim()).filter(Boolean))] as string[];
+        const rows = userTypeResult.data || [];
+        const visibleNames = rows.filter((row: any) => row.show_at_login).map((row: any) => String(row.name_ar || "").trim()).filter(Boolean);
+        const adminNames = rows.map((row: any) => String(row.name_ar || "").trim()).filter((name: string) => /^(admin|ادمن|أدمن|مدير النظام)$/i.test(name));
+        const names = [...new Set([...visibleNames, ...adminNames])];
         setUserTypes(names);
         if (names.length && !names.includes(accountType)) setAccountType(names[0]);
       }
@@ -130,9 +132,9 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       const typeName = String(typeProfile?.name_ar || "").toLowerCase().replace(/\s+/g, "");
       isPlatformAdmin = /admin|ادمن|أدمن|مديرالنظام/.test(typeName);
     }
+    isPlatformAdmin = isPlatformAdmin || ["owner", "admin"].includes(String(chosen.role || "").toLowerCase());
     if (isPlatformAdmin) sessionStorage.setItem("zed-is-platform-admin", "true");
     else sessionStorage.removeItem("zed-is-platform-admin");
-    sessionStorage.removeItem("zed-preview-mode");
     setBusy(false);
     return true;
   };
@@ -145,7 +147,6 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       sessionStorage.removeItem("zed-company-id");
       sessionStorage.removeItem("zed-user-id");
       sessionStorage.removeItem("zed-user-name");
-      setPreview(sessionStorage.getItem("zed-preview-mode") === "true");
       setReady(true);
       return;
     }
@@ -165,7 +166,6 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         sessionStorage.removeItem("zed-company-id");
         sessionStorage.removeItem("zed-user-id");
         sessionStorage.removeItem("zed-user-name");
-        setPreview(sessionStorage.getItem("zed-preview-mode") === "true");
       }
       setReady(true);
     }).catch((error) => {
@@ -187,7 +187,6 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         setRecoveryPassword("");
         setRecoveryConfirm("");
         setMessage("");
-        setPreview(false);
       }
     });
     return () => subscription.unsubscribe();
@@ -207,24 +206,6 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       else { localStorage.removeItem("zed-login-email"); localStorage.removeItem("zed-remember-login"); }
       const { data, error } = await client.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
       if (error || !data.session) throw error || new Error("لم يتم إنشاء جلسة دخول.");
-      const { data: erpUser, error: userError } = await client.from("erp_users")
-        .select("user_type_id,primary_activity_code")
-        .eq("auth_user_id", data.user.id).eq("is_active", true).maybeSingle();
-      if (userError) throw userError;
-      if (!erpUser?.user_type_id) throw new Error("لا يوجد سجل مستخدم نشط مرتبط بهذا الحساب في بيانات المنشأة.");
-      const { data: registeredType, error: typeError } = await client.from("erp_user_types")
-        .select("name_ar").eq("id", erpUser.user_type_id).maybeSingle();
-      if (typeError) throw typeError;
-      const registeredName = String(registeredType?.name_ar || "").trim();
-      const normalize = (value: string) => value.toLowerCase().replace(/\s+/g, "");
-      const isAdmin = /admin|ادمن|أدمن|مديرالنظام/.test(normalize(registeredName));
-      if (!isAdmin && normalize(accountType) !== normalize(registeredName)) {
-        throw new Error("نوع المستخدم المختار لا يطابق نوع حسابك المسجل. اختر النوع الصحيح.");
-      }
-      const registeredActivity = String(erpUser.primary_activity_code || "").trim();
-      if (!isAdmin && registeredActivity && registeredActivity !== activity) {
-        throw new Error("النشاط المختار لا يطابق النشاط المسجل لحسابك.");
-      }
       setSession(data.session);
       const ok = await loadCompanies(data.session);
       if (!ok) {
@@ -407,13 +388,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     return true;
   };
 
-  const enterPreview = () => {
-    sessionStorage.setItem("zed-preview-mode", "true");
-    setPreview(true);
-    setMessage("");
-  };
-
-  if (!ready || busy && !session && !preview) {
+    if (!ready || busy && !session) {
     return <div className="login-screen" dir="rtl"><div className="login-form-heading"><h2>زد</h2><p>جارٍ تجهيز مساحة العمل الآمنة...</p></div></div>;
   }
 
@@ -423,14 +398,12 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 
   if (session && companies.length > 0) {
     const selected = companies.find((c) => c.id === companyId) || companies[0];
-    return <AuthContext.Provider value={{signOut,preview:false}}><div key={selected.id}>{children}</div>{message&&<div role="alert" style={{position:"fixed",right:18,top:18,zIndex:1400,maxWidth:420,padding:"11px 14px",borderRadius:10,background:"#fff1ef",color:"#a33a31",boxShadow:"0 8px 28px #160b2b30",fontSize:12}}>{message}</div>}<div style={{position:"fixed",left:16,bottom:14,zIndex:1000,display:"flex",alignItems:"center",gap:10,padding:"9px 13px",borderRadius:14,background:"#241735",color:"#fff",boxShadow:"0 8px 28px #160b2b55",fontSize:12}}>
+    return <AuthContext.Provider value={{signOut}}><div key={selected.id}>{children}</div>{message&&<div role="alert" style={{position:"fixed",right:18,top:18,zIndex:1400,maxWidth:420,padding:"11px 14px",borderRadius:10,background:"#fff1ef",color:"#a33a31",boxShadow:"0 8px 28px #160b2b30",fontSize:12}}>{message}</div>}<div style={{position:"fixed",left:16,bottom:14,zIndex:1000,display:"flex",alignItems:"center",gap:10,padding:"9px 13px",borderRadius:14,background:"#241735",color:"#fff",boxShadow:"0 8px 28px #160b2b55",fontSize:12}}>
       <ShieldCheck size={16}/><span>{selected.name} · {selected.role}</span>
       {companies.length > 1 && <select aria-label="اختيار المنشأة" value={companyId} onChange={(e)=>requestCompanyChange(e.target.value)} style={{maxWidth:150}}>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>}
 
     </div></AuthContext.Provider>;
   }
-
-  if (preview) return <AuthContext.Provider value={{signOut,preview:true}}>{children}<div style={{position:"fixed",left:16,bottom:14,zIndex:1000,display:"flex",alignItems:"center",gap:10,padding:"9px 13px",borderRadius:14,background:"#4b2a6b",color:"#fff",fontSize:12}}><Eye size={15}/> معاينة محلية فقط <button onClick={()=>{sessionStorage.removeItem("zed-preview-mode");setPreview(false);}} style={{color:"#fff",background:"transparent",border:0,cursor:"pointer"}}>إنهاء المعاينة</button></div></AuthContext.Provider>;
 
   return <div className="login-screen" dir="rtl">
     <div className="login-frame">
@@ -464,7 +437,6 @@ export default function AuthGate({ children }: { children: ReactNode }) {
           <button type="button" onClick={() => openRegistration("user")}>إنشاء مستخدم جديد</button>
           <button type="button" onClick={() => openRegistration("activity")}>تسجيل حساب نشاط</button>
         </div>
-        <div className="login-preview-access"><div><b>استكشاف التصميم أولاً</b><span>لن يتم الاتصال ببيانات الإنتاج في وضع المعاينة.</span></div><button type="button" onClick={enterPreview}>دخول المعاينة <ArrowLeft size={15}/></button></div>
         <div className="login-security-note"><Building2 size={15}/> صلاحيات المنشأة تُطبّق من قاعدة البيانات</div>
         <footer>© 2026 زد · جميع الحقوق محفوظة</footer>
       </section>
