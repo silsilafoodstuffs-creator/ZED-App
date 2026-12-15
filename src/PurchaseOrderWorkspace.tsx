@@ -2,7 +2,7 @@ import { useCallback,useEffect,useMemo,useState } from "react";
 import { supabase } from "./supabase";
 import { ClipboardList,RefreshCw,CheckCircle2,AlertCircle,FilePlus,PackageCheck, Ban,Eye,ShieldCheck } from "lucide-react";
 
-type Party={id:string;party_code:string;party_name:string;party_kind:string};
+type Party={id:string;party_code:string;party_name:string;party_kind:string;can_be_customer:boolean;can_be_supplier:boolean};
 type Warehouse={id:string;warehouse_name:string;branch_id:string};
 type SupplyDoc={id:string;document_number:string;document_date:string;status:string;supplier_id:string;warehouse_id:string;branch_id:string;grand_total:number};
 type Line={id:string;item_id:string;quantity:number;unit_price:number;discount_amount:number;tax_amount:number;unit_id:string|null;unit_code:string|null;conversion_factor:number;base_quantity:number;item_name?:string;item_code?:string};
@@ -39,7 +39,7 @@ export default function PurchaseOrderWorkspace(){
   if(!supabase||!live){setLoading(false);return;}
   setLoading(true);setError("");
   const [p,w,s,o]=await Promise.all([
-   supabase.from("erp_parties").select("id,party_code,party_name,party_kind").eq("company_id",companyId).eq("is_active",true).in("party_kind",["supplier","both"]).order("party_name"),
+   supabase.from("erp_parties").select("id,party_code,party_name,party_kind,can_be_customer,can_be_supplier").eq("company_id",companyId).eq("is_active",true).eq("can_be_supplier",true).order("party_name"),
    supabase.from("erp_warehouses").select("id,warehouse_name,branch_id").eq("company_id",companyId).eq("is_active",true).order("warehouse_name"),
    supabase.from("erp_purchase_documents").select("id,document_number,document_date,status,supplier_id,warehouse_id,branch_id,grand_total").eq("company_id",companyId).eq("document_type","receipt").in("status",["draft","approved","posted"]).order("created_at",{ascending:false}).limit(200),
    supabase.from("erp_purchase_documents").select("id,document_number,document_date,status,supplier_id,warehouse_id,grand_total,source_document_ids,created_at").eq("company_id",companyId).eq("document_type","order").order("created_at",{ascending:false}).limit(200)
