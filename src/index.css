@@ -2235,3 +2235,8 @@ select option,
 .invoice-picker-selected-grid table{width:100%;border-collapse:collapse}
 .invoice-picker-selected-grid th,.invoice-picker-selected-grid td{padding:7px;border-bottom:1px solid #eee7f4;text-align:right}
 .invoice-picker-selected-grid select,.invoice-picker-selected-grid input{max-width:140px;padding:7px;border:1px solid #ded4e8;border-radius:7px}
+
+
+.invoice-grid-totals{width:100%;border-collapse:collapse;background:#f7f1fb;border:1px solid #e5d9ef}
+.invoice-grid-totals th{padding:7px 8px;text-align:right;white-space:nowrap;color:#3e007d;font-size:11px;border-bottom:1px solid #e5d9ef}
+.invoice-grid-totals td{padding:7px 8px}
