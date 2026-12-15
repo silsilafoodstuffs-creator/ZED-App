@@ -251,10 +251,11 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
    const {data,error}=await supabase.rpc("erp_resolve_item_price",{p_company_id:companyId,p_item_id:itemId,p_price_kind:"sale",p_quantity:1,p_party_id:partyId,p_price_date:date,p_item_unit_id:unit?.id||null});
    const resolved=Array.isArray(data)?data[0]:data;
    if(!error&&resolved){policyPrice=Number(resolved.net_unit_price)||Number(resolved.base_unit_price)||basePrice;salePrice=policyPrice;}
-   const offer=resolveCustomerOfferPrice(itemId,unit?.id||"",1);
-   if(offer!==null){policyPrice=offer;salePrice=offer;}
   }
-  updateLine(line.id,{itemId,unitId:unit?.id||"",price:String(round2(salePrice)),policyPrice:round2(policyPrice),pricingLimit:Number(item.discount_limit)||0,discount:"0"});
+  let effectivePolicyPrice=round2(policyPrice*factor),effectiveSalePrice=round2(salePrice*factor);
+  const offer=kind==="sale"?resolveCustomerOfferPrice(itemId,unit?.id||"",1):null;
+  if(offer!==null){effectivePolicyPrice=offer;effectiveSalePrice=offer;}
+  updateLine(line.id,{itemId,unitId:unit?.id||"",price:String(effectiveSalePrice),policyPrice:effectivePolicyPrice,pricingLimit:Number(item.discount_limit)||0,discount:"0"});
  };
  const chooseUnit=(line:Line,unitId:string)=>{
   const item=items.find(i=>i.id===line.itemId),oldUnit=units.find(u=>u.id===line.unitId),nextUnit=units.find(u=>u.id===unitId);
