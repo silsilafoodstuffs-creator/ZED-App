@@ -54,6 +54,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const [invoiceExpenses,setInvoiceExpenses]=useState("0");
  const [customerBalance,setCustomerBalance]=useState(0);
  const [invoiceSource,setInvoiceSource]=useState("manual");
+ const [canEditInvoiceDate,setCanEditInvoiceDate]=useState(false);
  const [campaignCounts,setCampaignCounts]=useState<Record<string,number>>({});
  const [openCampaign,setOpenCampaign]=useState("");
  const [campaignRows,setCampaignRows]=useState<any[]>([]);
