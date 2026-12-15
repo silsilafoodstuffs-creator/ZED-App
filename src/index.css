@@ -2414,3 +2414,23 @@ select option,
   .login-form{gap:4px}
   .login-form-meta{min-height:17px}
 }
+
+
+/* ZED readability refinement: retain the existing palette while improving weight and edge definition. */
+:root{font-weight:500}
+body{font-weight:500}
+body :where(p,li,label,small,th,td,.crumb,.nav-item,.workspace-copy,.help-card,.user-mini,.section-head,.panel-head,.module-kicker,.module-heading p,.module-table-head,.module-table-foot,.record-name,.record-detail,.operation-form-grid label,.operation-table-head,.operation-empty){font-weight:500}
+body :where(input,select,textarea,button){font-weight:500}
+body :where(input:not([type="checkbox"]):not([type="radio"]),select,textarea,.search,.module-search,.toolbar-button,.icon-btn,.btn-outline,.operation-add,.cell-input){border-color:#d7cddd}
+body :where(th,td){border-bottom-color:#e5deea}
+body :where(.panel,.kpi-card,.module-stats>div,.module-table-card,.operation-form-grid,.operation-table-card,.module-banner,.workspace,.help-card){border-color:#ddd3e6}
+body :where(input:not([type="checkbox"]):not([type="radio"]),select,textarea,.cell-input):focus{border-color:#a17abd;outline:none;box-shadow:0 0 0 2px #7d37bb16}
+body :where(.login-input-wrap){border:1px solid #d4c8df}
+body :where(.login-input-wrap:focus-within){border-color:#a17abd;box-shadow:0 0 0 2px #7d37bb18}
+body :where(.login-form>label>span,.login-selectors-row>label>span){font-weight:700}
+body :where(.login-frame,.login-layout){min-height:0}
+@media(max-height:620px){
+  .login-screen{height:100svh;overflow:hidden}
+  .login-frame{height:100%;min-height:0}
+  .login-layout{min-height:0;overflow:hidden}
+}
