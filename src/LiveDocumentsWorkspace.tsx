@@ -5,7 +5,7 @@ import { supabase } from "./supabase";
 type Kind="sale"|"purchase";
 type Item={id:string;item_code:string;item_name:string;base_unit:string;purchase_price:number;sale_price:number;tax_rate:number;discount_limit?:number};
 type Unit={id:string;item_id:string;unit_code:string;unit_name:string;conversion_factor:number;is_base_unit:boolean;is_selectable:boolean};
-type Party={id:string;party_code:string;party_name:string;party_kind:string;transaction_type?:string;credit_limit?:number;credit_days?:number;credit_method?:string;credit_invoice_count?:number;credit_notes?:string;opening_balance?:number};
+type Party={id:string;party_code:string;party_name:string;party_kind:string;can_be_customer:boolean;can_be_supplier:boolean;transaction_type?:string;credit_limit?:number;credit_days?:number;credit_method?:string;credit_invoice_count?:number;credit_notes?:string;opening_balance?:number};
 type Wh={id:string;warehouse_code:string;warehouse_name:string;branch_id:string;branchName:string};
 type Line={id:string;itemId:string;unitId:string;qty:string;price:string;discount:string;policyPrice?:number;pricingLimit?:number};
 type Doc={id:string;document_number:string;document_date:string;document_type:string;status:string;subtotal:number;discount_total:number;tax_total:number;grand_total:number;customer_id?:string;supplier_id?:string;warehouse_id:string;branch_id:string;notes?:string;created_at:string;document_timestamp?:string;posted_at?:string;delivery_period_id?:string;delivery_date?:string;invoice_expenses?:number;fiscal_year?:string|number;paid_total?:number};
@@ -81,7 +81,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const title=isQuotation?"عروض أسعار البيع":documentType==="invoice"?(kind==="sale"?"فاتورة مبيعات":"فاتورة مشتريات"):kind==="sale"?"إذن تسليم مبيعات":"إذن استلام مشتريات";
  const documentLabel=isQuotation?"عرض السعر":documentType==="invoice"?(kind==="sale"?"فاتورة المبيعات":"فاتورة المشتريات"):kind==="sale"?"إذن التسليم":"إذن الاستلام";
  const Icon=kind==="sale"?ShoppingCart:ShoppingBag;
- const partyOptions=parties.filter(p=>p.party_kind===partyKind||p.party_kind==="both");
+ const partyOptions=parties.filter(p=>kind==="sale"?p.can_be_customer:p.can_be_supplier);
  const selectedWarehouse=warehouses.find(w=>w.id===warehouseId);
  const selectedParty=partyOptions.find(p=>p.id===partyId);
  const availablePurchaseOrders=purchaseOrderSources.filter(p=>p.supplier_id===partyId);
@@ -113,7 +113,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
    supabase.from("erp_warehouses").select("id,warehouse_code,warehouse_name,branch_id").eq("company_id",companyId).eq("is_active",true).order("warehouse_code"),
    supabase.from("erp_items").select("id,item_code,item_name,base_unit,purchase_price,sale_price,tax_rate,discount_limit").eq("company_id",companyId).eq("is_active",true).order("item_code"),
    supabase.from("erp_item_units").select("id,item_id,unit_code,unit_name,conversion_factor,is_base_unit,is_selectable").eq("company_id",companyId).eq("is_active",true).eq("is_selectable",true).order("conversion_factor"),
-   supabase.from("erp_parties").select("id,party_code,party_name,party_kind,transaction_type,credit_limit,credit_days,credit_method,credit_invoice_count,credit_notes,opening_balance").eq("company_id",companyId).eq("is_active",true).order("party_name"),
+   supabase.from("erp_parties").select("id,party_code,party_name,party_kind,can_be_customer,can_be_supplier,transaction_type,credit_limit,credit_days,credit_method,credit_invoice_count,credit_notes,opening_balance").eq("company_id",companyId).eq("is_active",true).order("party_name"),
    supabase.from("erp_stock_balances").select("warehouse_id,item_id,quantity_on_hand,average_unit_cost").eq("company_id",companyId),
    supabase.from("erp_stock_reservations").select("warehouse_id,item_id,quantity_base,status").eq("company_id",companyId).eq("status","active"),
    supabase.from(docTable).select("id,document_number,document_date,document_timestamp,posted_at,delivery_period_id,delivery_date,invoice_expenses,fiscal_year,document_type,status,subtotal,discount_total,tax_total,grand_total,paid_total,customer_id,supplier_id,warehouse_id,branch_id,notes,created_at",{count:"exact"}).eq("company_id",companyId).eq("document_type",documentType).order("created_at",{ascending:false}).range(docPage*DOC_PAGE_SIZE,(docPage+1)*DOC_PAGE_SIZE-1),
@@ -146,7 +146,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const dp=discountLimitResult.data as any;setInvoiceDiscountLimits({item:Number(dp?.max_item_discount_percent)||0,invoice:Number(dp?.max_invoice_discount_percent)||0,monthly:Number(dp?.max_monthly_discount_percent)||0});setShortageCount((shortageRows as any).count||(shortageRows.data||[]).length);setCanEditInvoiceDate(Boolean(datePermissionResult.data?.allow_access&&datePermissionResult.data?.can_edit));setStockTodayCount((stockRows as any).count||(stockRows.data||[]).length);
   const jm:Record<string,string>={};for(const j of journals.data||[])if(j.source_id)jm[j.source_id]=j.id;setJournalIds(jm);
   setWarehouseId(old=>warehouseRows.some((w:any)=>w.id===old)?old:(warehouseRows[0]?.id||""));
-  setPartyId(old=>(pa.data||[]).some((p:any)=>p.id===old&& (p.party_kind===partyKind||p.party_kind==="both"))?old:"");
+  setPartyId(old=>(pa.data||[]).some((p:any)=>p.id===old&&(kind==="sale"?p.can_be_customer:p.can_be_supplier))?old:"");
   setPurchaseOrderId(old=>(purchaseOrders.data||[]).some((p:any)=>p.id===old)?old:"");
   setLoading(false);
  };
