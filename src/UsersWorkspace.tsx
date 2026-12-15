@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Users, UserRoundCog, Tags, ShieldCheck, KeyRound, Search, Download, RefreshCw, LockKeyhole, Database, Pencil, Plus, Save, X, UserRound, Building2 } from "lucide-react";
+import { Users, UserRoundCog, Tags, ShieldCheck, KeyRound, Search, Download, RefreshCw, LockKeyhole, Database, Pencil, Plus, Save, X, UserRound, Building2, ClipboardCheck, Check, Ban } from "lucide-react";
 import { supabase } from "./supabase";
 import "./UsersWorkspace.css";
 
@@ -18,7 +18,8 @@ type Branch = { id: string; branch_code: string; branch_name: string; is_active:
 type OrgUnit = { id: string; name_ar: string };
 type Rule = { id: string; template_id: string; menu_name: string; submenu_name: string; page_name: string; can_access: boolean; can_add: boolean; can_save: boolean; can_edit: boolean; can_delete: boolean; can_refresh: boolean; can_preview: boolean; can_print: boolean; can_import_excel: boolean; can_export_excel: boolean; can_print_pdf: boolean; show_in_quick_tasks: boolean };
 type Matrix = Omit<Rule, "template_id"> & { user_id: string };
-type Tab = "types" | "users" | "classes" | "templates" | "permissions";
+type RegistrationRequest = { id: string; auth_user_id: string; request_kind: "new_activity" | "join_activity"; request_name: string; requester_email: string; requester_phone: string; requested_activity_code: string | null; requested_activity_name: string | null; requested_user_type_name: string; owner_user_id: string | null; status: "pending_owner" | "pending_admin" | "approved" | "rejected"; created_at: string; owner_approved_at: string | null; admin_approved_at: string | null };
+type Tab = "types" | "users" | "classes" | "templates" | "permissions" | "registration";
 type UserForm = { user_code: string; name_ar: string; user_type_id: string; classification_id: string; employee_id: string; is_active: boolean };
 
 const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
@@ -26,7 +27,8 @@ const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: "users", label: "المستخدمين", icon: Users },
   { id: "classes", label: "تصنيفات المستخدمين", icon: Tags },
   { id: "templates", label: "قوالب صلاحيات المستخدمين", icon: ShieldCheck },
-  { id: "permissions", label: "صلاحيات المستخدمين", icon: KeyRound }
+  { id: "permissions", label: "صلاحيات المستخدمين", icon: KeyRound },
+  { id: "registration", label: "طلبات التسجيل", icon: ClipboardCheck }
 ];
 const roleNames: Record<string, string> = { owner: "مالك المنشأة", admin: "مدير النظام", accountant: "محاسب", manager: "مدير", operator: "مشغّل", viewer: "مشاهدة فقط" };
 const permissionLabels: [keyof Rule, string][] = [
@@ -68,6 +70,10 @@ export default function UsersWorkspace() {
   const [discountInvoice,setDiscountInvoice]=useState("0");
   const [discountMonthly,setDiscountMonthly]=useState("0");
   const [savingDiscount,setSavingDiscount]=useState(false);
+  const [registrationRequests,setRegistrationRequests]=useState<RegistrationRequest[]>([]);
+  const [requestBusyId,setRequestBusyId]=useState("");
+  const currentUserId=sessionStorage.getItem("zed-user-id")||"";
+  const isPlatformAdmin=sessionStorage.getItem("zed-is-platform-admin")==="true";
 
   const load = async () => {
     if (!supabase || !companyId) {
@@ -90,9 +96,10 @@ export default function UsersWorkspace() {
         supabase.from("erp_employees").select("id,employee_code,full_name,branch_id,job_title,department_name,administration_id,department_id,job_id,is_active").eq("company_id", companyId).eq("is_active", true).order("employee_code"),
         supabase.from("erp_branches").select("id,branch_code,branch_name,is_active").eq("company_id", companyId).eq("is_active", true).order("branch_code"),
         supabase.from("erp_hr_departments").select("id,name_ar,parent_id").eq("company_id", companyId).eq("is_active", true).order("department_code"),
-        supabase.from("erp_hr_jobs").select("id,name_ar").eq("company_id", companyId).eq("is_active", true).order("job_code")
+        supabase.from("erp_hr_jobs").select("id,name_ar").eq("company_id", companyId).eq("is_active", true).order("job_code"),
+        supabase.from("erp_registration_requests").select("id,auth_user_id,request_kind,request_name,requester_email,requester_phone,requested_activity_code,requested_activity_name,requested_user_type_name,owner_user_id,status,created_at,owner_approved_at,admin_approved_at").order("created_at", { ascending: false })
       ] as const);
-      const labels = ["المستخدمون", "أنواع المستخدمين", "التصنيفات", "قوالب الصلاحيات", "العضويات", "ملفات الأعضاء", "قواعد القوالب", "مصفوفة الصلاحيات", "الموظفون", "الفروع", "الإدارات والأقسام", "الوظائف"];
+      const labels = ["المستخدمون", "أنواع المستخدمين", "التصنيفات", "قوالب الصلاحيات", "العضويات", "ملفات الأعضاء", "قواعد القوالب", "مصفوفة الصلاحيات", "الموظفون", "الفروع", "الإدارات والأقسام", "الوظائف", "طلبات التسجيل"];
       const failures = requests.map((r, i) => r.error ? labels[i] + ": " + r.error.message : "").filter(Boolean);
       setUsers((requests[0].data || []) as UserRow[]);
       const discountMembers=(requests[0].data||[] as any[]).filter((u:any)=>u.auth_user_id);if(!discountUserId&&discountMembers.length)setDiscountUserId(discountMembers[0].auth_user_id);
@@ -107,6 +114,7 @@ export default function UsersWorkspace() {
       setBranches((requests[9].data || []) as Branch[]);
       setDepartments((requests[10].data || []) as OrgUnit[]);
       setJobs((requests[11].data || []) as OrgUnit[]);
+      setRegistrationRequests((requests[12].data || []) as RegistrationRequest[]);
       if (failures.length === labels.length) setError("تعذر قراءة سجلات المستخدمين. تحقق من عضوية المنشأة وسياسات الوصول.");
       else if (failures.length) setPartial("تعذر تحميل بعض البيانات المرتبطة: " + failures.join(" · "));
       setUpdated(new Date().toLocaleString("ar-EG"));
@@ -290,6 +298,31 @@ export default function UsersWorkspace() {
     if(error)setError("تعذر حفظ حدود الخصم: "+error.message);else setMessage("تم حفظ حدود الخصم للمستخدم.");
     setSavingDiscount(false);
   };
+  const decideRegistration = async (row: RegistrationRequest, decision: "approve" | "reject") => {
+    if (!supabase) return;
+    setRequestBusyId(row.id);
+    setMessage("");
+    try {
+      const { data, error } = decision === "approve"
+        ? await supabase.rpc("zed_approve_registration_request", { p_request_id: row.id })
+        : await supabase.rpc("zed_reject_registration_request", { p_request_id: row.id, p_reason: "تم رفض الطلب من المسؤول المختص." });
+      if (error) throw error;
+      const status = (data as any)?.status;
+      setMessage(decision === "reject" ? "تم رفض طلب التسجيل." : status === "pending_admin" ? "تمت موافقة صاحب النشاط، وأُحيل الطلب إلى الإدارة." : "تم اعتماد الطلب وإنشاء ارتباط المستخدم بالنشاط.");
+      await load();
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "تعذر تنفيذ قرار طلب التسجيل.");
+    } finally {
+      setRequestBusyId("");
+    }
+  };
+  const activityName = (code: string | null) => code ? (code === "Act01" ? "مواد غذائية ومنظفات" : code) : "—";
+  const registrationStatus = (status: RegistrationRequest["status"]) => ({
+    pending_owner: "بانتظار صاحب النشاط",
+    pending_admin: "بانتظار الإدارة",
+    approved: "معتمد",
+    rejected: "مرفوض"
+  }[status]);
   const activeUsers = users.filter(x => x.is_active).length;
   const heading = tabs.find(x => x.id === tab)?.label || "المستخدمين";
   const selectedEmployee = employees.find(x => x.id === form.employee_id);
@@ -308,11 +341,11 @@ export default function UsersWorkspace() {
       <div><span>قوالب الصلاحيات</span><b>{templates.length}</b><small>{rules.length} قاعدة صلاحية</small></div>
     </div>
     <nav className="users-tabs" aria-label="أقسام المستخدمين">
-      {tabs.map(item => { const Icon = item.icon; return <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => { setTab(item.id); setQuery(""); setMessage(""); }}><Icon size={16} />{item.label}{item.id === "users" && <em>{users.length}</em>}</button>; })}
+      {tabs.map(item => { const Icon = item.icon; return <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => { setTab(item.id); setQuery(""); setMessage(""); }}><Icon size={16} />{item.label}{item.id === "users" && <em>{users.length}</em>}{item.id === "registration" && <em>{registrationRequests.filter(r => r.status === "pending_owner" || r.status === "pending_admin").length}</em>}</button>; })}
     </nav>
     <section className="users-list-panel">
       <div className="users-list-head">
-        <div><h3>{heading}</h3><span>{tab === "users" ? "انقر مرتين على أي صف لعرض بيانات المستخدم أو استخدم زر تعديل." : tab === "types" ? "أنواع الحسابات الفعلية المسجلة في قاعدة البيانات." : tab === "classes" ? "كل تصنيف مرتبط بنوع المستخدم الأصلي." : tab === "templates" ? "قوالب الصلاحيات وعدد قواعد كل قالب." : "الصلاحيات المخزنة فعليًا لكل مستخدم وشاشة."}</span></div>
+        <div><h3>{heading}</h3><span>{tab === "users" ? "انقر مرتين على أي صف لعرض بيانات المستخدم أو استخدم زر تعديل." : tab === "types" ? "أنواع الحسابات الفعلية المسجلة في قاعدة البيانات." : tab === "classes" ? "كل تصنيف مرتبط بنوع المستخدم الأصلي." : tab === "templates" ? "قوالب الصلاحيات وعدد قواعد كل قالب." : tab === "registration" ? "طلبات الانضمام إلى الأنشطة الجديدة والقائمة، واعتمادات صاحب النشاط والإدارة." : "الصلاحيات المخزنة فعليًا لكل مستخدم وشاشة."}</span></div>
         <div className="users-actions">
           <button className="users-action secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={14} /> تحديث</button>
           <button className="users-action secondary" onClick={exportCsv}><Download size={14} /> Excel / CSV</button>
@@ -338,7 +371,27 @@ export default function UsersWorkspace() {
         </div>
       </section>}
       <div className="users-table-scroll">
-        {tab === "users" ? <table className="users-data-grid"><thead><tr><th>الكود</th><th>اسم المستخدم</th><th>نوع المستخدم</th><th>التصنيف</th><th>الموظف</th><th>الفرع</th><th>الإدارة</th><th>القسم</th><th>الوظيفة</th><th>دور العضوية</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>
+        {tab === "registration" ? <table className="users-data-grid"><thead><tr><th>تاريخ الطلب</th><th>اسم مقدم الطلب</th><th>البريد الإلكتروني</th><th>الهاتف</th><th>نوع الطلب</th><th>النشاط</th><th>نوع المستخدم</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>
+          {registrationRequests.filter(row => [row.request_name,row.requester_email,row.requester_phone,row.requested_user_type_name,row.requested_activity_name||"",row.requested_activity_code||""].join(" ").toLowerCase().includes(query.toLowerCase())).map(row => {
+            const ownerCanDecide = row.status === "pending_owner" && row.owner_user_id === currentUserId;
+            const adminCanDecide = row.status === "pending_admin" && isPlatformAdmin;
+            const adminCanReject = isPlatformAdmin && (row.status === "pending_owner" || row.status === "pending_admin");
+            return <tr key={row.id}>
+              <td>{new Date(row.created_at).toLocaleDateString("ar-EG")}</td>
+              <td><b>{row.request_name}</b></td><td>{row.requester_email}</td><td>{row.requester_phone}</td>
+              <td>{row.request_kind === "new_activity" ? "تسجيل نشاط جديد" : "الانضمام إلى نشاط"}</td>
+              <td>{row.requested_activity_name || activityName(row.requested_activity_code)}</td>
+              <td>{row.requested_user_type_name}</td>
+              <td><span className={"users-status " + (row.status === "approved" ? "on" : row.status === "rejected" ? "off" : "pending")}>{registrationStatus(row.status)}</span></td>
+              <td><div className="users-row-actions">
+                {(ownerCanDecide || adminCanDecide) && <button className="users-row-edit" disabled={requestBusyId === row.id} onClick={() => void decideRegistration(row,"approve")}><Check size={14}/><span>{requestBusyId === row.id ? "جارٍ..." : ownerCanDecide ? "موافقة صاحب النشاط" : "اعتماد الإدارة"}</span></button>}
+                {(ownerCanDecide || adminCanReject) && <button className="users-row-edit" disabled={requestBusyId === row.id} onClick={() => void decideRegistration(row,"reject")}><Ban size={14}/><span>رفض</span></button>}
+                {!ownerCanDecide && !adminCanDecide && !(isPlatformAdmin && adminCanReject) && <span className="users-muted">—</span>}
+              </div></td>
+            </tr>;
+          })}
+          {!loading && !registrationRequests.length && <tr><td colSpan={9} className="users-empty">لا توجد طلبات تسجيل حالية.</td></tr>}
+        </tbody></table> : tab === "users" ? <table className="users-data-grid"><thead><tr><th>الكود</th><th>اسم المستخدم</th><th>نوع المستخدم</th><th>التصنيف</th><th>الموظف</th><th>الفرع</th><th>الإدارة</th><th>القسم</th><th>الوظيفة</th><th>دور العضوية</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>
           {filteredUsers.map(row => {
             const employee = employeeMap.get(row.employee_id || "");
             const profile = profileMap.get(row.auth_user_id || "");
