@@ -383,7 +383,6 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     setSession(null);
     setCompanies([]);
     setCompanyId("");
-    setPreview(false);
     setPassword("");
     return true;
   };
