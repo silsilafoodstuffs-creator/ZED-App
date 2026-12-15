@@ -130,7 +130,7 @@ test("sidebar collapse and mobile navigation work in an authenticated session", 
 test("sign out returns to the real login screen", async ({ page }) => {
   await loginAsAdmin(page);
   await page.getByRole("button", { name: "خروج من البرنامج" }).click();
-  await expect(page.getByRole("dialog", { name: "تأكيد الخروج من البرنامج" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "هل ترغب في تسجيل الخروج من البرنامج؟" })).toBeVisible();
   await page.getByRole("button", { name: "نعم، خروج" }).click();
   await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
   await expect(page.getByRole("button", { name: /دخول المعاينة/ })).toHaveCount(0);
