@@ -10,14 +10,28 @@ test("login requires credentials and has no preview bypass", async ({ page }) =>
   await expect(page.getByText(/استكشاف التصميم أولاً|معاينة محلية فقط/)).toHaveCount(0);
 });
 
-test("confirmed admin account enters the company workspace and executive dashboard", async ({ page }) => {
+test("confirmed primary admin email enters as admin regardless of login selectors", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/");
+  await expect(page.getByText(/نوع النشاط|اختار طريقة دخولك/)).toHaveCount(0);
   await loginAsAdmin(page);
   await expect(page.locator(".topbar").getByText("ادمن", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "الملخص التنفيذي" }).first()).toBeVisible();
   await expect(page.getByText(/معاينة محلية فقط|وضع المعاينة/)).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem("zed-is-platform-admin"))).toBe("true");
   expect(pageErrors).toEqual([]);
+});
+
+test("full transparent ZED logo is visible on desktop and mobile login", async ({ page }) => {
+  await page.goto("/");
+  const desktopLogo = page.locator(".login-brand-art img");
+  await expect(desktopLogo).toBeVisible();
+  expect(await desktopLogo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(100);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileLogo = page.locator(".login-mobile-full-logo");
+  await expect(mobileLogo).toBeVisible();
+  expect(await mobileLogo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(100);
 });
 
 test("main menus are grouped into basic data, movements and reports", async ({ page }) => {
