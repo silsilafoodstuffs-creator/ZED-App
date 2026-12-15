@@ -2244,3 +2244,6 @@ select option,
 /* Official ZED transparent logo assets: no tile, frame, or badge behind the artwork. */
 .brand-mark,.login-brand-mark{background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important;padding:0!important}
 .brand-mark img,.login-brand-mark img,.topbar-brand-logo,.about-program-brand img{display:block;object-fit:contain;max-width:100%;max-height:100%;border:0!important;background:transparent!important}
+
+/* Login selectors mirror the activity and user-type choices in Silsila. */
+.login-choice-select{height:100%;min-width:0;flex:1;border:0;outline:0;background:transparent;color:#352044;font:inherit;font-size:12px;cursor:pointer}.login-choice-select:disabled{opacity:.55;cursor:not-allowed}.login-choice-select option{color:#352044;background:#fff}
