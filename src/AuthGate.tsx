@@ -224,9 +224,10 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         if (typeError) throw typeError;
         registeredType = String(typeProfile?.name_ar || "").trim();
       }
-      const normalize = (value: unknown) => String(value ?? "").trim().toLowerCase().replace(/\\s+/g, "");
-      const isAdminType = /admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام/.test(normalize(registeredType));
-      const isAdmin = primaryAdminEmail || isAdminType;
+      // Only the designated primary administrator email bypasses the two login selectors.
+      // Every other account must match its registered user type and primary activity.
+      const normalize = (value: unknown) => String(value ?? "").trim().toLowerCase().replace(/\s+/g, "");
+      const isAdmin = primaryAdminEmail;
 
       if (!isAdmin) {
         if (!registeredType || normalize(accountType) !== normalize(registeredType)) {
