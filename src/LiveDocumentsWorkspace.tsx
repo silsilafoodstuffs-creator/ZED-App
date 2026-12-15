@@ -48,7 +48,8 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const [deliveryDate,setDeliveryDate]=useState(today());
  const [deliveryPeriods,setDeliveryPeriods]=useState<DeliveryPeriod[]>([]);
  const [deliveryPeriodId,setDeliveryPeriodId]=useState("");
- const [invoiceDiscount,setInvoiceDiscount]=useState("0");\n const [isTaxInvoice,setIsTaxInvoice]=useState(false);
+ const [invoiceDiscount,setInvoiceDiscount]=useState("0");
+ const [isTaxInvoice,setIsTaxInvoice]=useState(false);
  const [invoiceDiscountPercent,setInvoiceDiscountPercent]=useState("0");
  const [invoiceExpenses,setInvoiceExpenses]=useState("0");
  const [customerBalance,setCustomerBalance]=useState(0);
@@ -188,8 +189,8 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const item=items.find(i=>i.id===line.itemId),oldUnit=units.find(u=>u.id===line.unitId),nextUnit=units.find(u=>u.id===unitId);
   if(!item||!nextUnit){updateLine(line.id,{unitId});return;}
   const oldFactor=Number(oldUnit?.conversion_factor)||1,nextFactor=Number(nextUnit.conversion_factor)||1;
-  const basePrice=kind==="sale"?Number(item.sale_price):Number(item.purchase_price);
-  updateLine(line.id,{unitId,price:String(round2(basePrice*nextFactor)),policyPrice:line.policyPrice===undefined?undefined:round2(line.policyPrice*nextFactor/oldFactor),pricingLimit:line.pricingLimit===undefined?undefined:line.pricingLimit*nextFactor/oldFactor,qty:String(Number(line.qty)||1),discount:String(round2((Number(line.discount)||0)*nextFactor/oldFactor))});
+  const currentPrice=Number(line.price)||0;
+  updateLine(line.id,{unitId,price:String(round2(currentPrice*nextFactor/oldFactor)),policyPrice:line.policyPrice===undefined?undefined:round2(line.policyPrice*nextFactor/oldFactor),pricingLimit:line.pricingLimit===undefined?undefined:line.pricingLimit*nextFactor/oldFactor,qty:String(Number(line.qty)||1),discount:String(round2((Number(line.discount)||0)*nextFactor/oldFactor))});
  };
  const saveDraft=async()=>{
   if(!live||!supabase){setMessage("يجب تسجيل الدخول إلى المنشأة لكتابة مستندات التشغيل.");return;}
@@ -302,7 +303,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   <div className="invoice-customer-row"><label>كود العميل<select value={partyId} onChange={e=>setPartyId(e.target.value)}><option value="">اختر الكود</option>{partyOptions.map(p=><option key={p.id} value={p.id}>{p.party_code}</option>)}</select></label><label>اسم العميل<input value={selectedParty?.party_name||""} readOnly/></label></div>
   <div className="invoice-customer-row"><label>الرصيد الحالي<input value={money(customerBalance)+" ج.م"} readOnly/></label><label>نوع العميل<input value={selectedParty?.transaction_type||"—"} readOnly/></label></div>
   <div className="invoice-customer-row"><label>مدة الائتمان (يوم)<input value={String(selectedParty?.credit_days||0)} readOnly/></label><label>قيمة الائتمان<input value={money(Number(selectedParty?.credit_limit)||0)+" ج.م"} readOnly/></label></div>
-  {selectedParty?.credit_notes&&<label>ملاحظات مسؤول الائتمان<input value={selectedParty.credit_notes} readOnly/></label>}
+  {selectedParty?.credit_notes&&<label>طريقة الائتمان<input value={selectedParty.credit_method||"—"} readOnly/></label><label>عدد الفواتير المسموح ببقائها<input value={String(selectedParty.credit_invoice_count||0)} readOnly/></label><label>ملاحظات مسؤول الائتمان<input value={selectedParty.credit_notes} readOnly/></label>}
  </div>
  <div className="invoice-side invoice-side-center">
   <div className="invoice-number">مسلسل الفاتورة يُنشأ عند الحفظ <span>/</span> {new Date(date+"T00:00:00").getFullYear()}</div>
@@ -313,7 +314,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  </div>
  <div className="invoice-side invoice-side-left">
   <div><span>قيمة الأصناف</span><b>{money(subtotal)} ج.م</b></div><div><span>خصم الأصناف</span><b>{money(discountTotal)} ج.م</b></div>
-  <label>نسبة خصم الفاتورة<input type="number" min="0" max={invoiceDiscountLimits.invoice||100} value={invoiceDiscountPercent} onChange={e=>{setInvoiceDiscountPercent(e.target.value);setInvoiceDiscount(String(round2(subtotal*(Number(e.target.value)||0)/100)));}}/></label>
+  <label>نسبة خصم الفاتورة<input type="number" min="0" max={invoiceDiscountLimits.invoice} value={invoiceDiscountPercent} onChange={e=>{setInvoiceDiscountPercent(e.target.value);setInvoiceDiscount(String(round2(subtotal*(Number(e.target.value)||0)/100)));}}/></label>
   <label>قيمة خصم الفاتورة<input type="number" min="0" value={invoiceDiscount} onChange={e=>{setInvoiceDiscount(e.target.value);setInvoiceDiscountPercent(subtotal?String(round2(Number(e.target.value)*100/subtotal)):"0");}}/></label>
   <div><span>قيمة الضريبة</span><b>{money(taxTotal)} ج.م</b></div><div><span>نسبة الضريبة</span><b>{subtotal?money(taxTotal/subtotal*100)+"%":"0%"}</b></div>
   <div><span>المدفوع مقدمًا</span><b>0.00 ج.م</b></div><label>مصاريف الفاتورة<input type="number" min="0" value={invoiceExpenses} onChange={e=>setInvoiceExpenses(e.target.value)}/></label>
@@ -351,7 +352,8 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   <div className="operation-bottom"><div className="operation-notes"><label>ملاحظات المستند<textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={3} placeholder="ملاحظات التشغيل أو رقم فاتورة المورد..."/></label><div className="operation-feedback">الوحدة الأساسية: الكمية المخزنية تُحوّل تلقائيًا حسب معامل الوحدة. {kind==="sale"?"البيع لا يتجاوز المتاح بعد الحجوزات.":"الاستلام يضيف الكميات عند الترحيل فقط."}</div></div><div className="operation-totals"><div><span>الإجمالي قبل الخصم</span><b>{money(subtotal)} ج.م</b></div><div><span>الخصم</span><b>{money(discountTotal)} ج.م</b></div><div><span>الضريبة</span><b>{money(taxTotal)} ج.م</b></div><div className="grand-total"><span>صافي المستند</span><strong>{money(grandTotal)} <small>ج.م</small></strong></div></div></div>
   <div className="operation-actions"><button className="operation-save" onClick={()=>void saveDraft()} disabled={saving||loading||!canCreate||!selectedParty||!selectedWarehouse}><Save size={16}/> {saving?"جارٍ التنفيذ...":"حفظ مسودة فعلية"}</button><button className="operation-reset" onClick={()=>{setLines([blankLine()]);setNotes("");setDate(today());}}><RotateCcw size={15}/> تفريغ النموذج</button></div></>}
   
-{kind==="sale"&&documentType==="invoice"&&<label className="invoice-tax-toggle"><input type="checkbox" checked={isTaxInvoice} onChange={e=>setIsTaxInvoice(e.target.checked)}/> فاتورة ضريبية</label>\n<div className="invoice-source-actions">
+{kind==="sale"&&documentType==="invoice"&&<label className="invoice-tax-toggle"><input type="checkbox" checked={isTaxInvoice} onChange={e=>setIsTaxInvoice(e.target.checked)}/> فاتورة ضريبية</label>
+<div className="invoice-source-actions">
  <button className={campaignCounts.customer_magazine>0?"has-data":""} onClick={()=>void openCampaignPicker("customer_magazine")}>عروض عملاء <b>{campaignCounts.customer_magazine}</b></button>
  <button className={campaignCounts.promotion>0?"has-data":""} onClick={()=>void openCampaignPicker("promotion")}>عروض ترويج خارجية <b>{campaignCounts.promotion}</b></button>
  <button className={campaignCounts.slow_moving>0?"has-data":""} onClick={()=>void openCampaignPicker("slow_moving")}>عروض رواكد داخلية <b>{campaignCounts.slow_moving}</b></button>
