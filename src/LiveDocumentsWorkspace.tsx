@@ -314,11 +314,10 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  </div>
 </div>}
 <div className="operation-form-grid">
-   {!(kind==="sale"&&documentType==="invoice")&&<label><span>{kind==="sale"?"العميل":"المورد"}</span><select value={partyId} onChange={e=>setPartyId(e.target.value)}><option value="">اختر {kind==="sale"?"عميلًا":"موردًا"}</option>{partyOptions.map(p=><option key={p.id} value={p.id}>{p.party_code} — {p.party_name}</option>)}</select></label>
+   {!(kind==="sale"&&documentType==="invoice")&&<label><span>{kind==="sale"?"العميل":"المورد"}</span><select value={partyId} onChange={e=>setPartyId(e.target.value)}><option value="">اختر {kind==="sale"?"عميلًا":"موردًا"}</option>{partyOptions.map(p=><option key={p.id} value={p.id}>{p.party_code} — {p.party_name}</option>)}</select></label>}
    <label><span>المخزن</span><select value={warehouseId} onChange={e=>setWarehouseId(e.target.value)}>{warehouses.map(w=><option key={w.id} value={w.id}>{w.warehouse_name} — {w.branchName}</option>)}</select></label>
    {requiresPurchaseOrder&&<label><span>أمر الشراء السابق (إلزامي)</span><select value={purchaseOrderId} onChange={e=>setPurchaseOrderId(e.target.value)}><option value="">اختر أمر شراء من نفس المورد</option>{availablePurchaseOrders.map(p=><option key={p.id} value={p.id}>{p.document_number} — {p.status==="draft"?"مسودة":p.status==="approved"?"معتمد":p.status}</option>)}</select></label>}
-   <label><span>تاريخ المستند</span><input type="date" value={date} max={today()} onChange={e=>setDate(e.target.value)}/></label>
-   <label><span>رقم المستند</span><input value="يولّد تلقائيًا حسب سياسة التكويد" readOnly/></label>
+   {!(kind==="sale"&&documentType==="invoice")&&<><label><span>تاريخ المستند</span><input type="date" value={date} max={today()} onChange={e=>setDate(e.target.value)}/></label><label><span>رقم المستند</span><input value="يولّد تلقائيًا حسب سياسة التكويد" readOnly/></label></>}
   </div>
   {partyOptions.length===0&&<div className="operation-feedback warning">لا يوجد {kind==="sale"?"عملاء":"موردون"} مسجلون في قاعدة المنشأة حاليًا. أضف الطرف أولًا من شاشة {kind==="sale"?"العملاء":"الموردين"}.</div>}
   {warehouses.length===0&&<div className="operation-feedback warning">لا توجد مخازن نشطة ضمن نطاق صلاحيتك.</div>}
