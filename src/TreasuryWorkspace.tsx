@@ -7,7 +7,7 @@ type VoucherStatus = "draft" | "posted" | "cancelled";
 type Voucher = { id:string; voucher_number:string; voucher_date:string; voucher_type:VoucherKind; amount:number; description:string; status:VoucherStatus; journal_entry_id:string|null; source_cashbox_id:string; destination_cashbox_id:string|null; counter_account_id:string|null; party_id:string|null; branch_id:string|null; created_at:string };
 type Cashbox = { id:string; cashbox_name:string; branch_id:string; account_id:string; branchName:string; is_bank_account:boolean };
 type Account = { id:string; account_code:string; account_name:string; account_type:string };
-type Party = { id:string; party_name:string; party_kind:string };
+type Party = { id:string; party_name:string; party_kind:string; can_be_customer:boolean; can_be_supplier:boolean };
 const money=(n:number)=>new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2}).format(n);
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 export default function TreasuryWorkspace(){
@@ -47,7 +47,7 @@ export default function TreasuryWorkspace(){
    supabase.from("erp_cashboxes").select("id,cashbox_name,branch_id,account_id,is_bank_account").eq("company_id",companyId).eq("is_active",true).not("branch_id","is",null).order("cashbox_code"),
    supabase.from("erp_branches").select("id,branch_name").eq("company_id",companyId).eq("is_active",true),
    supabase.from("erp_accounts").select("id,account_code,account_name,account_type").eq("company_id",companyId).eq("is_active",true).eq("is_postable",true).order("account_code"),
-   supabase.from("erp_parties").select("id,party_name,party_kind").eq("company_id",companyId).eq("is_active",true).order("party_name"),
+   supabase.from("erp_parties").select("id,party_name,party_kind,can_be_customer,can_be_supplier").eq("company_id",companyId).eq("is_active",true).order("party_name"),
    supabase.from("erp_cash_vouchers").select("*").eq("company_id",companyId).order("created_at",{ascending:false}).limit(100)
   ]);
   const err=[cb.error,br.error,ac.error,pa.error,vo.error].find(Boolean);
@@ -125,7 +125,7 @@ export default function TreasuryWorkspace(){
     <div className="treasury-switch"><button className={kind==="receipt"?"selected receipt":"receipt"} onClick={()=>{setKind("receipt");setPartyId("");}}><ArrowDownToLine size={15}/> سند قبض</button><button className={kind==="payment"?"selected payment":"payment"} onClick={()=>{setKind("payment");setPartyId("");}}><ArrowUpFromLine size={15}/> سند صرف</button><button className={kind==="transfer"?"selected transfer":"transfer"} onClick={()=>{setKind("transfer");setPartyId("");}}><RefreshCw size={15}/> تحويل</button></div>
    </div>
    <div className="treasury-fields">
-    {kind!=="transfer"&&<label><span>{kind==="receipt"?"العميل (اختياري)":"المورد / المستفيد (اختياري)"}</span><select value={partyId} onChange={e=>setPartyId(e.target.value)}><option value="">بدون ربط بطرف</option>{parties.filter(p=>p.party_kind===(kind==="receipt"?"customer":"supplier")||p.party_kind==="both").map(p=><option key={p.id} value={p.id}>{p.party_name}</option>)}</select></label>}
+    {kind!=="transfer"&&<label><span>{kind==="receipt"?"العميل (اختياري)":"المورد / المستفيد (اختياري)"}</span><select value={partyId} onChange={e=>setPartyId(e.target.value)}><option value="">بدون ربط بطرف</option>{parties.filter(p=>kind==="receipt"?p.can_be_customer:p.can_be_supplier).map(p=><option key={p.id} value={p.id}>{p.party_name}</option>)}</select></label>}
     <label><span>خزينة المصدر</span><select value={cashboxId} onChange={e=>{setCashboxId(e.target.value);const src=cashboxes.find(c=>c.id===e.target.value);setDestinationCashboxId(cashboxes.find(c=>c.id!==e.target.value&&c.branch_id===src?.branch_id)?.id||"");}}>{cashboxes.map(c=><option key={c.id} value={c.id}>{c.cashbox_name} — {c.branchName}</option>)}</select></label>
     {kind==="transfer"?<label><span>خزينة الاستلام</span><select value={destinationCashboxId} onChange={e=>setDestinationCashboxId(e.target.value)}><option value="">اختر خزينة الاستلام</option>{cashboxes.filter(c=>c.id!==cashboxId&&c.branch_id===selectedCashbox?.branch_id).map(c=><option key={c.id} value={c.id}>{c.cashbox_name} — {c.branchName}</option>)}</select></label>:<label><span>الحساب المقابل</span><select value={counterAccountId} onChange={e=>setCounterAccountId(e.target.value)}>{counterAccounts.map(a=><option key={a.id} value={a.id}>{a.account_code} — {a.account_name}</option>)}</select></label>}
     <label><span>تاريخ السند</span><input type="date" value={date} max={today()} onChange={e=>setDate(e.target.value)}/></label>
