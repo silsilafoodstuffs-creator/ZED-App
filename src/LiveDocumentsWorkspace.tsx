@@ -149,7 +149,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
    const {data,error}=await supabase.rpc("erp_get_customer_current_balance",{p_company_id:companyId,p_customer_id:partyId});
    if(!active)return;
    if(error){setCustomerBalance(Number((party as any)?.opening_balance)||0);return;}
-   setCustomerBalance(round2(Number(data)||Number((party as any)?.opening_balance)||0));
+   setCustomerBalance(round2(Number(data)||0));
   };void loadBalance();return()=>{active=false;};
  },[partyId,live,companyId,kind]);
 
