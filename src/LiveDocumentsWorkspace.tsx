@@ -174,8 +174,8 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const target=(value:any)=>Array.isArray(value)?value.map(String):[];
   const offer=customerOffers.filter((row:any)=>{
    const campaign=row.campaign||{};
-   const customers=target(campaign.target_customer_ids),warehouses=target(campaign.target_warehouse_ids),branches=target(campaign.target_branch_ids);
-   return row.item_id===itemId&&(!campaign.owner_party_id||campaign.owner_party_id===partyId)&&(!customers.length||customers.includes(partyId))&&(!warehouses.length||warehouses.includes(warehouseId))&&(!branches.length||branches.includes(warehouses.find((w:any)=>w.id===warehouseId)?.branch_id||""))&&qty>=Number(row.min_quantity||1)&&(row.max_quantity==null||qty<=Number(row.max_quantity));
+   const customers=target(campaign.target_customer_ids),warehouseTargets=target(campaign.target_warehouse_ids),branches=target(campaign.target_branch_ids);
+   return row.item_id===itemId&&(!campaign.owner_party_id||campaign.owner_party_id===partyId)&&(!customers.length||customers.includes(partyId))&&(!warehouseTargets.length||warehouseTargets.includes(warehouseId))&&(!branches.length||branches.includes(warehouses.find((w:any)=>w.id===warehouseId)?.branch_id||""))&&qty>=Number(row.min_quantity||1)&&(row.max_quantity==null||qty<=Number(row.max_quantity));
   }).sort((a:any,b:any)=>Number(b.min_quantity||0)-Number(a.min_quantity||0))[0];
   if(!offer)return null;
   const factor=Number(units.find(u=>u.id===unitId)?.conversion_factor)||1;
