@@ -2221,3 +2221,10 @@ select option,
 .invoice-picker-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:12px}
 @media(max-width:980px){.sales-invoice-header{grid-template-columns:1fr 1fr}.invoice-side-left{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.invoice-side-left .invoice-total{grid-column:1/-1}}
 @media(max-width:640px){.sales-invoice-header{grid-template-columns:1fr}.invoice-side-left{grid-column:auto;display:flex}.invoice-customer-row{grid-template-columns:1fr 1fr}}
+
+
+.sales-invoice-lines{min-width:1500px}
+.sales-invoice-lines th,.sales-invoice-lines td{white-space:nowrap;text-align:center;vertical-align:middle}
+.sales-invoice-lines tfoot th{background:#f4edf9;color:#3e007d;font-weight:900;border-top:2px solid #d9c8e8;padding:9px 7px}
+.invoice-tax-toggle{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;margin:4px 0;border-radius:8px;background:#f4edf9;color:#3e007d;font-weight:800}
+.invoice-tax-toggle input{accent-color:#3e007d}
