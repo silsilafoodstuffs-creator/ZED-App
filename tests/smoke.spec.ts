@@ -98,7 +98,9 @@ test("remember me stores the login identity and selectors without storing the pa
   expect(await page.evaluate(() => localStorage.getItem("zed-login-password"))).toBeNull();
   await page.getByRole("button", { name: "خروج من البرنامج" }).click();
   await page.getByRole("button", { name: "نعم" }).click();
+  await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
   await page.reload();
+  await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
   await expect(page.locator('.login-form input[type="email"]')).toHaveValue("attymanatty@gmail.com");
   await expect(page.getByLabel("نوع النشاط")).toHaveValue("Act01");
   await expect(page.getByLabel("نوع المستخدم")).toHaveValue("مورد");
