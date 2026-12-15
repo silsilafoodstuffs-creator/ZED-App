@@ -63,6 +63,11 @@ export default function UsersWorkspace() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingEnabled, setEditingEnabled] = useState(false);
   const [isNew, setIsNew] = useState(false);
+  const [discountUserId,setDiscountUserId]=useState("");
+  const [discountItem,setDiscountItem]=useState("0");
+  const [discountInvoice,setDiscountInvoice]=useState("0");
+  const [discountMonthly,setDiscountMonthly]=useState("0");
+  const [savingDiscount,setSavingDiscount]=useState(false);
 
   const load = async () => {
     if (!supabase || !companyId) {
@@ -90,6 +95,7 @@ export default function UsersWorkspace() {
       const labels = ["المستخدمون", "أنواع المستخدمين", "التصنيفات", "قوالب الصلاحيات", "العضويات", "ملفات الأعضاء", "قواعد القوالب", "مصفوفة الصلاحيات", "الموظفون", "الفروع", "الإدارات والأقسام", "الوظائف"];
       const failures = requests.map((r, i) => r.error ? labels[i] + ": " + r.error.message : "").filter(Boolean);
       setUsers((requests[0].data || []) as UserRow[]);
+      const discountMembers=(requests[0].data||[] as any[]).filter((u:any)=>u.auth_user_id);if(!discountUserId&&discountMembers.length)setDiscountUserId(discountMembers[0].auth_user_id);
       setTypes((requests[1].data || []) as TypeRow[]);
       setClasses((requests[2].data || []) as ClassRow[]);
       setTemplates((requests[3].data || []) as TemplateRow[]);
@@ -273,6 +279,17 @@ export default function UsersWorkspace() {
     URL.revokeObjectURL(url);
   };
 
+
+  useEffect(()=>{const loadLimits=async()=>{if(!supabase||!companyId||!discountUserId)return;const {data}=await supabase.from("erp_sales_user_discount_limits").select("max_item_discount_percent,max_invoice_discount_percent,max_monthly_discount_percent").eq("company_id",companyId).eq("user_id",discountUserId).maybeSingle();setDiscountItem(String(data?.max_item_discount_percent??0));setDiscountInvoice(String(data?.max_invoice_discount_percent??0));setDiscountMonthly(String(data?.max_monthly_discount_percent??0));};void loadLimits();},[companyId,discountUserId]);
+  const saveDiscountLimits=async()=>{
+    if(!supabase||!companyId||!discountUserId)return;
+    const item=Number(discountItem),invoice=Number(discountInvoice),monthly=Number(discountMonthly);
+    if([item,invoice,monthly].some(v=>!Number.isFinite(v)||v<0||v>100)){setError("يجب أن تكون نسب الخصم بين 0 و100.");return;}
+    setSavingDiscount(true);setError("");setMessage("");
+    const {error}=await supabase.from("erp_sales_user_discount_limits").upsert({company_id:companyId,user_id:discountUserId,max_item_discount_percent:item,max_invoice_discount_percent:invoice,max_monthly_discount_percent:monthly,is_active:true},{onConflict:"company_id,user_id"});
+    if(error)setError("تعذر حفظ حدود الخصم: "+error.message);else setMessage("تم حفظ حدود الخصم للمستخدم.");
+    setSavingDiscount(false);
+  };
   const activeUsers = users.filter(x => x.is_active).length;
   const heading = tabs.find(x => x.id === tab)?.label || "المستخدمين";
   const selectedEmployee = employees.find(x => x.id === form.employee_id);
@@ -309,6 +326,17 @@ export default function UsersWorkspace() {
       {error && <div className="users-feedback" role="alert">{error}</div>}
       {partial && <div className="users-hint">{partial}</div>}
       {message && !editorOpen && <div className="users-feedback" role="status">{message}</div>}
+      {tab==="permissions"&&<section className="users-discount-limits" aria-label="حدود خصم المبيعات">
+        <h3>حدود خصم المبيعات لكل مستخدم</h3>
+        <p>تُطبق الحدود على مستوى الصنف والفاتورة والشهر في كل من سلسلة وزد.</p>
+        <div className="users-editor-fields">
+          <label><span>المستخدم</span><select value={discountUserId} onChange={e=>setDiscountUserId(e.target.value)}><option value="">اختر المستخدم</option>{users.filter(u=>u.auth_user_id).map(u=><option key={u.id} value={u.auth_user_id!}>{u.user_code} — {u.name_ar}</option>)}</select></label>
+          <label><span>أقصى خصم للصنف %</span><input type="number" min="0" max="100" value={discountItem} onChange={e=>setDiscountItem(e.target.value)}/></label>
+          <label><span>أقصى خصم للفاتورة %</span><input type="number" min="0" max="100" value={discountInvoice} onChange={e=>setDiscountInvoice(e.target.value)}/></label>
+          <label><span>أقصى خصم للشهر %</span><input type="number" min="0" max="100" value={discountMonthly} onChange={e=>setDiscountMonthly(e.target.value)}/></label>
+          <button className="users-action primary" disabled={savingDiscount||!discountUserId} onClick={()=>void saveDiscountLimits()}><Save size={14}/>{savingDiscount?"جارٍ الحفظ...":"حفظ الحدود"}</button>
+        </div>
+      </section>}
       <div className="users-table-scroll">
         {tab === "users" ? <table className="users-data-grid"><thead><tr><th>الكود</th><th>اسم المستخدم</th><th>نوع المستخدم</th><th>التصنيف</th><th>الموظف</th><th>الفرع</th><th>الإدارة</th><th>القسم</th><th>الوظيفة</th><th>دور العضوية</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>
           {filteredUsers.map(row => {
