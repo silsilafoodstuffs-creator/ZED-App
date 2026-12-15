@@ -5,7 +5,7 @@ const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? 
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKey);
 
-type MutationMessage = "تم الحفظ بنجاح" | "تم التحديث بنجاح" | "تم الحذف بنجاح";
+type MutationMessage = "تم الحفظ بنجاح" | "تم التحديث بنجاح" | "تم الحذف بنجاح" | "تم تنفيذ العملية بنجاح";
 
 function notifySuccessfulMutation(message: MutationMessage) {
   if (typeof window === "undefined") return;
@@ -59,6 +59,19 @@ export const supabase = rawClient
       get(target, property) {
         if (property === "from") {
           return (table: string) => wrapQueryBuilder(target.from(table));
+        }
+        if (property === "rpc") {
+          return (functionName: string, args?: Record<string, unknown>, options?: Record<string, unknown>) => {
+            const result = target.rpc(functionName, args, options);
+            const mutationName = /(^|_)(save|create|update|delete|remove|approve|reject|post|finalize|commit|sync|set|assign|restore|cancel|submit|register)(_|$)/i.test(functionName);
+            if (!mutationName) return result;
+            const message: MutationMessage = /(^|_)(delete|remove|cancel)(_|$)/i.test(functionName)
+              ? "تم الحذف بنجاح"
+              : /(^|_)(update|edit)(_|$)/i.test(functionName)
+                ? "تم التحديث بنجاح"
+                : "تم تنفيذ العملية بنجاح";
+            return wrapQueryBuilder(result, message);
+          };
         }
         const value = Reflect.get(target, property, target);
         return typeof value === "function" ? value.bind(target) : value;
