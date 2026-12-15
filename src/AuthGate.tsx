@@ -123,7 +123,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       client.from("erp_users").select("user_type_id,name_ar").eq("auth_user_id", current.user.id).eq("company_id", chosen.id).eq("is_active", true).maybeSingle(),
       client.from("erp_company_member_profiles").select("display_name").eq("user_id", current.user.id).eq("company_id", chosen.id).maybeSingle(),
     ]);
-    const resolvedName = String(memberProfile?.display_name || erpProfile?.name_ar || metadata.full_name || metadata.name || metadata.display_name || current.user.email?.split("@")[0] || "").trim();
+    const resolvedName = String(erpProfile?.name_ar || memberProfile?.display_name || metadata.full_name || metadata.name || metadata.display_name || current.user.email?.split("@")[0] || "").trim();
     if (resolvedName) sessionStorage.setItem("zed-user-name", resolvedName);
     else sessionStorage.removeItem("zed-user-name");
     let isPlatformAdmin = false;
