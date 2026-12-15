@@ -7,7 +7,7 @@ type Item={id:string;item_code:string;item_name:string;base_unit:string;purchase
 type Unit={id:string;item_id:string;unit_code:string;unit_name:string;conversion_factor:number;is_base_unit:boolean;is_selectable:boolean};
 type Party={id:string;party_code:string;party_name:string;party_kind:string;transaction_type?:string;credit_limit?:number;credit_days?:number;credit_method?:string;credit_invoice_count?:number;credit_notes?:string;opening_balance?:number};
 type Wh={id:string;warehouse_code:string;warehouse_name:string;branch_id:string;branchName:string};
-type Line={id:string;itemId:string;unitId:string;qty:string;price:string;discount:string};
+type Line={id:string;itemId:string;unitId:string;qty:string;price:string;discount:string;policyPrice?:number;pricingLimit?:number};
 type Doc={id:string;document_number:string;document_date:string;document_type:string;status:string;subtotal:number;discount_total:number;tax_total:number;grand_total:number;customer_id?:string;supplier_id?:string;warehouse_id:string;branch_id:string;notes?:string;created_at:string;document_timestamp?:string;posted_at?:string;delivery_period_id?:string;delivery_date?:string;invoice_expenses?:number};
 type DeliveryPeriod={id:string;period_code:string;period_name:string;starts_at:string;ends_at:string};
 type PurchaseOrderSource={id:string;document_number:string;supplier_id:string;status:string};
@@ -161,21 +161,35 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  };
  useEffect(()=>{if(kind!=="sale"||documentType!=="invoice")return;const handler=(event:KeyboardEvent)=>{if(event.key==="F11"){event.preventDefault();setItemPickerOpen(true);}};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);},[kind,documentType]);
 
- const updateLine=(id:string,patch:Partial<Line>)=>setLines(old=>old.map(l=>l.id===id?{...l,...patch}:l));
- const chooseItem=(line:Line,itemId:string)=>{
-  const item=items.find(i=>i.id===itemId);if(!item){updateLine(line.id,{itemId:"",unitId:"",price:"0"});return;}
+ const updateLine=(id:string,patch:Partial<Line>)=>setLines(old=>old.map(l=>{
+  if(l.id!==id)return l;
+  const next={...l,...patch};
+  if(kind==="sale"&&patch.price!==undefined&&Number.isFinite(Number(patch.price))&&next.policyPrice!==undefined){
+   const minimum=Math.max(0,next.policyPrice-(Number(next.pricingLimit)||0));
+   next.price=String(Math.max(minimum,Number(patch.price)));
+  }
+  return next;
+ }));
+ const chooseItem=async(line:Line,itemId:string)=>{
+  const item=items.find(i=>i.id===itemId);if(!item){updateLine(line.id,{itemId:"",unitId:"",price:"0",policyPrice:0,pricingLimit:0});return;}
   const itemUnits=units.filter(u=>u.item_id===itemId);
   const unit=itemUnits.find(u=>u.is_base_unit)||itemUnits.slice().sort((a,b)=>Number(a.conversion_factor)-Number(b.conversion_factor))[0];
   const factor=Number(unit?.conversion_factor)||1;
   const basePrice=kind==="sale"?Number(item.sale_price):Number(item.purchase_price);
-  updateLine(line.id,{itemId,unitId:unit?.id||"",price:String(round2(basePrice*factor)),discount:"0"});
+  let policyPrice=basePrice,salePrice=basePrice;
+  if(kind==="sale"&&supabase&&partyId){
+   const {data,error}=await supabase.rpc("erp_resolve_item_price",{p_company_id:companyId,p_item_id:itemId,p_price_kind:"sale",p_quantity:1,p_party_id:partyId,p_price_date:date,p_item_unit_id:unit?.id||null});
+   const resolved=Array.isArray(data)?data[0]:data;
+   if(!error&&resolved){policyPrice=Number(resolved.base_unit_price)||basePrice;salePrice=Number(resolved.net_unit_price)||policyPrice;}
+  }
+  updateLine(line.id,{itemId,unitId:unit?.id||"",price:String(round2(salePrice*factor)),policyPrice:round2(policyPrice*factor),pricingLimit:Number(item.discount_limit)||0,discount:"0"});
  };
  const chooseUnit=(line:Line,unitId:string)=>{
   const item=items.find(i=>i.id===line.itemId),oldUnit=units.find(u=>u.id===line.unitId),nextUnit=units.find(u=>u.id===unitId);
   if(!item||!nextUnit){updateLine(line.id,{unitId});return;}
   const oldFactor=Number(oldUnit?.conversion_factor)||1,nextFactor=Number(nextUnit.conversion_factor)||1;
   const basePrice=kind==="sale"?Number(item.sale_price):Number(item.purchase_price);
-  updateLine(line.id,{unitId,price:String(round2(basePrice*nextFactor)),qty:String(Number(line.qty)||1),discount:String(round2((Number(line.discount)||0)*nextFactor/oldFactor))});
+  updateLine(line.id,{unitId,price:String(round2(basePrice*nextFactor)),policyPrice:line.policyPrice===undefined?undefined:round2(line.policyPrice*nextFactor/oldFactor),pricingLimit:line.pricingLimit===undefined?undefined:line.pricingLimit*nextFactor/oldFactor,qty:String(Number(line.qty)||1),discount:String(round2((Number(line.discount)||0)*nextFactor/oldFactor))});
  };
  const saveDraft=async()=>{
   if(!live||!supabase){setMessage("يجب تسجيل الدخول إلى المنشأة لكتابة مستندات التشغيل.");return;}
