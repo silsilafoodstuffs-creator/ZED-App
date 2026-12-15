@@ -63,7 +63,8 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const [itemPickerSelected,setItemPickerSelected]=useState<Record<string,{qty:string;unitId:string}>>({});
  const [pickerPolicyPrices,setPickerPolicyPrices]=useState<Record<string,number>>({});
  const [invoiceDiscountLimits,setInvoiceDiscountLimits]=useState({item:0,invoice:0,monthly:0});
- const [shortageCount,setShortageCount]=useState(0);\n const [stockTodayCount,setStockTodayCount]=useState(0);
+ const [shortageCount,setShortageCount]=useState(0);
+ const [stockTodayCount,setStockTodayCount]=useState(0);
  const [shortageItems,setShortageItems]=useState<any[]>([]);
  const [notes,setNotes]=useState("");
  const [lines,setLines]=useState<Line[]>([blankLine()]);
@@ -120,7 +121,8 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
    kind==="sale"&&documentType==="invoice"?supabase.from("erp_sales_campaigns").select("id,campaign_type").eq("company_id",companyId).eq("is_active",true).lte("start_date",today()).gte("end_date",today()):Promise.resolve({data:[],error:null}),
    kind==="sale"&&documentType==="invoice"?supabase.from("erp_sales_user_discount_limits").select("max_item_discount_percent,max_invoice_discount_percent,max_monthly_discount_percent").eq("company_id",companyId).eq("user_id",userId).eq("is_active",true).maybeSingle():Promise.resolve({data:null,error:null}),
    kind==="sale"&&documentType==="invoice"?supabase.from("erp_customer_shortages").select("id",{count:"exact",head:true}).eq("company_id",companyId).in("status",["open","partial"]):Promise.resolve({data:[],error:null}),
-   kind==="sale"&&documentType==="invoice"?supabase.from("erp_user_permissions").select("allow_access,can_edit").eq("company_id",companyId).eq("user_id",userId).eq("menu_key","مبيعات::حركات::فاتورة بيع").maybeSingle():Promise.resolve({data:null,error:null}),\n   kind==="sale"&&documentType==="invoice"?supabase.from("erp_inventory_movements").select("id",{count:"exact",head:true}).eq("company_id",companyId).gte("movement_date",today()+"T00:00:00").gt("quantity_in",0):Promise.resolve({data:[],error:null})
+   kind==="sale"&&documentType==="invoice"?supabase.from("erp_user_permissions").select("allow_access,can_edit").eq("company_id",companyId).eq("user_id",userId).eq("menu_key","مبيعات::حركات::فاتورة بيع").maybeSingle():Promise.resolve({data:null,error:null}),
+   kind==="sale"&&documentType==="invoice"?supabase.from("erp_inventory_movements").select("id",{count:"exact",head:true}).eq("company_id",companyId).gte("movement_date",today()+"T00:00:00").gt("quantity_in",0):Promise.resolve({data:[],error:null})
   ]);
   const error=br.error||wh.error||it.error||un.error||pa.error||bal.error||res.error||documents.error||journals.error||purchaseOrders.error||deliveryRows.error||campaignRowsResult.error||discountLimitResult.error||shortageRows.error||datePermissionResult.error||stockRows.error;
   if(error){setMessage("تعذر تحميل بيانات التشغيل: "+error.message);setLoading(false);return;}
