@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode, type Fo
 import type { Session } from "@supabase/supabase-js";
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Building2 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./supabase";
-import zed_LOGO from "./brand";
+import zed_LOGO, { ZED_LOGO_WHITE } from "./brand";
 
 type Company = { id: string; name: string; role: string };
 type AuthContextValue = { signOut: () => Promise<boolean> };
@@ -407,12 +407,12 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       </header>
       <div className="login-layout">
       <section className="login-brand-panel">
-        <div className="login-brand-art"><img src={zed_LOGO} alt="شعار زد" /></div>
+        <div className="login-brand-art"><img src={ZED_LOGO_WHITE} alt="شعار زد" /></div>
         <div className="login-brand-copy"><span className="login-eyebrow"><ShieldCheck size={14}/> اتصال آمن بقاعدة بيانات المنشأة</span><h1>تجارتك اليومية<br/><em>تبدأ من هنا</em></h1><p>سجّل الدخول للوصول إلى بيانات منشأتك المشتركة، وفق عضويتك وصلاحياتك.</p></div>
         <div className="login-brand-footer">زد .. منظومة واحدة لإدارة أعمالك</div>
       </section>
       <section className="login-form-panel">
-        <div className="login-mobile-brand"><div className="login-brand-mark"><img src={zed_LOGO} alt="شعار زد"/></div><b>زد</b></div>
+        <div className="login-mobile-brand"><img className="login-mobile-full-logo" src={zed_LOGO} alt="شعار زد الكامل"/></div>
         <div className="login-form-heading"><span>مرحبًا بعودتك</span><h2>تسجيل الدخول</h2><p>استخدم حسابك المسجل في زد.</p></div>
         <form className="login-form" onSubmit={signIn}>
           <label><span>البريد الإلكتروني</span><div className="login-input-wrap"><Mail size={17}/><input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@company.com" required/></div></label>
