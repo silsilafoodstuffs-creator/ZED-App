@@ -9,6 +9,7 @@ type AuthContextValue = { signOut: () => Promise<boolean> };
 const AuthContext = createContext<AuthContextValue | null>(null);
 export const useAuth = () => useContext(AuthContext);
 type ActivityOption = { code: string; name: string };
+type UserTypeOption = { id: string; name: string; typeCode: number };
 
 export default function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -28,11 +29,12 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const [recoveryBusy, setRecoveryBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [activities, setActivities] = useState<ActivityOption[]>([]);
-  const [activity, setActivity] = useState("");
-  const [userTypes, setUserTypes] = useState<string[]>([]);
-  const [accountType, setAccountType] = useState("إدارة نشاط");
-  const [activityUserType, setActivityUserType] = useState("مستخدم رئيسي للنشاط");
-  const [registerMode, setRegisterMode] = useState<"user" | "activity" | null>(null);
+  const [activity, setActivity] = useState(() => { try { return localStorage.getItem("zed-login-activity") || ""; } catch { return ""; } });
+  const [userTypes, setUserTypes] = useState<UserTypeOption[]>([]);
+  const [accountType, setAccountType] = useState(() => { try { return localStorage.getItem("zed-login-account-type") || ""; } catch { return ""; } });
+  const [registerMode, setRegisterMode] = useState<"user" | null>(null);
+  const [registerKind, setRegisterKind] = useState<"join_activity" | "new_activity">("join_activity");
+  const [registerActivityName, setRegisterActivityName] = useState("");
   const [registerBusy, setRegisterBusy] = useState(false);
   const [registerError, setRegisterError] = useState("");
   const [registerName, setRegisterName] = useState("");
@@ -61,9 +63,9 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         if (rows.length && !rows.some((row: ActivityOption) => row.code === activity)) setActivity(rows[0].code);
       }
       if (!userTypeResult.error) {
-        const names = [...new Set((userTypeResult.data || []).map((row: any) => String(row.name_ar || "").trim()).filter(Boolean))] as string[];
-        setUserTypes(names);
-        if (names.length && !names.includes(accountType)) setAccountType(names[0]);
+        const options = (userTypeResult.data || []).map((row: any) => ({ id: String(row.id || ""), name: String(row.name_ar || "").trim(), typeCode: Number(row.type_code || 0) })).filter((row: UserTypeOption) => row.id && row.name);
+        setUserTypes(options);
+        if (options.length && !options.some((row: UserTypeOption) => row.name === accountType)) setAccountType(options[0].name);
       }
     };
     void loadLoginCatalogs();
@@ -117,18 +119,23 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     if (profileAvatar) sessionStorage.setItem("zed-user-avatar", profileAvatar);
     else sessionStorage.removeItem("zed-user-avatar");
     sessionStorage.setItem("zed-member-role", chosen.role);
-    const { data: erpProfile } = await client.from("erp_users")
-      .select("user_type_id").eq("auth_user_id", current.user.id).eq("is_active", true).maybeSingle();
+    const [{ data: erpProfile }, { data: memberProfile }] = await Promise.all([
+      client.from("erp_users").select("user_type_id,name_ar").eq("auth_user_id", current.user.id).eq("company_id", chosen.id).eq("is_active", true).maybeSingle(),
+      client.from("erp_company_member_profiles").select("display_name").eq("user_id", current.user.id).eq("company_id", chosen.id).maybeSingle(),
+    ]);
+    const resolvedName = String(memberProfile?.display_name || erpProfile?.name_ar || metadata.full_name || metadata.name || metadata.display_name || current.user.email?.split("@")[0] || "").trim();
+    if (resolvedName) sessionStorage.setItem("zed-user-name", resolvedName);
+    else sessionStorage.removeItem("zed-user-name");
     let isPlatformAdmin = false;
     let typeName = "";
     if (erpProfile?.user_type_id) {
       const { data: typeProfile } = await client.from("erp_user_types")
         .select("name_ar").eq("id", erpProfile.user_type_id).maybeSingle();
       typeName = String(typeProfile?.name_ar || "").toLowerCase().replace(/\s+/g, "");
-      isPlatformAdmin = /admin|ادمن|أدمن|مديرالنظام/.test(typeName);
+      isPlatformAdmin = /admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام/.test(typeName);
     }
     const isPrimaryAdminEmail = Boolean(erpProfile) && String(current.user.email || "").trim().toLowerCase() === "attymanatty@gmail.com" && /admin|ادمن|أدمن|مديرالنظام|مسؤولالنظام/.test(typeName);
-    isPlatformAdmin = isPrimaryAdminEmail || isPlatformAdmin || ["owner", "admin"].includes(String(chosen.role || "").toLowerCase());
+    isPlatformAdmin = isPrimaryAdminEmail || isPlatformAdmin;
     if (isPlatformAdmin) sessionStorage.setItem("zed-is-platform-admin", "true");
     else sessionStorage.removeItem("zed-is-platform-admin");
     setBusy(false);
@@ -198,8 +205,17 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     setBusy(true);
     setMessage("");
     try {
-      if (rememberMe) { localStorage.setItem("zed-login-email", email.trim()); localStorage.setItem("zed-remember-login", "true"); }
-      else { localStorage.removeItem("zed-login-email"); localStorage.removeItem("zed-remember-login"); }
+      if (rememberMe) {
+        localStorage.setItem("zed-login-email", email.trim());
+        localStorage.setItem("zed-login-activity", activity);
+        localStorage.setItem("zed-login-account-type", accountType);
+        localStorage.setItem("zed-remember-login", "true");
+      } else {
+        localStorage.removeItem("zed-login-email");
+        localStorage.removeItem("zed-login-activity");
+        localStorage.removeItem("zed-login-account-type");
+        localStorage.removeItem("zed-remember-login");
+      }
       const normalizedEmail = email.trim().toLowerCase();
       const { data, error } = await client.auth.signInWithPassword({ email: normalizedEmail, password });
       if (error || !data.session || !data.user) throw error || new Error("لم يتم إنشاء جلسة دخول.");
@@ -264,8 +280,10 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     return "+" + digits;
   };
 
-  const openRegistration = (mode: "user" | "activity") => {
-    setRegisterMode(mode);
+  const openRegistration = () => {
+    setRegisterMode("user");
+    setRegisterKind("join_activity");
+    setRegisterActivityName("");
     setRegisterError("");
     setRegisterName("");
     setRegisterEmail("");
@@ -273,7 +291,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     setRegisterPassword("");
     setRegisterConfirm("");
     setRegisterActivity(activity || activities[0]?.code || "");
-    setRegisterAccountType(mode === "activity" ? "إدارة نشاط" : (userTypes.includes(accountType) ? accountType : userTypes[0] || ""));
+    setRegisterAccountType(userTypes.find((item) => item.name === accountType)?.id || userTypes[0]?.id || "");
   };
 
   const register = async (event: FormEvent) => {
@@ -282,9 +300,12 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     if (!client || !isSupabaseConfigured) { setRegisterError("إعداد اتصال Supabase غير مكتمل."); return; }
     if (!registerMode) return;
     const phoneDigits = registerPhone.replace(/[^0-9٠-٩۰-۹]/g, "");
+    const selectedType = userTypes.find((item) => item.id === registerAccountType);
     if (!registerName.trim()) { setRegisterError("اكتب اسم النشاط التجاري أو صاحب الحساب."); return; }
     if (!registerEmail.trim().includes("@") || !registerEmail.trim().includes(".")) { setRegisterError("أدخل بريدًا إلكترونيًا صحيحًا."); return; }
-    if (!registerActivity) { setRegisterError("اختر نوع النشاط."); return; }
+    if (!selectedType) { setRegisterError("اختر نوع المستخدم."); return; }
+    if (registerKind === "join_activity" && !registerActivity) { setRegisterError("اختر النشاط القائم الذي تريد الانضمام إليه."); return; }
+    if (registerKind === "new_activity" && registerActivityName.trim().length < 2) { setRegisterError("اكتب اسم النشاط الجديد."); return; }
     if (phoneDigits.length < 10 || phoneDigits.length > 15) { setRegisterError("أدخل رقم هاتف صحيحًا من 10 إلى 15 رقمًا."); return; }
     if (registerPassword.length < 8 || !/[A-Z]/.test(registerPassword) || !/[a-z]/.test(registerPassword) || !/[0-9]/.test(registerPassword) || !/[^A-Za-z0-9]/.test(registerPassword)) {
       setRegisterError("كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل، وحرف كبير وصغير ورقم ورمز.");
@@ -300,28 +321,29 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         options: { data: {
           full_name: registerName.trim(),
           contact_phone: normalizePhone(registerPhone),
-          account_type: registerMode === "activity" ? "إدارة نشاط" : registerAccountType,
-          activity_type: registerActivity,
-          activity_user_type: registerMode === "activity" ? "مستخدم رئيسي للنشاط" : activityUserType,
+          account_type: selectedType.name,
+          activity_type: registerKind === "join_activity" ? registerActivity : "",
+          zed_registration_kind: registerKind,
+          zed_registration_name: registerName.trim(),
+          zed_registration_phone: normalizePhone(registerPhone),
+          zed_registration_activity_code: registerKind === "join_activity" ? registerActivity : null,
+          zed_registration_activity_name: registerKind === "new_activity" ? registerActivityName.trim() : null,
+          zed_registration_user_type_id: selectedType.id,
+          zed_registration_user_type_name: selectedType.name,
         } },
       });
       if (error) throw error;
-      if (!data.user) throw new Error("لم يتم إنشاء الحساب.");
+      if (!data.user) throw new Error("لم يتم إنشاء الحساب. تحقق من البريد الإلكتروني وحاول مرة أخرى.");
       if (data.session) {
-        setRegisterMode(null);
-        setSession(data.session);
-        const ok = await loadCompanies(data.session);
-        if (!ok) {
-          await client.auth.signOut();
-          setSession(null);
-          setMessage("تم إنشاء الحساب، لكن لا توجد عضوية منشأة نشطة مرتبطة به. راجع ربط الحساب بالمنشأة قبل تسجيل الدخول.");
-        }
-      } else {
-        setRegisterMode(null);
-        setMessage("تم إنشاء الحساب. راجع بريدك الإلكتروني لتأكيد الحساب قبل تسجيل الدخول.");
+        await client.auth.signOut();
+        setSession(null);
       }
+      setRegisterMode(null);
+      setMessage(registerKind === "join_activity"
+        ? "تم استلام طلبك. سيصل إلى صاحب المستخدم الرئيسي للنشاط للموافقة أولًا، ثم إلى الإدارة للاعتماد النهائي. ستتمكن من الدخول بعد اعتماد الطلب وتأكيد بريدك الإلكتروني."
+        : "تم استلام طلب تسجيل النشاط الجديد. سيُراجع الطلب من الإدارة، وبعد اعتماده ستتمكن من الدخول باستخدام بياناتك.");
     } catch (error) {
-      setRegisterError(error instanceof Error ? error.message : "تعذر إنشاء الحساب. حاول مرة أخرى.");
+      setRegisterError(error instanceof Error ? error.message : "تعذر إرسال طلب التسجيل. حاول مرة أخرى.");
     } finally {
       setRegisterBusy(false);
     }
@@ -454,8 +476,10 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         <div className="login-mobile-brand"><img className="login-mobile-full-logo" src={zed_LOGO} alt="شعار زد الكامل"/></div>
         <div className="login-form-heading"><span>مرحبًا بعودتك</span><h2>تسجيل الدخول</h2><p>استخدم حسابك المسجل في زد.</p></div>
         <form className="login-form" onSubmit={signIn}>
-          <label><span>نوع النشاط</span><div className="login-input-wrap"><Building2 size={17}/><select className="login-choice-select" aria-label="نوع النشاط" value={activity} onChange={e=>setActivity(e.target.value)} disabled={!activities.length}><option value="" disabled>اختر نوع النشاط</option>{activities.map(item=><option key={item.code} value={item.code}>{item.name}</option>)}</select></div></label>
-          <label><span>نوع المستخدم</span><div className="login-input-wrap"><ShieldCheck size={17}/><select className="login-choice-select" aria-label="نوع المستخدم" value={accountType} onChange={e=>setAccountType(e.target.value)} disabled={!userTypes.length}><option value="" disabled>اختر نوع المستخدم</option>{userTypes.map(type=><option key={type} value={type}>{type}</option>)}</select></div></label>
+          <div className="login-selectors-row">
+            <label><span>نوع النشاط</span><div className="login-input-wrap"><Building2 size={17}/><select className="login-choice-select" aria-label="نوع النشاط" value={activity} onChange={e=>setActivity(e.target.value)} disabled={!activities.length}><option value="" disabled>اختر النشاط</option>{activities.map(item=><option key={item.code} value={item.code}>{item.name}</option>)}</select></div></label>
+            <label><span>نوع المستخدم</span><div className="login-input-wrap"><ShieldCheck size={17}/><select className="login-choice-select" aria-label="نوع المستخدم" value={accountType} onChange={e=>setAccountType(e.target.value)} disabled={!userTypes.length}><option value="" disabled>اختر النوع</option>{userTypes.map(type=><option key={type.id} value={type.name}>{type.name}</option>)}</select></div></label>
+          </div>
           <label><span>البريد الإلكتروني</span><div className="login-input-wrap"><Mail size={17}/><input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@company.com" required/></div></label>
           <label><span>كلمة المرور</span><div className="login-input-wrap"><LockKeyhole size={17}/><input type={showPassword?"text":"password"} autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="أدخل كلمة المرور" required/><button type="button" onClick={()=>setShowPassword(!showPassword)} aria-label="إظهار أو إخفاء كلمة المرور">{showPassword?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>
           <div className="login-form-meta"><label className="login-remember"><input type="checkbox" checked={rememberMe} onChange={(e)=>setRememberMe(e.target.checked)}/> تذكرني</label><button type="button" onClick={resetPassword}>نسيت كلمة المرور؟</button></div>
@@ -463,25 +487,30 @@ export default function AuthGate({ children }: { children: ReactNode }) {
           {message&&<div className="login-message" role="status">{message}</div>}
         </form>
         <div className="login-registration-actions">
-          <button type="button" onClick={() => openRegistration("user")}>إنشاء مستخدم جديد</button>
-          <button type="button" onClick={() => openRegistration("activity")}>تسجيل حساب نشاط</button>
+          <button type="button" onClick={openRegistration}>تسجيل مستخدم جديد</button>
         </div>
         <div className="login-security-note"><Building2 size={15}/> صلاحيات المنشأة تُطبّق من قاعدة البيانات</div>
         <footer>© 2026 زد · جميع الحقوق محفوظة</footer>
       </section>
       </div>
       {registerMode && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !registerBusy) setRegisterMode(null); }} style={{position:"fixed",inset:0,zIndex:2000,background:"#160b28a8",display:"grid",placeItems:"center",padding:16}}>
-        <form onSubmit={register} dir="rtl" style={{width:"min(100%,520px)",maxHeight:"90vh",overflowY:"auto",background:"#fff",borderRadius:20,padding:22,boxShadow:"0 24px 80px #12051f66",display:"grid",gap:12}}>
-          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}><div><span style={{fontSize:11,color:"#8b55b4"}}>زد · تسجيل آمن</span><h2 style={{margin:"4px 0",fontSize:21,color:"#3E007D"}}>{registerMode === "activity" ? "تسجيل حساب نشاط" : "إنشاء مستخدم جديد"}</h2></div><button type="button" disabled={registerBusy} onClick={()=>setRegisterMode(null)} aria-label="إغلاق" style={{background:"#f5effb",color:"#3E007D",borderRadius:9,width:34,height:34}}>×</button></div>
-          <label style={{display:"grid",gap:5,fontSize:12,color:"#51415f"}}>اسم النشاط التجاري / صاحب الحساب<input value={registerName} onChange={e=>setRegisterName(e.target.value)} required autoComplete="name" style={{height:42,border:"1px solid #e4d9ed",borderRadius:9,padding:"0 11px",font: "inherit"}}/></label>
+        <form onSubmit={register} dir="rtl" style={{width:"min(100%,540px)",maxHeight:"90vh",overflowY:"auto",background:"#fff",borderRadius:18,padding:22,boxShadow:"0 24px 80px #12051f66",display:"grid",gap:12}}>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}><div><span style={{fontSize:11,color:"#8b55b4"}}>زد · تسجيل آمن</span><h2 style={{margin:"4px 0",fontSize:21,color:"#3E007D"}}>تسجيل مستخدم جديد</h2></div><button type="button" disabled={registerBusy} onClick={()=>setRegisterMode(null)} aria-label="إغلاق" style={{background:"#f5effb",color:"#3E007D",borderRadius:9,width:34,height:34}}>×</button></div>
+          <div className="registration-kind-switch" role="group" aria-label="نوع طلب التسجيل">
+            <button type="button" className={registerKind === "join_activity" ? "active" : ""} onClick={()=>setRegisterKind("join_activity")}>مستخدم ضمن نشاط قائم</button>
+            <button type="button" className={registerKind === "new_activity" ? "active" : ""} onClick={()=>setRegisterKind("new_activity")}>تسجيل نشاط جديد</button>
+          </div>
+          <p className="registration-approval-note">{registerKind === "join_activity" ? "طلب الانضمام يحتاج موافقة صاحب المستخدم الرئيسي للنشاط أولًا، ثم اعتماد الإدارة." : "طلب النشاط الجديد يُرسل إلى إدارة زد للمراجعة والاعتماد قبل تفعيل الحساب."}</p>
+          <label style={{display:"grid",gap:5,fontSize:12,color:"#51415f"}}>{registerKind === "new_activity" ? "اسم النشاط الجديد" : "اسم النشاط التجاري / صاحب الحساب"}<input value={registerKind === "new_activity" ? registerActivityName : registerName} onChange={e=>registerKind === "new_activity" ? setRegisterActivityName(e.target.value) : setRegisterName(e.target.value)} required autoComplete="organization" style={{height:42,border:"1px solid #e4d9ed",borderRadius:9,padding:"0 11px",font:"inherit"}}/></label>
+          {registerKind === "join_activity" && <label style={{display:"grid",gap:5,fontSize:12,color:"#51415f"}}>النشاط الأساسي<select value={registerActivity} onChange={e=>setRegisterActivity(e.target.value)} required style={{height:42,border:"1px solid #e4d9ed",borderRadius:9,padding:"0 11px",font:"inherit"}}><option value="">اختر النشاط</option>{activities.map(item=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>}
+          {registerKind === "join_activity" && <label style={{display:"grid",gap:5,fontSize:12,color:"#51415f"}}>اسم المستخدم<input value={registerName} onChange={e=>setRegisterName(e.target.value)} required autoComplete="name" style={{height:42,border:"1px solid #e4d9ed",borderRadius:9,padding:"0 11px",font:"inherit"}}/></label>}
+          <label style={{display:"grid",gap:5,fontSize:12,color:"#51415f"}}>نوع المستخدم<select value={registerAccountType} onChange={e=>setRegisterAccountType(e.target.value)} required style={{height:42,border:"1px solid #e4d9ed",borderRadius:9,padding:"0 11px",font:"inherit"}}><option value="">اختر نوع المستخدم</option>{userTypes.map(type=><option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
           <label style={{display:"grid",gap:5,fontSize:12,color:"#51415f"}}>البريد الإلكتروني<input type="email" value={registerEmail} onChange={e=>setRegisterEmail(e.target.value)} required autoComplete="email" style={{height:42,border:"1px solid #e4d9ed",borderRadius:9,padding:"0 11px",font:"inherit"}}/></label>
-          <label style={{display:"grid",gap:5,fontSize:12,color:"#51415f"}}>نوع النشاط<select value={registerActivity} onChange={e=>setRegisterActivity(e.target.value)} required style={{height:42,border:"1px solid #e4d9ed",borderRadius:9,padding:"0 11px",font:"inherit"}}><option value="">اختر النشاط</option>{activities.map(item=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
-          {registerMode === "user" && <label style={{display:"grid",gap:5,fontSize:12,color:"#51415f"}}>نوع الحساب<select value={registerAccountType} onChange={e=>setRegisterAccountType(e.target.value)} required style={{height:42,border:"1px solid #e4d9ed",borderRadius:9,padding:"0 11px",font:"inherit"}}><option value="">اختر نوع الحساب</option>{userTypes.map(type=><option key={type} value={type}>{type}</option>)}</select></label>}
           <label style={{display:"grid",gap:5,fontSize:12,color:"#51415f"}}>رقم الهاتف<input type="tel" value={registerPhone} onChange={e=>setRegisterPhone(e.target.value)} required autoComplete="tel" style={{height:42,border:"1px solid #e4d9ed",borderRadius:9,padding:"0 11px",font:"inherit"}}/></label>
           <label style={{display:"grid",gap:5,fontSize:12,color:"#51415f"}}>كلمة المرور<div style={{display:"flex",border:"1px solid #e4d9ed",borderRadius:9,alignItems:"center",paddingInline:10}}><input type={showRegisterPassword?"text":"password"} value={registerPassword} onChange={e=>setRegisterPassword(e.target.value)} required autoComplete="new-password" style={{height:42,border:0,outline:0,flex:1,minWidth:0,font:"inherit"}}/><button type="button" onClick={()=>setShowRegisterPassword(v=>!v)} aria-label="إظهار كلمة المرور" style={{background:"transparent",color:"#7442a0"}}>{showRegisterPassword?<EyeOff size={17}/>:<Eye size={17}/>}</button></div><small style={{color:"#93859f"}}>8 أحرف على الأقل، حرف كبير وصغير ورقم ورمز</small></label>
           <label style={{display:"grid",gap:5,fontSize:12,color:"#51415f"}}>تأكيد كلمة المرور<div style={{display:"flex",border:"1px solid #e4d9ed",borderRadius:9,alignItems:"center",paddingInline:10}}><input type={showRegisterConfirm?"text":"password"} value={registerConfirm} onChange={e=>setRegisterConfirm(e.target.value)} required autoComplete="new-password" style={{height:42,border:0,outline:0,flex:1,minWidth:0,font:"inherit"}}/><button type="button" onClick={()=>setShowRegisterConfirm(v=>!v)} aria-label="إظهار تأكيد كلمة المرور" style={{background:"transparent",color:"#7442a0"}}>{showRegisterConfirm?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>
           {registerError && <div role="alert" style={{background:"#fff0ef",color:"#a33a31",borderRadius:9,padding:10,fontSize:12,lineHeight:1.7}}>{registerError}</div>}
-          <div style={{display:"flex",gap:9}}><button type="button" disabled={registerBusy} onClick={()=>setRegisterMode(null)} style={{height:43,flex:1,borderRadius:9,background:"#f5effb",color:"#3E007D"}}>إلغاء</button><button type="submit" disabled={registerBusy} style={{height:43,flex:1,borderRadius:9,background:"#3E007D",color:"#fff",fontWeight:800}}>{registerBusy?"جارٍ إنشاء الحساب...":"إنشاء الحساب"}</button></div>
+          <div style={{display:"flex",gap:9}}><button type="button" disabled={registerBusy} onClick={()=>setRegisterMode(null)} style={{height:43,flex:1,borderRadius:9,background:"#f5effb",color:"#3E007D"}}>إلغاء</button><button type="submit" disabled={registerBusy} style={{height:43,flex:1,borderRadius:9,background:"#3E007D",color:"#fff",fontWeight:800}}>{registerBusy?"جارٍ إرسال الطلب...":"إرسال طلب التسجيل"}</button></div>
         </form>
       </div>}
       <footer className="login-frame-footer"><span>© 2026 زد · جميع الحقوق محفوظة</span><strong>زد .. منظومة واحدة لإدارة أعمالك</strong></footer>
