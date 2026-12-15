@@ -1,4 +1,4 @@
-import { loginAsAdmin } from "./helpers/auth";
+import { attemptNonAdminLogin, loginAsAdmin } from "./helpers/auth";
 import { test, expect } from "@playwright/test";
 
 test("login requires credentials and has no preview bypass", async ({ page }) => {
@@ -8,8 +8,22 @@ test("login requires credentials and has no preview bypass", async ({ page }) =>
   await expect(page.locator('.login-form input[type="password"]')).toBeVisible();
   await expect(page.getByLabel("نوع النشاط")).toBeVisible();
   await expect(page.getByLabel("نوع المستخدم")).toBeVisible();
+  await expect(page.getByLabel("نوع المستخدم")).toContainText("مورد");
   await expect(page.getByRole("button", { name: /دخول المعاينة/ })).toHaveCount(0);
   await expect(page.getByText(/استكشاف التصميم أولاً|معاينة محلية فقط/)).toHaveCount(0);
+});
+
+
+test("non-admin login rejects a user type that differs from the ERP record", async ({ page }) => {
+  await attemptNonAdminLogin(page, "Act01", "عميل");
+  await expect(page.locator(".login-message")).toContainText("نوع المستخدم المختار لا يطابق نوع حسابك المسجل");
+  await expect(page.locator(".topbar")).toHaveCount(0);
+});
+
+test("non-admin login rejects an activity that differs from the ERP primary activity", async ({ page }) => {
+  await attemptNonAdminLogin(page, "Act02", "مورد");
+  await expect(page.locator(".login-message")).toContainText("النشاط المختار لا يطابق النشاط الأساسي المسجل");
+  await expect(page.locator(".topbar")).toHaveCount(0);
 });
 
 test("confirmed primary admin email enters as admin regardless of login selectors", async ({ page }) => {
