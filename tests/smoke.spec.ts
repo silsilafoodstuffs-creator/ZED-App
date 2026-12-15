@@ -70,8 +70,8 @@ test("new activity registration submits a pending admin-approval request", async
   await page.locator("form").last().getByLabel("نوع المستخدم").selectOption("fe33721a-3aa3-42f9-84f5-64013a47f943");
   await page.locator("form").last().getByLabel("البريد الإلكتروني").fill("new-activity@example.com");
   await page.locator("form").last().getByLabel("رقم الهاتف").fill("01000000000");
-  await page.locator("form").last().getByLabel("كلمة المرور").fill("Test-Password-123!");
-  await page.locator("form").last().getByLabel("تأكيد كلمة المرور").fill("Test-Password-123!");
+  await page.locator("form").last().locator('input[autocomplete="new-password"]').nth(0).fill("Test-Password-123!");
+  await page.locator("form").last().locator('input[autocomplete="new-password"]').nth(1).fill("Test-Password-123!");
   await page.getByRole("button", { name: "إرسال طلب التسجيل" }).click();
   await expect(page.getByText(/تم استلام طلب تسجيل النشاط الجديد/)).toBeVisible();
   expect(submitted?.data?.zed_registration_kind).toBe("new_activity");
