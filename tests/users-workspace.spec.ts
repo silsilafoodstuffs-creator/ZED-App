@@ -71,6 +71,7 @@ test("users workspace displays the requested tab order and user management contr
   await expect(page.getByRole("button", { name: "اعتماد الإدارة" })).toBeVisible();
   await page.getByRole("button", { name: "اعتماد الإدارة" }).click();
   await expect(page.locator(".users-feedback")).toContainText("تم اعتماد الطلب وإنشاء ارتباط المستخدم بالنشاط.");
+  await expect(page.locator(".toast")).toContainText("تم تنفيذ العملية بنجاح");
 
   expect(pageErrors).toEqual([]);
 });
