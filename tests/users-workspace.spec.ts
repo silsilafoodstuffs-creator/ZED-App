@@ -19,7 +19,8 @@ test("users workspace displays the requested tab order and user management contr
     "المستخدمين",
     "تصنيفات المستخدمين",
     "قوالب صلاحيات المستخدمين",
-    "صلاحيات المستخدمين"
+    "صلاحيات المستخدمين",
+    "طلبات التسجيل"
   ]);
   await expect(page.locator(".users-list-panel h3")).toHaveText("المستخدمين");
   await expect(page.locator(".users-data-grid tbody tr")).toHaveCount(3);
@@ -28,5 +29,48 @@ test("users workspace displays the requested tab order and user management contr
   await expect(page.getByPlaceholder("ابحث بالكود أو الاسم أو النوع أو الموظف...")).toBeVisible();
   await expect(page.getByRole("button", { name: "تحديث", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Excel / CSV", exact: true })).toBeVisible();
+  await page.locator(".users-tabs button").filter({ hasText: "طلبات التسجيل" }).click();
+  await expect(page.locator(".users-list-panel h3")).toHaveText("طلبات التسجيل");
+  await expect(page.locator(".users-list-panel")).toContainText("لا توجد طلبات تسجيل حالية.");
+
+  let approved = false;
+  await page.route("**/rest/v1/erp_registration_requests*", async route => {
+    const row = {
+      id: "reg-test-0001",
+      auth_user_id: "c4f98b0d-4e64-4b11-a7a2-3d8c3eab2e33",
+      request_kind: "join_activity",
+      request_name: "مستخدم طلب الانضمام",
+      requester_email: "joiner@example.com",
+      requester_phone: "+201000000000",
+      requested_activity_code: "Act01",
+      requested_activity_name: null,
+      requested_user_type_name: "مورد",
+      owner_user_id: null,
+      status: approved ? "approved" : "pending_admin",
+      created_at: "2026-12-15T00:00:00.000Z",
+      owner_approved_at: "2026-12-15T00:10:00.000Z",
+      admin_approved_at: approved ? "2026-12-15T00:20:00.000Z" : null
+    };
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*", "content-range": "0-0/1" },
+      body: JSON.stringify([row])
+    });
+  });
+  await page.route("**/rest/v1/rpc/zed_approve_registration_request", async route => {
+    approved = true;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify({ status: "approved", activity_code: "Act01", user_code: "Usr0200002" })
+    });
+  });
+  await page.getByRole("button", { name: "تحديث", exact: true }).click();
+  await expect(page.getByRole("button", { name: "اعتماد الإدارة" })).toBeVisible();
+  await page.getByRole("button", { name: "اعتماد الإدارة" }).click();
+  await expect(page.locator(".users-feedback")).toContainText("تم اعتماد الطلب وإنشاء ارتباط المستخدم بالنشاط.");
+
   expect(pageErrors).toEqual([]);
 });
