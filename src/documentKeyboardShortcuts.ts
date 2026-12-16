@@ -56,10 +56,10 @@ export function bindDocumentKeyboardShortcuts(actions: DocumentShortcutActions) 
       if (event.key === "Enter" && typing) {
         if (current >= 0 && current < rowControls.length - 1) {
           event.preventDefault(); rowControls[current + 1].focus();
-        } else if (row === workspace?.querySelector("tbody tr:last-child")) {
+        } else if (row === row.parentElement?.querySelector("tr:last-child")) {
           event.preventDefault(); actions.addLine();
           window.setTimeout(() => {
-            const rows = workspace?.querySelectorAll("tbody tr");
+            const rows = workspace?.querySelectorAll(".sales-invoice-lines tbody tr");
             const last = rows?.[rows.length - 1];
             controlsIn(last || null)[0]?.focus();
           }, 0);
