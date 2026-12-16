@@ -9,7 +9,7 @@ type Balance={company_id:string;branch_id:string;warehouse_id:string;item_id:str
 type Reservation={warehouse_id:string;item_id:string;quantity_base:number;status:string};
 type Movement={id:string;movement_date:string;movement_type:string;warehouse_id:string;item_id:string;quantity_in:number;quantity_out:number;unit_cost:number;notes:string|null;batch_number:string|null};
 type TransferForm={itemId:string;sourceId:string;targetId:string;quantity:string;notes:string};
-const PAGE_SIZE=100;
+const DEFAULT_PAGE_SIZE=100;
 const fmt=(value:number)=>new Intl.NumberFormat("ar-EG",{maximumFractionDigits:3}).format(Number(value)||0);
 const money=(value:number)=>new Intl.NumberFormat("ar-EG",{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(value)||0);
 const emptyTransfer:TransferForm={itemId:"",sourceId:"",targetId:"",quantity:"1",notes:""};
@@ -28,6 +28,7 @@ export default function LiveInventoryWorkspace({mode="balances"}:{mode?:"balance
  const [query,setQuery]=useState("");
  const [warehouseFilter,setWarehouseFilter]=useState("all");
  const [page,setPage]=useState(0);
+ const [pageSize,setPageSize]=useState(DEFAULT_PAGE_SIZE);
  const [total,setTotal]=useState(0);
  const [historyOpen,setHistoryOpen]=useState(false);
  const [drawerOpen,setDrawerOpen]=useState(false);
@@ -41,13 +42,13 @@ export default function LiveInventoryWorkspace({mode="balances"}:{mode?:"balance
  const load=async()=>{
   if(!live||!supabase){setLoading(false);return;}
   setLoading(true);setMessage("");
-  const from=page*PAGE_SIZE,to=from+PAGE_SIZE-1;
+  const from=page*pageSize,to=from+pageSize-1;
   const [wh,it,bal,res,mov]=await Promise.all([
    supabase.from("erp_warehouses").select("id,warehouse_code,warehouse_name,branch_id").eq("company_id",companyId).eq("is_active",true).order("warehouse_name"),
    supabase.from("erp_items").select("id,item_code,item_name,base_unit,purchase_price,sale_price").eq("company_id",companyId).eq("is_active",true).order("item_name").range(0,1999),
    supabase.from("erp_stock_balances").select("company_id,branch_id,warehouse_id,item_id,quantity_on_hand,today_quantity_in,today_quantity_out,last_movement_at,inventory_value,average_unit_cost",{count:"exact"}).eq("company_id",companyId).order("last_movement_at",{ascending:false}).range(from,to),
    supabase.from("erp_stock_reservations").select("warehouse_id,item_id,quantity_base,status").eq("company_id",companyId).eq("status","active"),
-   supabase.from("erp_inventory_movements").select("id,movement_date,movement_type,warehouse_id,item_id,quantity_in,quantity_out,unit_cost,notes,batch_number",{count:"exact"}).eq("company_id",companyId).order("movement_date",{ascending:false}).range(movementPage*PAGE_SIZE,movementPage*PAGE_SIZE+PAGE_SIZE-1)
+   supabase.from("erp_inventory_movements").select("id,movement_date,movement_type,warehouse_id,item_id,quantity_in,quantity_out,unit_cost,notes,batch_number",{count:"exact"}).eq("company_id",companyId).order("movement_date",{ascending:false}).range(movementPage*pageSize,movementPage*pageSize+pageSize-1)
   ]);
   const error=wh.error||it.error||bal.error||res.error||mov.error;
   if(error){setMessage("تعذر تحميل دفتر المخزون من قاعدة البيانات: "+error.message);setLoading(false);return;}
@@ -55,7 +56,7 @@ export default function LiveInventoryWorkspace({mode="balances"}:{mode?:"balance
   setBalances((bal.data||[]) as Balance[]);setReservations((res.data||[]) as Reservation[]);
   setMovements((mov.data||[]) as Movement[]);setTotal(bal.count||0);setMovementTotal(mov.count||0);setLoading(false);
  };
- useEffect(()=>{void load();},[companyId,live,page,movementPage]);
+ useEffect(()=>{void load();},[companyId,live,page,pageSize,movementPage]);
  const warehouseMap=useMemo(()=>new Map(warehouses.map(x=>[x.id,x])),[warehouses]);
  const itemMap=useMemo(()=>new Map(items.map(x=>[x.id,x])),[items]);
  const reservedFor=(warehouseId:string,itemId:string)=>reservations.filter(x=>x.warehouse_id===warehouseId&&x.item_id===itemId).reduce((sum,x)=>sum+Number(x.quantity_base||0),0);
@@ -119,11 +120,11 @@ export default function LiveInventoryWorkspace({mode="balances"}:{mode?:"balance
     {loading?<tr><td colSpan={10} className="live-inventory-empty">جارٍ تحميل البيانات الفعلية...</td></tr>:filtered.map(row=>{const item=itemMap.get(row.item_id),wh=warehouseMap.get(row.warehouse_id),reserved=reservedFor(row.warehouse_id,row.item_id);return <tr key={row.warehouse_id+row.item_id}><td>{item?.item_code||"—"}</td><td><b>{item?.item_name||"صنف غير معروف"}</b></td><td>{wh?.warehouse_name||"مخزن غير معروف"}</td><td>{item?.base_unit||"—"}</td><td>{fmt(row.quantity_on_hand)}</td><td>{fmt(reserved)}</td><td className="live-inventory-available">{fmt(Math.max(0,Number(row.quantity_on_hand)-reserved))}</td><td>{money(row.average_unit_cost)} ج.م</td><td>{money(row.inventory_value)} ج.م</td><td>{row.last_movement_at?new Date(row.last_movement_at).toLocaleString("ar-EG"):"—"}</td></tr>})}
     {!loading&&!filtered.length&&<tr><td colSpan={10} className="live-inventory-empty">لا توجد أرصدة مطابقة في قاعدة البيانات.</td></tr>}
     </tbody></table></div>
-    <div className="live-inventory-pagination"><span>عرض {total?Math.min(page*PAGE_SIZE+1,total):0}–{Math.min((page+1)*PAGE_SIZE,total)} من {total}</span><div><button disabled={page===0||loading} onClick={()=>setPage(x=>Math.max(0,x-1))}><ChevronRight size={16}/> السابق</button><button disabled={(page+1)*PAGE_SIZE>=total||loading} onClick={()=>setPage(x=>x+1)}>التالي <ChevronLeft size={16}/></button></div></div>
+    <div className="live-inventory-pagination"><label className="zed-grid-page-size">عدد الصفوف <select aria-label="عدد الصفوف في الصفحة" value={pageSize} onChange={e=>{setPageSize(Number(e.target.value));setPage(0);setMovementPage(0)}}><option value={25}>25</option><option value={50}>50</option><option value={100}>100</option></select></label><span>عرض {total?Math.min(page*pageSize+1,total):0}–{Math.min((page+1)*pageSize,total)} من {total}</span><div><button disabled={page===0||loading} onClick={()=>setPage(x=>Math.max(0,x-1))}><ChevronRight size={16}/> السابق</button><button disabled={(page+1)*pageSize>=total||loading} onClick={()=>setPage(x=>x+1)}>التالي <ChevronLeft size={16}/></button></div></div>
    </div>
    <div className="live-inventory-panel">
     <div className="live-inventory-toolbar"><div><b><Clock3 size={17}/> سجل حركات المخزون</b><small>حركات معتمدة فقط؛ لا توجد كتابة مباشرة على دفتر الحركات</small></div><button onClick={()=>setHistoryOpen(v=>!v)}>{historyOpen?"إخفاء الحركات":"عرض الحركات"}</button></div>
-    {historyOpen&&<><div className="live-inventory-filters"><label><Search size={15}/><input value={movementQuery} onChange={e=>setMovementQuery(e.target.value)} placeholder="بحث في نوع الحركة أو الصنف أو المخزن"/></label></div><div className="live-inventory-table-wrap"><table><thead><tr><th>التاريخ</th><th>نوع الحركة</th><th>الصنف</th><th>المخزن</th><th>وارد</th><th>صادر</th><th>تكلفة الوحدة</th><th>البيان</th><th>التشغيلة</th></tr></thead><tbody>{visibleMovements.map(m=><tr key={m.id}><td>{new Date(m.movement_date).toLocaleString("ar-EG")}</td><td>{movementLabels[m.movement_type]||m.movement_type}</td><td>{itemMap.get(m.item_id)?.item_name||"—"}</td><td>{warehouseMap.get(m.warehouse_id)?.warehouse_name||"—"}</td><td>{fmt(m.quantity_in)}</td><td>{fmt(m.quantity_out)}</td><td>{money(m.unit_cost)}</td><td>{m.notes||"—"}</td><td>{m.batch_number||"—"}</td></tr>)}{!visibleMovements.length&&<tr><td colSpan={9} className="live-inventory-empty">لا توجد حركات مطابقة.</td></tr>}</tbody></table></div><div className="live-inventory-pagination"><span>صفحة {movementPage+1} · {movementTotal} حركة</span><div><button disabled={movementPage===0} onClick={()=>setMovementPage(x=>Math.max(0,x-1))}>السابق</button><button disabled={(movementPage+1)*PAGE_SIZE>=movementTotal} onClick={()=>setMovementPage(x=>x+1)}>التالي</button></div></div></>}
+    {historyOpen&&<><div className="live-inventory-filters"><label><Search size={15}/><input value={movementQuery} onChange={e=>setMovementQuery(e.target.value)} placeholder="بحث في نوع الحركة أو الصنف أو المخزن"/></label></div><div className="live-inventory-table-wrap"><table><thead><tr><th>التاريخ</th><th>نوع الحركة</th><th>الصنف</th><th>المخزن</th><th>وارد</th><th>صادر</th><th>تكلفة الوحدة</th><th>البيان</th><th>التشغيلة</th></tr></thead><tbody>{visibleMovements.map(m=><tr key={m.id}><td>{new Date(m.movement_date).toLocaleString("ar-EG")}</td><td>{movementLabels[m.movement_type]||m.movement_type}</td><td>{itemMap.get(m.item_id)?.item_name||"—"}</td><td>{warehouseMap.get(m.warehouse_id)?.warehouse_name||"—"}</td><td>{fmt(m.quantity_in)}</td><td>{fmt(m.quantity_out)}</td><td>{money(m.unit_cost)}</td><td>{m.notes||"—"}</td><td>{m.batch_number||"—"}</td></tr>)}{!visibleMovements.length&&<tr><td colSpan={9} className="live-inventory-empty">لا توجد حركات مطابقة.</td></tr>}</tbody></table></div><div className="live-inventory-pagination"><label className="zed-grid-page-size">عدد الصفوف <select aria-label="عدد الصفوف في سجل الحركات" value={pageSize} onChange={e=>{setPageSize(Number(e.target.value));setPage(0);setMovementPage(0)}}><option value={25}>25</option><option value={50}>50</option><option value={100}>100</option></select></label><span>صفحة {movementPage+1} · {movementTotal} حركة</span><div><button disabled={movementPage===0} onClick={()=>setMovementPage(x=>Math.max(0,x-1))}>السابق</button><button disabled={(movementPage+1)*PAGE_SIZE>=movementTotal} onClick={()=>setMovementPage(x=>x+1)}>التالي</button></div></div></>}
    </div>
    <div className="live-inventory-note"><AlertTriangle size={16}/> التسويات والجرد تُرحّل عبر دورة الجرد المعتمدة فقط؛ لم نربط تعديلًا مباشرًا للأرصدة حتى لا يتم تجاوز مراجعة العجز والتكلفة والصلاحيات.</div>
   </>}
