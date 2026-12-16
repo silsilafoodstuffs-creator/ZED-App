@@ -69,8 +69,8 @@ export function bindDocumentKeyboardShortcuts(actions: DocumentShortcutActions) 
       }
     }
     if (event.key === "Escape") {
-      const close = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"] button[aria-label*="إغلاق"],[role="dialog"] button[title*="إغلاق"],.invoice-picker-backdrop button[aria-label*="إغلاق"]')).filter(el => el.offsetParent !== null).at(-1);
-      if (close) { event.preventDefault(); close.click(); }
+      const close = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"] button[aria-label*="إغلاق"],[role="dialog"] button[title*="إغلاق"],.invoice-picker-backdrop button[aria-label*="إغلاق"]')).filter(el => el.offsetParent !== null);
+      if (close.length) { event.preventDefault(); close[close.length - 1].click(); }
       return;
     }
     if (typing && !event.key.startsWith("F")) return;
