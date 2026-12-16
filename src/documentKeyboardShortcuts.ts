@@ -7,6 +7,7 @@ type DocumentShortcutActions = {
   post: () => void;
   addLine: () => void;
   openMultiPicker: () => void;
+  openPriceHistory: (kind: "sale" | "purchase") => void;
   removeCurrentLine: () => void;
   openShortages: () => void;
 };
@@ -29,9 +30,9 @@ export function bindDocumentKeyboardShortcuts(actions: DocumentShortcutActions) 
 
     switch (event.key) {
       case "F1": event.preventDefault(); actions.focusSearch(); break;
-      case "F2": event.preventDefault(); dispatch("last-sale-prices"); break;
+      case "F2": event.preventDefault(); actions.openPriceHistory("sale"); break;
       case "F3": event.preventDefault(); actions.cycleUnit(); break;
-      case "F4": event.preventDefault(); dispatch("last-purchase-prices"); break;
+      case "F4": event.preventDefault(); actions.openPriceHistory("purchase"); break;
       case "F5": event.preventDefault(); actions.preview(); break;
       case "F6": event.preventDefault(); dispatch("supplier-benefits"); break;
       case "F7": event.preventDefault(); dispatch("stock-balances"); break;
