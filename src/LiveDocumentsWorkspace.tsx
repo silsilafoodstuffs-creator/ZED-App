@@ -71,6 +71,10 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const [shortageItems,setShortageItems]=useState<any[]>([]);
  const [notes,setNotes]=useState("");
  const [lines,setLines]=useState<Line[]>([blankLine()]);
+ const [priceHistory,setPriceHistory]=useState<Array<{documentNumber:string;date:string;partyName:string;quantity:number;unitPrice:number}>>([]);
+ const [priceHistoryTitle,setPriceHistoryTitle]=useState("");
+ const [priceHistoryOpen,setPriceHistoryOpen]=useState(false);
+ const [priceHistoryLoading,setPriceHistoryLoading]=useState(false);
  const [loading,setLoading]=useState(live);
  const [saving,setSaving]=useState(false);
  const [message,setMessage]=useState("");
@@ -379,9 +383,38 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   post:()=>{const selected=docs.find(d=>d.id===expandedDocId)||docs.find(d=>d.status==="draft");if(selected)void postDocument(selected);},
   addLine:()=>setLines(old=>[...old,blankLine()]),
   openMultiPicker:()=>setItemPickerOpen(true),
+  openPriceHistory:(historyKind:Kind)=>void loadPriceHistory(historyKind),
   removeCurrentLine:()=>{const row=(document.activeElement as HTMLElement|null)?.closest("tr");const button=row?.querySelector<HTMLButtonElement>('button[title="حذف البند"]');if(button)button.click();},
   openShortages:()=>{if(kind==="sale"&&documentType==="invoice")setOpenCampaign("shortages");else window.dispatchEvent(new CustomEvent("zed:document-command",{detail:{command:"customer-shortages",kind}}));},
  }),[kind,documentType,docs,expandedDocId,postDocument,toggleDetails]);
+
+ const loadPriceHistory=async(historyKind:Kind)=>{
+  if(!live||!supabase){setMessage("سجل الدخول لعرض سجل الأسعار الفعلي.");return;}
+  const active=document.activeElement as HTMLElement|null;
+  const row=active?.closest("tr")||null;
+  const bodyRows=row?.parentElement?.querySelectorAll("tr");
+  const rowIndex=row&&bodyRows?Array.from(bodyRows).indexOf(row):0;
+  const itemId=lines[rowIndex]?.itemId||lines.find(line=>line.itemId)?.itemId||"";
+  const item=items.find(entry=>entry.id===itemId);
+  if(!itemId||!item){setMessage("اختر صنفًا أولًا لعرض آخر الأسعار.");return;}
+  setPriceHistoryTitle((historyKind==="sale"?"آخر أسعار البيع للصنف ":"آخر أسعار الشراء للصنف ")+item.item_name);
+  setPriceHistoryLoading(true);setPriceHistoryOpen(true);setPriceHistory([]);
+  const lineTable=historyKind==="sale"?"erp_sales_lines":"erp_purchase_lines";
+  const documentTable=historyKind==="sale"?"erp_sales_documents":"erp_purchase_documents";
+  const lineResult=await supabase.from(lineTable).select("document_id,quantity,unit_price,created_at").eq("item_id",itemId).order("created_at",{ascending:false}).limit(50);
+  if(lineResult.error){setMessage("تعذر تحميل سجل الأسعار: "+lineResult.error.message);setPriceHistoryLoading(false);return;}
+  const ids=[...new Set((lineResult.data||[]).map((line:any)=>line.document_id).filter(Boolean))];
+  if(!ids.length){setPriceHistoryLoading(false);return;}
+  const docResult=await supabase.from(documentTable).select("id,document_number,document_date,status,customer_id,supplier_id").eq("company_id",companyId).in("id",ids).eq("status","posted");
+  if(docResult.error){setMessage("تعذر تحميل مستندات الأسعار: "+docResult.error.message);setPriceHistoryLoading(false);return;}
+  const docsById=new Map((docResult.data||[]).map((doc:any)=>[doc.id,doc]));
+  const history=(lineResult.data||[]).filter((line:any)=>docsById.has(line.document_id)).map((line:any)=>{
+   const doc:any=docsById.get(line.document_id);
+   const partyId=historyKind==="sale"?doc.customer_id:doc.supplier_id;
+   return {documentNumber:doc.document_number,date:doc.document_date,partyName:partyOptions.find(p=>p.id===partyId)?.party_name||"—",quantity:Number(line.quantity)||0,unitPrice:Number(line.unit_price)||0};
+  }).slice(0,10);
+  setPriceHistory(history);setPriceHistoryLoading(false);
+ };
  const filteredDocs=docs.filter(d=>{const statusText=d.status==="cancelled"?"ملغي":d.status==="draft"?"مسودة":d.status==="approved"?"معتمد":journalIds[d.id]?"مرحل مخزنيًا ومحاسبيًا":"مرحل مخزنيًا · محاسبة معلقة";const values=[d.document_number,partyOptions.find(p=>p.id===(kind==="sale"?d.customer_id:d.supplier_id))?.party_name||"",warehouses.find(w=>w.id===d.warehouse_id)?.warehouse_name||"",d.document_date,money(Number(d.grand_total)),statusText];return values.join(" ").toLowerCase().includes(query.toLowerCase())&&values.every((v,i)=>String(v??"").toLowerCase().includes((docColumnFilters[String(i)]||"").toLowerCase()));});
  const statusLabel=(d:Doc)=>d.status==="cancelled"?"ملغي":d.status==="draft"?"مسودة":d.status==="approved"?"معتمد":journalIds[d.id]?"مرحل مخزنيًا ومحاسبيًا":"مرحل مخزنيًا · محاسبة معلقة";
  return <section className="operation-workspace" dir="rtl">
@@ -452,6 +485,8 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  <button className={stockTodayCount>0?"has-data":""} onClick={()=>void openIncomingStock()}>وارد مخزون اليوم <b>{stockTodayCount}</b></button>
  <button className={shortageCount>0?"has-data":""} onClick={()=>void openShortageArchive()}>أرشيف نواقص العملاء <b>{shortageCount}</b></button>
 </div></>}
+
+{priceHistoryOpen&&<div className="invoice-picker-backdrop" onClick={()=>setPriceHistoryOpen(false)}><div className="invoice-picker-modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><h3>{priceHistoryTitle}</h3>{priceHistoryLoading?<div className="operation-empty">جارٍ تحميل آخر الأسعار...</div>:priceHistory.length?<div className="table-wrap"><table><thead><tr><th>التاريخ</th><th>رقم المستند</th><th>العميل / المورد</th><th>الكمية</th><th>سعر الوحدة</th></tr></thead><tbody>{priceHistory.map((entry,index)=><tr key={entry.documentNumber+"-"+index}><td>{entry.date}</td><td>{entry.documentNumber}</td><td>{entry.partyName}</td><td>{money(entry.quantity)}</td><td>{money(entry.unitPrice)} ج.م</td></tr>)}</tbody></table></div>:<div className="operation-empty">لا توجد أسعار مرحلة سابقة لهذا الصنف.</div>}<button onClick={()=>setPriceHistoryOpen(false)}>إغلاق</button></div></div>}
 {openCampaign&&<div className="invoice-picker-backdrop" onClick={()=>setOpenCampaign("")}><div className="invoice-picker-modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><h3>{openCampaign==="shortages"?"أرشيف نواقص العملاء":openCampaign==="stock_today"?"وارد مخزون اليوم":"العروض المتاحة"}</h3>{openCampaign==="shortages"?shortageItems.map(row=>{const item=items.find(x=>x.id===row.item_id);return <div className="invoice-picker-row" key={row.id}><span>{item?.item_code} — {item?.item_name||"صنف"} · {row.source_document_number||""}</span><b>متبقي {money(Number(row.requested_quantity)-Number(row.fulfilled_quantity))}</b><button onClick={()=>addShortageItem(row)}>إضافة</button></div>}):campaignRows.length?campaignRows.map(row=>{const item=items.find(x=>x.id===row.item_id);return <div className="invoice-picker-row" key={row.id}><span>{item?.item_code} — {item?.item_name||"صنف"}</span><b>{money(Number(row.offer_price)||0)} ج.م</b><button onClick={()=>{if(item){const unit=units.find(x=>x.item_id===item.id&&x.is_base_unit)||units.find(x=>x.item_id===item.id);setLines(old=>[...old,{...blankLine(),itemId:item.id,unitId:unit?.id||"",price:String(Number(row.offer_price)||item.sale_price),policyPrice:Number(row.offer_price)||item.sale_price,pricingLimit:Number(item.discount_limit)||0}]);}setOpenCampaign("");}}>إضافة</button></div>}):<p>لا توجد بيانات متاحة حاليًا.</p>}<button onClick={()=>setOpenCampaign("")}>إغلاق</button></div></div>}
 {itemPickerOpen&&<div className="invoice-picker-backdrop" onClick={()=>setItemPickerOpen(false)}><div className="invoice-picker-modal invoice-item-picker" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><h3>اختيار متعدد الأصناف — F11</h3><input autoFocus placeholder="بحث بكود أو اسم الصنف" value={itemPickerQuery} onChange={e=>setItemPickerQuery(e.target.value)}/><div className="invoice-picker-list">{items.filter(i=>(i.item_code+" "+i.item_name).toLowerCase().includes(itemPickerQuery.toLowerCase())).map(item=>{const selected=itemPickerSelected[item.id],opts=units.filter(u=>u.item_id===item.id);return <div className="invoice-picker-row" key={item.id}><label><input type="checkbox" checked={Boolean(selected)} onChange={e=>setItemPickerSelected(old=>{const next={...old};if(e.target.checked){const unitId=opts.find(u=>u.is_base_unit)?.id||opts[0]?.id||"";next[item.id]={qty:"1",unitId};void loadPickerPolicyPrice(item.id,unitId,"1");}else{delete next[item.id];setPickerPolicyPrices(old=>{const p={...old};delete p[item.id];return p;});}return next;})}/>{item.item_code} — {item.item_name}</label><small>سعر الصنف {money(item.sale_price)} · سعر سياسة العميل {pickerPolicyPrices[item.id]!==undefined?money(pickerPolicyPrices[item.id]):"—"} · رصيد المخزن {money(available(item.id))} · إجمالي أرصدة المخازن {money(availableAll(item.id))}</small></div>})}</div><div className="invoice-picker-selected-grid"><h4>الأصناف المحددة ({Object.keys(itemPickerSelected).length})</h4><div className="operation-table-scroll"><table><thead><tr><th>الصنف</th><th>الوحدة</th><th>الكمية</th><th>سعر السياسة</th></tr></thead><tbody>{items.filter(item=>itemPickerSelected[item.id]).map(item=>{const selected=itemPickerSelected[item.id],opts=units.filter(u=>u.item_id===item.id);return <tr key={item.id}><td>{item.item_code} — {item.item_name}</td><td><select value={selected.unitId} onChange={e=>{setItemPickerSelected(old=>({...old,[item.id]:{...old[item.id],unitId:e.target.value}}));void loadPickerPolicyPrice(item.id,e.target.value,selected.qty);}}>{opts.map(u=><option key={u.id} value={u.id}>{u.unit_name||u.unit_code}</option>)}</select></td><td><input type="number" min="0.001" value={selected.qty} onChange={e=>{setItemPickerSelected(old=>({...old,[item.id]:{...old[item.id],qty:e.target.value}}));void loadPickerPolicyPrice(item.id,selected.unitId,e.target.value);}}/></td><td>{pickerPolicyPrices[item.id]!==undefined?money(pickerPolicyPrices[item.id]):"—"}</td></tr>})}</tbody></table></div></div><div className="invoice-picker-actions"><button onClick={()=>setItemPickerOpen(false)}>إلغاء</button><button onClick={()=>{const chosen=items.filter(i=>itemPickerSelected[i.id]);const added=chosen.map(item=>({...blankLine(),itemId:item.id,unitId:itemPickerSelected[item.id].unitId,qty:itemPickerSelected[item.id].qty,price:String(item.sale_price)}));setLines(old=>[...old,...added]);added.forEach(line=>{void chooseItem(line,line.itemId);});setItemPickerSelected({});setPickerPolicyPrices({});setItemPickerOpen(false);setItemPickerQuery("");}}>موافق وتنزيل الأصناف</button></div></div></div>}
 {message&&<div className="operation-feedback">{message}</div>}
