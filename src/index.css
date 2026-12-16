@@ -2508,3 +2508,16 @@ body :where(.login-frame,.login-layout){min-height:0}
 .quick-task-toolbar button{min-width:62px;padding:7px 10px;border:1px solid #d9cce8;border-radius:8px;background:#fff;color:#3e007d;font-size:11px;font-weight:750;white-space:nowrap;transition:background .15s,border-color .15s}
 .quick-task-toolbar button:hover,.quick-task-toolbar button:focus-visible{background:#f1e8fb;border-color:#8f69b5;outline:0}
 @media(max-width:700px){.quick-task-toolbar{gap:4px;padding:6px 8px}.quick-task-toolbar button{min-width:calc(20% - 4px);padding:7px 4px;font-size:10px}}
+
+/* Standalone module and operation grids use the same constrained scrolling viewport. */
+.module-table-card,.operation-table-card{
+  max-height:min(64vh,calc(100vh - 300px));
+  overflow:auto!important;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.module-table-card thead th,.operation-table-card thead th{position:sticky;top:0;z-index:6}
+.module-table-head,.operation-table-head{position:sticky;top:0;z-index:7;background:#fff}
+@media(max-width:800px){
+  .module-table-card,.operation-table-card{max-height:min(58vh,calc(100vh - 250px))}
+}
