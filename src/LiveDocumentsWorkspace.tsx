@@ -421,7 +421,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  };
 
  useEffect(()=>{
-  const onCommand=(event:Event)=>{
+  const onCommand=async(event:Event)=>{
    const detail=(event as CustomEvent<{command?:string}>).detail;
    if(detail?.command==="supplier-benefits"){
     if(kind!=="purchase"||!partyId){setMessage("اختر موردًا أولًا لعرض خصوماته ومؤجلاته.");return;}
