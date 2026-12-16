@@ -219,3 +219,14 @@ test("visible navigation items do not route to pending placeholders", async ({ p
   }
   expect(pageErrors).toEqual([]);
 });
+
+
+test("F1 opens the global ERP search and searches the company catalog", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.keyboard.press("F1");
+  const search = page.getByLabel("البحث العام");
+  await expect(search).toBeFocused();
+  await search.fill("اختبار");
+  await search.press("Enter");
+  await expect(page.locator(".global-search-empty")).toContainText("لا توجد نتائج مطابقة");
+});
