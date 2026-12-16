@@ -10,7 +10,6 @@ type DocumentShortcutActions = {
   openPriceHistory: (kind: "sale" | "purchase") => void;
   removeCurrentLine: () => void;
   openShortages: () => void;
-  addLine: () => void;
 };
 
 export function bindDocumentKeyboardShortcuts(actions: DocumentShortcutActions) {
