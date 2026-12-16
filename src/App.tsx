@@ -249,7 +249,7 @@ function AppContent(){
    notify("حدد سطراً قابلاً للحذف أولاً.");return;
   }
   if(task==="save"){
-   const save=root.querySelector<HTMLButtonElement>(".operation-save")||Array.from(root.querySelectorAll<HTMLButtonElement>('button[type="submit"],button')).find(item=>visible(item)&&/حفظ|تسجيل|اعتماد/.test(item.innerText.trim()));
+   const save=root.querySelector<HTMLButtonElement>(".operation-save")||Array.from(root.querySelectorAll<HTMLButtonElement>('button[type="submit"],button')).find(item=>visible(item)&&/حفظ|تسجيل/.test(item.innerText.trim()));
    if(save&&visible(save)){save.click();return;}notify("لا يوجد إجراء حفظ متاح في الشاشة الحالية.");return;
   }
   if(task==="edit"){if(clickByText(/تعديل|تحرير/))return;notify("حدد سجلاً قابلاً للتعديل أولاً.");return;}
