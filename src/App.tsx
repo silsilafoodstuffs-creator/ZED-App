@@ -208,6 +208,7 @@ function AppContent(){
  const [globalSearchOpen,setGlobalSearchOpen]=useState(false);
  const [globalSearchLoading,setGlobalSearchLoading]=useState(false);
  const [globalSearchResults,setGlobalSearchResults]=useState<Array<{id:string;title:string;subtitle:string;screen:string}>>([]);
+ useEffect(()=>{const onGlobalSearchShortcut=(event:KeyboardEvent)=>{if(event.key==="F1"&&!event.altKey&&!event.ctrlKey&&!event.metaKey){event.preventDefault();const input=document.querySelector<HTMLInputElement>(".global-search-box input");input?.focus();input?.select();}};window.addEventListener("keydown",onGlobalSearchShortcut);return()=>window.removeEventListener("keydown",onGlobalSearchShortcut);},[]);
  const runGlobalSearch=async()=>{
   const term=globalSearchQuery.replace(/[%,()]/g," ").replace(/\\s+/g," ").trim().slice(0,80);
   const companyId=sessionStorage.getItem("zed-company-id")||"";
