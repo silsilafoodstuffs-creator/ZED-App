@@ -10,6 +10,7 @@ type DocumentShortcutActions = {
   openPriceHistory: (kind: "sale" | "purchase") => void;
   removeCurrentLine: () => void;
   openShortages: () => void;
+  addLine: () => void;
 };
 
 export function bindDocumentKeyboardShortcuts(actions: DocumentShortcutActions) {
@@ -24,6 +25,52 @@ export function bindDocumentKeyboardShortcuts(actions: DocumentShortcutActions) 
     if (event.ctrlKey && event.key === "Delete") {
       event.preventDefault();
       actions.removeCurrentLine();
+      return;
+    }
+    const workspace = target?.closest(".operation-workspace");
+    const row = target?.closest("tr");
+    const controlsIn = (scope: Element | null) => Array.from(scope?.querySelectorAll<HTMLElement>('input:not([disabled]),select:not([disabled]),textarea:not([disabled]),button:not([disabled]),[tabindex]:not([tabindex="-1"])') || []).filter(el => el.offsetParent !== null);
+    if (!event.ctrlKey && !event.altKey && !event.metaKey && row && ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End","Enter"].includes(event.key)) {
+      const rowControls = controlsIn(row);
+      const current = rowControls.indexOf(target as HTMLElement);
+      if (event.key === "Home" || event.key === "End") {
+        if (rowControls.length) { event.preventDefault(); rowControls[event.key === "Home" ? 0 : rowControls.length - 1].focus(); }
+        return;
+      }
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        if (rowControls.length && current >= 0) {
+          event.preventDefault();
+          const step = event.key === "ArrowRight" ? -1 : 1;
+          rowControls[Math.max(0, Math.min(rowControls.length - 1, current + step))]?.focus();
+        }
+        return;
+      }
+      if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+        const body = row.parentElement;
+        const rows = body ? Array.from(body.querySelectorAll("tr")) : [];
+        const column = Math.max(0, current);
+        const nextRow = rows[rows.indexOf(row) + (event.key === "ArrowDown" ? 1 : -1)];
+        const nextControl = controlsIn(nextRow || null)[column];
+        if (nextControl) { event.preventDefault(); nextControl.focus(); }
+        return;
+      }
+      if (event.key === "Enter" && typing) {
+        if (current >= 0 && current < rowControls.length - 1) {
+          event.preventDefault(); rowControls[current + 1].focus();
+        } else if (row === workspace?.querySelector("tbody tr:last-child")) {
+          event.preventDefault(); actions.addLine();
+          window.setTimeout(() => {
+            const rows = workspace?.querySelectorAll("tbody tr");
+            const last = rows?.[rows.length - 1];
+            controlsIn(last || null)[0]?.focus();
+          }, 0);
+        }
+        return;
+      }
+    }
+    if (event.key === "Escape") {
+      const close = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"] button[aria-label*="إغلاق"],[role="dialog"] button[title*="إغلاق"],.invoice-picker-backdrop button[aria-label*="إغلاق"]')).filter(el => el.offsetParent !== null).at(-1);
+      if (close) { event.preventDefault(); close.click(); }
       return;
     }
     if (typing && !event.key.startsWith("F")) return;
