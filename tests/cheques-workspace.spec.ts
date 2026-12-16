@@ -13,6 +13,7 @@ test("cheque workspace exposes book registration and cheque tracking without dem
  await expect(page.getByRole("heading",{name:"دفاتر الشيكات ومتابعتها"})).toBeVisible();
  await expect(page.getByText("تسجيل دفتر شيكات جديد")).toBeVisible();
  await expect(page.getByRole("button",{name:"متابعة الشيكات"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"تسجيل شيك وارد"})).toBeVisible();
  await page.getByRole("button",{name:"متابعة الشيكات"}).click();
  await expect(page.getByRole("columnheader",{name:"رقم الشيك"})).toBeVisible();
  expect(pageErrors).toEqual([]);
