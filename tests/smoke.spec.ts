@@ -224,7 +224,7 @@ test("visible navigation items do not route to pending placeholders", async ({ p
 test("F1 opens the global ERP search and searches the company catalog", async ({ page }) => {
   await loginAsAdmin(page);
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "F1", bubbles: true, cancelable: true })));
-  const search = page.getByLabel("البحث العام");
+  const search = page.getByRole("textbox", { name: "البحث العام" });
   await expect(search).toBeFocused();
   await search.fill("اختبار");
   await search.press("Enter");
@@ -239,6 +239,7 @@ test("F12 adds a new invoice line in the active sales document", async ({ page }
   await page.locator(".nav-item").filter({ hasText: "فواتير البيع" }).click();
   const lines = page.locator(".sales-invoice-lines tbody tr");
   await expect(lines).toHaveCount(1);
-  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "F12", bubbles: true, cancelable: true })));
+  await lines.locator("select").first().focus();
+  await lines.locator("select").first().dispatchEvent("keydown", { key: "F12", bubbles: true, cancelable: true });
   await expect(lines).toHaveCount(2);
 });
