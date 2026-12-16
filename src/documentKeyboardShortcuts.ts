@@ -6,6 +6,7 @@ type DocumentShortcutActions = {
   preview: () => void;
   post: () => void;
   addLine: () => void;
+  openMultiPicker: () => void;
   removeCurrentLine: () => void;
   openShortages: () => void;
 };
@@ -37,7 +38,7 @@ export function bindDocumentKeyboardShortcuts(actions: DocumentShortcutActions) 
       case "F8": event.preventDefault(); actions.post(); break;
       case "F9": event.preventDefault(); actions.openShortages(); break;
       case "F10": event.preventDefault(); window.print(); break;
-      case "F11": event.preventDefault(); actions.focusSearch(); break;
+      case "F11": event.preventDefault(); actions.openMultiPicker(); break;
       case "F12": event.preventDefault(); actions.addLine(); break;
       default: break;
     }
