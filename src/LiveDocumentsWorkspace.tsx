@@ -382,7 +382,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   kind,
   documentId:expandedDocId,
   focusSearch:()=>{const field=document.querySelector<HTMLInputElement>(".topbar input, .operation-workspace input[placeholder*='بحث'], .operation-workspace input[aria-label*='بحث']");field?.focus();field?.select();},
-  cycleUnit:()=>{const row=(document.activeElement as HTMLElement|null)?.closest("tr");const selects=Array.from(row?.querySelectorAll<HTMLSelectElement>("select")||[]);if(!selects.length)return;const current=selects.indexOf(document.activeElement as HTMLSelectElement);selects[(current+1)%selects.length]?.focus();},
+  cycleUnit:()=>{const row=(document.activeElement as HTMLElement|null)?.closest("tr");const selects=Array.from(row?.querySelectorAll<HTMLSelectElement>("select")||[]);const unitSelect=selects.find(select=>select.options.length>1);if(!unitSelect)return;const next=(unitSelect.selectedIndex+1)%unitSelect.options.length;unitSelect.selectedIndex=next;unitSelect.dispatchEvent(new Event("change",{bubbles:true}));unitSelect.focus();},
   preview:()=>{const selected=docs.find(d=>d.id===expandedDocId)||docs[0];if(selected)void toggleDetails(selected);else window.dispatchEvent(new CustomEvent("zed:document-command",{detail:{command:"item-preview",kind}}));},
   post:()=>{const selected=docs.find(d=>d.id===expandedDocId)||docs.find(d=>d.status==="draft");if(selected)void postDocument(selected);},
   addLine:()=>setLines(old=>[...old,blankLine()]),
