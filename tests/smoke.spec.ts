@@ -240,6 +240,6 @@ test("F12 adds a new invoice line in the active sales document", async ({ page }
   const lines = page.locator(".sales-invoice-lines tbody tr");
   await expect(lines).toHaveCount(1);
   await lines.locator("select").first().focus();
-  await lines.locator("select").first().dispatchEvent("keydown", { key: "F12", bubbles: true, cancelable: true });
+  await page.keyboard.press("F12");
   await expect(lines).toHaveCount(2);
 });
