@@ -13,6 +13,8 @@ test("users workspace displays the requested tab order and user management contr
   await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
 
   await expect(page.getByRole("heading", { name: "المستخدمين والصلاحيات", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "المهام السريعة" }).locator("button")).toHaveCount(10);
+  await expect(page.getByRole("navigation", { name: "المهام السريعة" })).toContainText("إلغاء المعاينة");
   const tabLabels = await page.locator(".users-tabs button").evaluateAll(buttons => buttons.map(button => Array.from(button.childNodes).filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent || "").join("").replace(/\s+/g, " ").trim()));
   expect(tabLabels).toEqual([
     "أنواع المستخدمين",
