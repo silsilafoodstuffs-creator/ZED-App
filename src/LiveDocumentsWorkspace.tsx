@@ -378,6 +378,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   preview:()=>{const selected=docs.find(d=>d.id===expandedDocId)||docs[0];if(selected)void toggleDetails(selected);else window.dispatchEvent(new CustomEvent("zed:document-command",{detail:{command:"item-preview",kind}}));},
   post:()=>{const selected=docs.find(d=>d.id===expandedDocId)||docs.find(d=>d.status==="draft");if(selected)void postDocument(selected);},
   addLine:()=>setLines(old=>[...old,blankLine()]),
+  openMultiPicker:()=>setItemPickerOpen(true),
   removeCurrentLine:()=>{const row=(document.activeElement as HTMLElement|null)?.closest("tr");const button=row?.querySelector<HTMLButtonElement>('button[title="حذف البند"]');if(button)button.click();},
   openShortages:()=>{if(kind==="sale"&&documentType==="invoice")setOpenCampaign("shortages");else window.dispatchEvent(new CustomEvent("zed:document-command",{detail:{command:"customer-shortages",kind}}));},
  }),[kind,documentType,docs,expandedDocId,postDocument,toggleDetails]);
