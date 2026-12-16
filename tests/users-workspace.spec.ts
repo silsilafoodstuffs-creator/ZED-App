@@ -29,7 +29,7 @@ test("users workspace displays the requested tab order and user management contr
   await expect(page.locator(".users-data-grid tbody")).toContainText("حساب خارجي");
   await expect(page.locator(".users-data-grid tbody")).toContainText("مالك المنشأة");
   await expect(page.getByPlaceholder("ابحث بالكود أو الاسم أو النوع أو الموظف...")).toBeVisible();
-  await expect(page.getByRole("button", { name: "تحديث", exact: true })).toBeVisible();
+  await expect(page.locator(".users-actions").getByRole("button", { name: "تحديث", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Excel / CSV", exact: true })).toBeVisible();
   await page.locator(".users-tabs button").filter({ hasText: "طلبات التسجيل" }).click();
   await expect(page.locator(".users-list-panel h3")).toHaveText("طلبات التسجيل");
@@ -69,7 +69,7 @@ test("users workspace displays the requested tab order and user management contr
       body: JSON.stringify({ status: "approved", activity_code: "Act01", user_code: "Usr0200002" })
     });
   });
-  await page.getByRole("button", { name: "تحديث", exact: true }).click();
+  await page.locator(".users-actions").getByRole("button", { name: "تحديث", exact: true }).click();
   await expect(page.getByRole("button", { name: "اعتماد الإدارة" })).toBeVisible();
   await page.getByRole("button", { name: "اعتماد الإدارة" }).click();
   await expect(page.locator(".users-feedback")).toContainText("تم اعتماد الطلب وإنشاء ارتباط المستخدم بالنشاط.");
@@ -126,7 +126,7 @@ test("activity owner approval is required before the admin approval step", async
       body: JSON.stringify({ status: "pending_admin", message: "تمت موافقة صاحب النشاط، والطلب بانتظار اعتماد الإدارة." })
     });
   });
-  await page.getByRole("button", { name: "تحديث", exact: true }).click();
+  await page.locator(".users-actions").getByRole("button", { name: "تحديث", exact: true }).click();
   await expect(page.getByRole("button", { name: "موافقة صاحب النشاط" })).toBeVisible();
   await expect(page.getByRole("button", { name: "اعتماد الإدارة" })).toHaveCount(0);
   await page.getByRole("button", { name: "موافقة صاحب النشاط" }).click();
