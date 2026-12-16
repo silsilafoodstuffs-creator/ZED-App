@@ -120,9 +120,10 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const loadData=async(showSpinner=true)=>{
   if(!live||!supabase){setLoading(false);return;}
   if(showSpinner)setLoading(true);
-  const [br,wh,it,un,pa,bal,res,documents,journals,purchaseOrders,deliveryRows,campaignRowsResult,discountLimitResult,shortageRows,datePermissionResult,stockRows]=await Promise.all([
+  const [br,wh,warehouseAccessRows,it,un,pa,bal,res,documents,journals,purchaseOrders,deliveryRows,campaignRowsResult,discountLimitResult,shortageRows,datePermissionResult,stockRows]=await Promise.all([
    supabase.from("erp_branches").select("id,branch_name").eq("company_id",companyId).eq("is_active",true),
    supabase.from("erp_warehouses").select("id,warehouse_code,warehouse_name,branch_id").eq("company_id",companyId).eq("is_active",true).order("warehouse_code"),
+   supabase.from("erp_user_branch_warehouse_access").select("warehouse_id,is_allowed,is_default").eq("company_id",companyId).eq("user_id",userId).eq("is_allowed",true),
    supabase.from("erp_items").select("id,item_code,item_name,base_unit,purchase_price,sale_price,tax_rate,discount_limit").eq("company_id",companyId).eq("is_active",true).order("item_code"),
    supabase.from("erp_item_units").select("id,item_id,unit_code,unit_name,conversion_factor,is_base_unit,is_selectable").eq("company_id",companyId).eq("is_active",true).eq("is_selectable",true).order("conversion_factor"),
    supabase.from("erp_parties").select("id,party_code,party_name,party_kind,can_be_customer,can_be_supplier,transaction_type,credit_limit,credit_days,credit_method,credit_invoice_count,credit_notes,opening_balance").eq("company_id",companyId).eq("is_active",true).order("party_name"),
@@ -138,7 +139,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
    kind==="sale"&&documentType==="invoice"?supabase.from("erp_user_permissions").select("allow_access,can_edit").eq("company_id",companyId).eq("user_id",userId).eq("menu_key","مبيعات::حركات::فاتورة بيع").maybeSingle():Promise.resolve({data:null,error:null}),
    kind==="sale"&&documentType==="invoice"?supabase.from("erp_inventory_movements").select("id",{count:"exact",head:true}).eq("company_id",companyId).gte("movement_date",today()+"T00:00:00").gt("quantity_in",0):Promise.resolve({data:[],error:null})
   ]);
-  const error=br.error||wh.error||it.error||un.error||pa.error||bal.error||res.error||documents.error||journals.error||purchaseOrders.error||deliveryRows.error||campaignRowsResult.error||discountLimitResult.error||shortageRows.error||datePermissionResult.error||stockRows.error;
+  const error=br.error||wh.error||warehouseAccessRows.error||it.error||un.error||pa.error||bal.error||res.error||documents.error||journals.error||purchaseOrders.error||deliveryRows.error||campaignRowsResult.error||discountLimitResult.error||shortageRows.error||datePermissionResult.error||stockRows.error;
   if(error){setMessage("تعذر تحميل بيانات التشغيل: "+error.message);setLoading(false);return;}
   const campaigns=(campaignRowsResult.data||[]) as any[];
   const campaignIds=campaigns.map(x=>x.id);
@@ -147,7 +148,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const campaignItemCounts=(campaignItemsResult.data||[]).reduce((acc:any,row:any)=>{acc[row.campaign_id]=(acc[row.campaign_id]||0)+1;return acc;},{});
   const countCampaignItems=(type:string)=>campaigns.filter(x=>x.campaign_type===type&&(campaignItemCounts[x.id]||0)>0).reduce((sum,x)=>sum+campaignItemCounts[x.id],0);
   const branchMap=new Map<string,string>((br.data||[]).map((b:any)=>[b.id,b.branch_name]));
-  const warehouseRows=(wh.data||[]).map((w:any)=>({...w,branchName:branchMap.get(w.branch_id)||"فرع غير محدد"}));
+  const allowedWarehouseRows=(warehouseAccessRows.data||[]) as any[];const allowedWarehouseIds=new Set(allowedWarehouseRows.map(row=>row.warehouse_id));const warehouseRows=(wh.data||[]).filter((w:any)=>allowedWarehouseIds.size?allowedWarehouseIds.has(w.id):canCreate).map((w:any)=>({...w,branchName:branchMap.get(w.branch_id)||"فرع غير محدد"}));if(!warehouseRows.length&&!canCreate)setMessage("لا توجد مخازن مسموح بها لهذا المستخدم؛ راجع صلاحيات المخازن.");
   setWarehouses(warehouseRows);setItems((it.data||[]) as Item[]);setUnits((un.data||[]) as Unit[]);setParties((pa.data||[]) as Party[]);
   setBalances((bal.data||[]) as Balance[]);setReservations((res.data||[]) as Reservation[]);setDocs((documents.data||[]) as Doc[]);setDocTotal(documents.count||0);setPurchaseOrderSources((purchaseOrders.data||[]) as PurchaseOrderSource[]);
   setDeliveryPeriods((deliveryRows.data||[]) as DeliveryPeriod[]);
@@ -157,7 +158,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   setSalesOfferPriority(!offerPriorityRow?true:Boolean(offerPriorityRow.is_enabled)&&String(offerPriorityRow.policy_value??"true").toLowerCase()!=="false");
   const dp=discountLimitResult.data as any;setInvoiceDiscountLimits({item:Number(dp?.max_item_discount_percent)||0,invoice:Number(dp?.max_invoice_discount_percent)||0,monthly:Number(dp?.max_monthly_discount_percent)||0});setShortageCount((shortageRows as any).count||(shortageRows.data||[]).length);setCanEditInvoiceDate(Boolean(datePermissionResult.data?.allow_access&&datePermissionResult.data?.can_edit));setStockTodayCount((stockRows as any).count||(stockRows.data||[]).length);
   const jm:Record<string,string>={};for(const j of journals.data||[])if(j.source_id)jm[j.source_id]=j.id;setJournalIds(jm);
-  setWarehouseId(old=>warehouseRows.some((w:any)=>w.id===old)?old:(warehouseRows[0]?.id||""));
+  const defaultWarehouseId=allowedWarehouseRows.find(row=>row.is_default&&warehouseRows.some((w:any)=>w.id===row.warehouse_id))?.warehouse_id||"";setWarehouseId(old=>warehouseRows.some((w:any)=>w.id===old)?old:(defaultWarehouseId||warehouseRows[0]?.id||""));
   setPartyId(old=>(pa.data||[]).some((p:any)=>p.id===old&&(kind==="sale"?p.can_be_customer:p.can_be_supplier))?old:"");
   setPurchaseOrderId(old=>(purchaseOrders.data||[]).some((p:any)=>p.id===old)?old:"");
   setLoading(false);
