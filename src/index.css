@@ -2477,3 +2477,41 @@ body :where(.login-frame,.login-layout){min-height:0}
  .topbar .crumb .topbar-brand-logo{width:24px;height:24px}
 }
 @media(max-width:950px){.executive-live-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Material Dashboard inspired isolated preview skin */
+:root{--md-primary:#5e35b1;--md-primary-dark:#4527a0;--md-accent:#ff9800;--md-text:#344767;--md-muted:#7b809a;--md-bg:#f0f2f5;--md-border:#e6e8ef}
+html,body,#root{min-height:100%;background:var(--md-bg)!important;color:var(--md-text)!important}
+body{font-family:'Tajawal',sans-serif!important}
+.shell{background:var(--md-bg)!important}
+.sidebar{background:#fff!important;color:var(--md-text)!important;border-left:1px solid var(--md-border)!important;box-shadow:0 2px 12px #1b25590a!important;padding-top:18px!important}
+.brand{border-bottom:1px solid var(--md-border)!important}
+.brand-copy b{color:var(--md-primary)!important}
+.brand-copy span,.nav-group>small{color:var(--md-muted)!important}
+.workspace{background:#f7f5fb!important;border:1px solid var(--md-border)!important;color:var(--md-text)!important}
+.workspace-copy b{color:var(--md-text)!important}
+.workspace-copy span{color:var(--md-muted)!important}
+.nav-item{color:#596579!important;border-radius:8px!important;font-weight:600!important}
+.nav-item:hover{background:#f4f0fa!important;color:var(--md-primary)!important}
+.nav-item.active{background:linear-gradient(90deg,#7e57c2,#5e35b1)!important;color:#fff!important;box-shadow:0 4px 12px #5e35b133!important}
+.nav-item.active i{background:#ffffff25!important}
+.sidebar-bottom .help-card{background:#f8f5fc!important;border:1px solid var(--md-border)!important;color:var(--md-text)!important}
+main,.main,.content{color:var(--md-text)!important}
+.topbar,.top-header,header.topbar{background:#fff!important;box-shadow:0 2px 10px #1b25590a!important;border-bottom:1px solid var(--md-border)!important}
+.content{background:transparent!important}
+.welcome-row{background:transparent!important}
+.welcome-row h1,.content h1,.content h2,.content h3{color:var(--md-text)}
+.eyebrow{color:var(--md-primary)!important}
+button.btn-primary,.btn-primary,.login-submit{background:linear-gradient(90deg,#7e57c2,#5e35b1)!important;color:#fff!important;border-radius:8px!important;box-shadow:0 4px 10px #5e35b12b!important}
+button:not(.nav-item):focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #9575cd!important;outline-offset:2px}
+.content section:not(.about-program):not(.executive-live-empty){border-radius:12px}
+.content article,.metric-card,.stat-card,.dashboard-card,.summary-card,.report-card,.panel,.card,.workspace-card{border:1px solid var(--md-border)!important;border-radius:12px!important;box-shadow:0 2px 8px #1b255908!important;background:#fff!important}
+table{border-collapse:separate!important;border-spacing:0!important}
+thead th,table thead th,.data-grid thead th{background:#f5f3f9!important;color:#4b3b61!important;font-weight:800!important;border-bottom:1px solid #d9d3e3!important}
+tbody td,table tbody td{border-bottom:1px solid #eceef3!important;color:#344767!important}
+tbody tr:hover{background:#faf8fd!important}
+input,select,textarea{border-color:#d9dce5!important;border-radius:7px!important}
+footer{color:var(--md-muted)!important}
+.pending-workspace{background:#fff!important;border:1px solid var(--md-border)!important;border-radius:12px!important}
+body:after{content:"وضع معاينة مستقل • بيانات المنشأة غير متصلة • لا يتم الحفظ أو التعديل على الأصل";position:fixed;bottom:8px;left:12px;z-index:99999;background:#fff;border:1px solid #ddd6eb;border-radius:8px;padding:7px 11px;color:#5e35b1;font:700 11px 'Tajawal',sans-serif;box-shadow:0 3px 12px #00000012;pointer-events:none}
+@media(max-width:760px){body:after{bottom:4px;left:4px;font-size:9px;padding:5px 7px}}
