@@ -442,6 +442,8 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     return true;
   };
 
+    if (!isSupabaseConfigured) return <AuthContext.Provider value={{signOut: async () => true}}>{children}</AuthContext.Provider>;
+
     if (!ready || busy && !session) {
     return <div className="login-screen" dir="rtl"><div className="login-form-heading"><h2>زد</h2><p>جارٍ تجهيز مساحة العمل الآمنة...</p></div></div>;
   }
