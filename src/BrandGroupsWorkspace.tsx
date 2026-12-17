@@ -74,7 +74,7 @@ export default function BrandGroupsWorkspace(){
     ?await supabase.from("erp_brand_groups").update(payload).eq("id",editor.id).eq("company_id",companyId).select("id").single()
     :await supabase.from("erp_brand_groups").insert({...payload,company_id:companyId}).select("id,group_code").single();
    if(result.error)throw result.error;
-   setEditor(null);setNotice(editor?.id?"تم تحديث بيانات المجموعة.":"تم إنشاء المجموعة بالكود "+value(result.data?.group_code)+".");await load();
+   setEditor(null);setNotice(editor?.id?"تم تحديث بيانات المجموعة.":"تم إنشاء المجموعة بالكود "+value((result.data as any)?.group_code)+".");await load();
   }catch(e:any){setError("تعذر حفظ المجموعة: "+(e?.message||String(e)));}
   finally{setSaving(false);}
  };
