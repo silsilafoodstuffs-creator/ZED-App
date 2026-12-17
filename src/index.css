@@ -2521,3 +2521,31 @@ body :where(.login-frame,.login-layout){min-height:0}
 @media(max-width:800px){
   .module-table-card,.operation-table-card{max-height:min(58vh,calc(100vh - 250px))}
 }
+
+
+/* Unified grid viewport: keep every table header visible while rows scroll inside the grid. */
+main .content :where([class*="table-wrap"], [class*="table-scroll"], .table-wrap) {
+  max-height: min(64vh, calc(100vh - 300px));
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+main .content :where([class*="table-wrap"], [class*="table-scroll"], .table-wrap) table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+main .content :where([class*="table-wrap"], [class*="table-scroll"], .table-wrap) thead th {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  background-clip: padding-box;
+}
+main .content :where([class*="table-wrap"], [class*="table-scroll"], .table-wrap) thead {
+  position: relative;
+  z-index: 7;
+}
+@media (max-width: 800px) {
+  main .content :where([class*="table-wrap"], [class*="table-scroll"], .table-wrap) {
+    max-height: min(58vh, calc(100vh - 250px));
+  }
+}
