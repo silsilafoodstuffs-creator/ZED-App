@@ -70,6 +70,28 @@ const catalogs:Record<string,{title:string;desc:string;columns:string[];rows:Row
  {n:5,code:"2",name:"الالتزامات",level:"رئيسي",nature:"دائن",debit:"0",credit:"430,000",status:"نشط"},
  {n:6,code:"3",name:"حقوق الملكية",level:"رئيسي",nature:"دائن",debit:"0",credit:"820,000",status:"نشط"}]}
 };
+
+const demoNames = ["مؤسسة الهدى","شركة الصفوة","مخازن الرواد","النور للتجارة","المدينة للتوزيع","الوفاء التجارية","أولاد حسن","البركة الحديثة","الأمل للتوريدات","الفجر للتجارة","الفتح للتوزيع","المستقبل"];
+for (const [catalogName, catalog] of Object.entries(catalogs)) {
+  const seedRows = [...catalog.rows];
+  catalog.rows = Array.from({ length: 60 }, (_, index) => {
+    const seed = seedRows[index % seedRows.length];
+    const row: Row = { ...seed, n: index + 1 };
+    const suffix = String(index + 1).padStart(4, "0");
+    if ("code" in row) row.code = String(row.code).replace(/\\d+$/, "") + suffix;
+    if ("name" in row) row.name = index < seedRows.length ? String(seed.name) : String(seed.name) + " - " + demoNames[index % demoNames.length];
+    if ("party" in row && index >= seedRows.length) row.party = String(row.party) + " " + (index + 1);
+    if ("phone" in row) row.phone = "01" + String(100000000 + index * 7919).slice(0, 9);
+    if ("date" in row && index >= seedRows.length) row.date = "2026/12/" + String((index % 28) + 1).padStart(2, "0");
+    return row;
+  });
+}
+catalogs["أوامر البيع"] = { title:"أوامر البيع", desc:"أوامر بيع تجريبية بمراحل تنفيذ وتسليم متنوعة.", columns:["م","رقم الأمر","التاريخ","العميل","عدد الأصناف","القيمة","موعد التسليم","الحالة"], rows:Array.from({length:60},(_,i)=>({n:i+1,code:"SO-"+String(2026)+"-"+String(1001+i),date:"2026/12/"+String(i%28+1).padStart(2,"0"),party:demoNames[i%demoNames.length],lines:String(i%18+1),total:(1250+i*375).toLocaleString("en-US"),delivery:"خلال "+(i%5+1)+" أيام",status:["جديد","قيد التجهيز","جاهز للتسليم","مكتمل","ملغي"][i%5]}))};
+catalogs["أوامر الشراء"] = { title:"أوامر الشراء", desc:"طلبات توريد تجريبية موزعة على الموردين وحالات الاعتماد.", columns:["م","رقم الأمر","التاريخ","المورد","عدد الأصناف","القيمة","تاريخ التوريد","الحالة"], rows:Array.from({length:60},(_,i)=>({n:i+1,code:"PO-"+String(2026)+"-"+String(501+i),date:"2026/12/"+String(i%28+1).padStart(2,"0"),party:demoNames[(i+3)%demoNames.length],lines:String(i%22+1),total:(2450+i*525).toLocaleString("en-US"),delivery:"2026/12/"+String(i%28+1).padStart(2,"0"),status:["مسودة","بانتظار الاعتماد","معتمد","تم الاستلام","مغلق"][i%5]}))};
+catalogs["مرتجعات البيع"] = { title:"مرتجعات البيع", desc:"سجلات مرتجعات تجريبية مرتبطة بفواتير البيع وأسباب الإرجاع.", columns:["م","رقم المرتجع","التاريخ","العميل","الفاتورة الأصلية","القيمة","سبب الإرجاع","الحالة"], rows:Array.from({length:60},(_,i)=>({n:i+1,code:"SR-"+String(2026)+"-"+String(301+i),date:"2026/12/"+String(i%28+1).padStart(2,"0"),party:demoNames[i%demoNames.length],invoice:"SAL-2026-"+String(125-i%90).padStart(5,"0"),total:(250+i*85).toLocaleString("en-US"),reason:["تالف","خطأ في الصنف","زيادة كمية","انتهاء صلاحية"][i%4],status:["قيد المراجعة","معتمد","مرفوض","مكتمل"][i%4]}))};
+catalogs["المخازن"] = { title:"المخازن", desc:"دليل المخازن ومواقع التخزين والسعات التشغيلية.", columns:["م","كود المخزن","اسم المخزن","المحافظة","المسؤول","عدد الأصناف","السعة","الحالة"], rows:Array.from({length:60},(_,i)=>({n:i+1,code:"WH-"+String(i+1).padStart(3,"0"),name:["المخزن الرئيسي","مخزن التوزيع","مخزن المرتجعات","مخزن فرعي"][i%4]+" "+(i+1),city:["القاهرة","الجيزة","القليوبية","الإسكندرية","الشرقية"][i%5],manager:demoNames[i%demoNames.length],count:String(120+i*7),capacity:(5000+i*250).toLocaleString("en-US"),status:i%13===0?"موقوف":"نشط"}))};
+catalogs["المستخدمون"] = { title:"المستخدمون والصلاحيات", desc:"حسابات تجريبية وأدوار وحالات دخول وصلاحيات.", columns:["م","كود المستخدم","اسم المستخدم","الدور","القسم","آخر دخول","الحالة"], rows:Array.from({length:60},(_,i)=>({n:i+1,code:"USR-"+String(i+1).padStart(4,"0"),name:["مدير النظام","مسؤول المبيعات","محاسب عام","أمين المخزن","مسؤول المشتريات"][i%5]+" "+(i+1),role:["مدير","مشرف","مستخدم","مراجع"][i%4],dept:["الإدارة","المبيعات","الحسابات","المخازن","المشتريات"][i%5],date:"2026/12/"+String(i%18+1).padStart(2,"0"),status:i%11===0?"موقوف":"نشط"}))};
+
 const tabs=Object.keys(catalogs);
 export default function DemoDataWorkspace(){
  const [tab,setTab]=useState(tabs[0]),[query,setQuery]=useState("");
@@ -77,7 +99,7 @@ export default function DemoDataWorkspace(){
  const rows=useMemo(()=>data.rows.filter(row=>Object.values(row).join(" ").toLowerCase().includes(query.trim().toLowerCase())),[data,query]);
  const exportCsv=()=>{const csv=[data.columns.join(","),...rows.map(row=>data.columns.map((_,i)=>JSON.stringify(Object.values(row)[i]??"")).join(","))].join("\n");const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=tab+".csv";a.click();URL.revokeObjectURL(url);};
  return <section className="demo-data-workspace" dir="rtl">
-  <div className="demo-data-banner"><div><small>بيئة عرض مستقلة · بيانات افتراضية</small><h2>مركز البيانات التجريبية لزد</h2><p>سجلات مترابطة تمثيلية لمراجعة شكل الجداول وكثافة البيانات وتنوع الحالات قبل اعتماد التصميم.</p></div><span>DEMO DATA</span></div>
+  <div className="demo-data-banner"><div><small>بيئة عرض مستقلة · بيانات افتراضية</small><h2>قاعدة البيانات التجريبية الموسعة لزد</h2><p>مجموعة موسعة من السجلات التجريبية عبر بيانات رئيسية وحركات بيع وشراء ومخزون وموارد بشرية وحسابات؛ للاختبار البصري والمقارنة فقط.</p></div><span>DEMO DATA</span></div>
   <div className="demo-data-kpis"><article><Users/><small>العملاء</small><b>1,248</b><em>سجل تجريبي</em></article><article><Truck/><small>الموردون</small><b>86</b><em>سجل تجريبي</em></article><article><Package/><small>الأصناف</small><b>2,430</b><em>صنف ووحدة</em></article><article><ShoppingCart/><small>مستندات الشهر</small><b>684</b><em>بيع وشراء</em></article><article><Boxes/><small>قيمة المخزون</small><b>2.84 م</b><em>جنيه مصري</em></article><article><Wallet/><small>صافي المبيعات</small><b>4.62 م</b><em>جنيه مصري</em></article></div>
   <div className="demo-data-tabs">{tabs.map(name=><button key={name} className={tab===name?"active":""} onClick={()=>{setTab(name);setQuery("");}}>{name}</button>)}</div>
   <div className="demo-data-table-card"><header><div><h3>{data.title}</h3><p>{data.desc}</p></div><div className="demo-data-actions"><label><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث داخل السجلات..."/></label><button onClick={exportCsv}><Download size={16}/> تصدير CSV</button></div></header>
