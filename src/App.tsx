@@ -40,7 +40,7 @@ const LiveHrStructureWorkspace = lazy(() => import("./LiveHrStructureWorkspace")
 const ExecutiveDashboard = lazy(() => import("./ExecutiveDashboard"));
 const FinancialReportsWorkspace = lazy(() => import("./FinancialReportsWorkspace"));
 import zed_LOGO, { ZED_LOGO_WHITE } from "./brand";
-import AuthGate, { useAuth } from "./AuthGate";
+import { useAuth } from "./AuthGate";
 import { supabase } from "./supabase";
 import { CheckCircle2, MapPin, Heart, LogOut, Info, PanelRightClose, PanelRightOpen, Activity, ArrowDownLeft, ArrowUpLeft, Bell, Boxes, BriefcaseBusiness, Building2, CalendarDays, ChevronDown, ChevronLeft, CircleHelp, ClipboardList, Command, CreditCard, Download, FileBarChart, Home, LayoutDashboard, LifeBuoy, Menu, Package, Plus, ReceiptText, Search, Settings2, ShoppingBag, ShoppingCart, Sparkles, Truck, Users, Wallet, X, LockKeyhole, Eye, EyeOff, Mail, ShieldCheck, GitBranch, Layers3, Tags, Award, UserRoundCog, KeyRound, SlidersHorizontal, RefreshCw, Scale } from "lucide-react";
 
@@ -247,4 +247,4 @@ return <div className="shell">
   {exitDialog&&<div className="dialog-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setExitDialog(false)}}><section className="exit-dialog" role="dialog" aria-modal="true" aria-labelledby="exit-dialog-title"><p id="exit-dialog-title" className="exit-dialog-question">هل ترغب في تسجيل الخروج من البرنامج؟</p><div className="exit-dialog-actions"><button className="exit-confirm" onClick={()=>{void (async()=>{const signedOut=await auth?.signOut();if(signedOut!==false)setExitDialog(false);})();}}>نعم</button><button className="exit-no" onClick={()=>setExitDialog(false)}>لا</button><button className="exit-cancel" onClick={()=>setExitDialog(false)}>إلغاء</button></div></section></div>}
  </div>
 }
-export default function App(){return <AuthGate><AppContent/></AuthGate>; }
+export default function App(){return <AppContent/>; }
