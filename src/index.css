@@ -2477,3 +2477,37 @@ body :where(.login-frame,.login-layout){min-height:0}
  .topbar .crumb .topbar-brand-logo{width:24px;height:24px}
 }
 @media(max-width:950px){.executive-live-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Argon Dashboard Material UI inspired visual system — isolated preview */
+:root{--argon-primary:#5e72e4;--argon-primary-dark:#324cdd;--argon-text:#344767;--argon-muted:#8898aa;--argon-bg:#f8f9fe;--argon-border:#e9ecef}
+html,body,#root{min-height:100%;background:var(--argon-bg)!important;color:var(--argon-text)!important}
+body{font-family:'Tajawal',sans-serif!important;background:#f8f9fe!important}
+.sidebar{background:#fff!important;color:var(--argon-text)!important;border:0!important;border-radius:16px!important;box-shadow:0 0 2rem 0 #32325d0d!important;margin:16px!important}
+.brand{border-bottom:1px solid #f0f2f5!important}
+.brand-copy b{color:#32325d!important}
+.brand-copy span,.nav-group>small{color:#8898aa!important}
+.workspace{background:#f6f9fc!important;border:1px solid #e9ecef!important;color:#344767!important;border-radius:10px!important}
+.workspace-copy b{color:#344767!important}.workspace-copy span{color:#8898aa!important}
+.nav-item{color:#525f7f!important;border-radius:8px!important;font-weight:600!important;margin:2px 0!important}
+.nav-item:hover{background:#f6f9fc!important;color:#5e72e4!important}
+.nav-item.active{background:linear-gradient(87deg,#5e72e4 0,#825ee4 100%)!important;color:#fff!important;box-shadow:0 4px 6px #32325d1c!important}
+.nav-item.active i{background:#ffffff25!important}
+.sidebar-bottom .help-card{background:#f6f9fc!important;border:1px solid #e9ecef!important;color:#344767!important;border-radius:10px!important}
+.shell{background:#f8f9fe!important}
+.topbar,.top-header,header.topbar{background:transparent!important;box-shadow:none!important;border:0!important}
+.content{background:transparent!important;color:#344767!important}
+.welcome-row{background:transparent!important}
+.welcome-row h1,.content h1,.content h2,.content h3{color:#32325d!important}
+.eyebrow{color:#5e72e4!important}
+button.btn-primary,.btn-primary,.login-submit{background:linear-gradient(87deg,#5e72e4 0,#825ee4 100%)!important;color:#fff!important;border-radius:8px!important;box-shadow:0 4px 6px #32325d1c!important}
+.content article,.metric-card,.stat-card,.dashboard-card,.summary-card,.report-card,.panel,.card,.workspace-card,.pending-workspace{background:#fff!important;border:0!important;border-radius:12px!important;box-shadow:0 0 2rem 0 #32325d0d!important}
+table{border-collapse:separate!important;border-spacing:0!important}
+thead th,table thead th,.data-grid thead th{background:#f6f9fc!important;color:#525f7f!important;font-weight:800!important;border-bottom:1px solid #e9ecef!important}
+tbody td,table tbody td{border-bottom:1px solid #e9ecef!important;color:#344767!important}
+tbody tr:hover{background:#f6f9fc!important}
+input,select,textarea{border-color:#cad1d7!important;border-radius:6px!important}
+button:not(.nav-item):focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #5e72e4!important;outline-offset:2px}
+footer{color:#8898aa!important}
+body:after{content:"معاينة Argon مستقلة • بيانات تجريبية • لا اتصال بقاعدة البيانات";position:fixed;bottom:8px;left:12px;z-index:99999;background:#fff;border:1px solid #e9ecef;border-radius:8px;padding:7px 11px;color:#5e72e4;font:700 11px 'Tajawal',sans-serif;box-shadow:0 3px 12px #00000012;pointer-events:none}
+@media(max-width:760px){body:after{bottom:4px;left:4px;font-size:9px;padding:5px 7px}}
