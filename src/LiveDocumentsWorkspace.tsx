@@ -1,6 +1,7 @@
 import { Fragment,useEffect,useMemo,useState } from "react";
 import { CheckCircle2,Eye,FileText,Package,Plus,RefreshCw,RotateCcw,Save,ShoppingCart,ShoppingBag,Trash2 } from "lucide-react";
 import { supabase } from "./supabase";
+import { bindDocumentKeyboardShortcuts } from "./documentKeyboardShortcuts";
 
 type Kind="sale"|"purchase";
 type Item={id:string;item_code:string;item_name:string;base_unit:string;purchase_price:number;sale_price:number;tax_rate:number;discount_limit?:number};
@@ -70,6 +71,17 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const [shortageItems,setShortageItems]=useState<any[]>([]);
  const [notes,setNotes]=useState("");
  const [lines,setLines]=useState<Line[]>([blankLine()]);
+ const [priceHistory,setPriceHistory]=useState<Array<{documentNumber:string;date:string;partyName:string;quantity:number;unitPrice:number}>>([]);
+ const [priceHistoryTitle,setPriceHistoryTitle]=useState("");
+ const [priceHistoryOpen,setPriceHistoryOpen]=useState(false);
+ const [priceHistoryLoading,setPriceHistoryLoading]=useState(false);
+ const [stockInfo,setStockInfo]=useState<{itemName:string;rows:Array<{warehouse:string;onHand:number;reserved:number;available:number}>}|null>(null);
+ const [supplierBenefits,setSupplierBenefits]=useState<Array<{entry_date:string;entry_type:string;description:string;base_amount:number;variance_percent:number;commission_amount:number;due_date:string|null;status:string}>>([]);
+ const [supplierBenefitsOpen,setSupplierBenefitsOpen]=useState(false);
+ const [supplierBenefitsLoading,setSupplierBenefitsLoading]=useState(false);
+ const [supplierBenefitsPeriod,setSupplierBenefitsPeriod]=useState("all");
+ const [supplierBenefitsMonth,setSupplierBenefitsMonth]=useState(today().slice(0,7));
+ const [supplierBenefitsType,setSupplierBenefitsType]=useState("all");
  const [loading,setLoading]=useState(live);
  const [saving,setSaving]=useState(false);
  const [message,setMessage]=useState("");
@@ -108,9 +120,10 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const loadData=async(showSpinner=true)=>{
   if(!live||!supabase){setLoading(false);return;}
   if(showSpinner)setLoading(true);
-  const [br,wh,it,un,pa,bal,res,documents,journals,purchaseOrders,deliveryRows,campaignRowsResult,discountLimitResult,shortageRows,datePermissionResult,stockRows]=await Promise.all([
+  const [br,wh,warehouseAccessRows,it,un,pa,bal,res,documents,journals,purchaseOrders,deliveryRows,campaignRowsResult,discountLimitResult,shortageRows,datePermissionResult,stockRows]=await Promise.all([
    supabase.from("erp_branches").select("id,branch_name").eq("company_id",companyId).eq("is_active",true),
    supabase.from("erp_warehouses").select("id,warehouse_code,warehouse_name,branch_id").eq("company_id",companyId).eq("is_active",true).order("warehouse_code"),
+   supabase.from("erp_user_branch_warehouse_access").select("warehouse_id,is_allowed,is_default").eq("company_id",companyId).eq("user_id",userId).eq("is_allowed",true),
    supabase.from("erp_items").select("id,item_code,item_name,base_unit,purchase_price,sale_price,tax_rate,discount_limit").eq("company_id",companyId).eq("is_active",true).order("item_code"),
    supabase.from("erp_item_units").select("id,item_id,unit_code,unit_name,conversion_factor,is_base_unit,is_selectable").eq("company_id",companyId).eq("is_active",true).eq("is_selectable",true).order("conversion_factor"),
    supabase.from("erp_parties").select("id,party_code,party_name,party_kind,can_be_customer,can_be_supplier,transaction_type,credit_limit,credit_days,credit_method,credit_invoice_count,credit_notes,opening_balance").eq("company_id",companyId).eq("is_active",true).order("party_name"),
@@ -126,7 +139,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
    kind==="sale"&&documentType==="invoice"?supabase.from("erp_user_permissions").select("allow_access,can_edit").eq("company_id",companyId).eq("user_id",userId).eq("menu_key","مبيعات::حركات::فاتورة بيع").maybeSingle():Promise.resolve({data:null,error:null}),
    kind==="sale"&&documentType==="invoice"?supabase.from("erp_inventory_movements").select("id",{count:"exact",head:true}).eq("company_id",companyId).gte("movement_date",today()+"T00:00:00").gt("quantity_in",0):Promise.resolve({data:[],error:null})
   ]);
-  const error=br.error||wh.error||it.error||un.error||pa.error||bal.error||res.error||documents.error||journals.error||purchaseOrders.error||deliveryRows.error||campaignRowsResult.error||discountLimitResult.error||shortageRows.error||datePermissionResult.error||stockRows.error;
+  const error=br.error||wh.error||warehouseAccessRows.error||it.error||un.error||pa.error||bal.error||res.error||documents.error||journals.error||purchaseOrders.error||deliveryRows.error||campaignRowsResult.error||discountLimitResult.error||shortageRows.error||datePermissionResult.error||stockRows.error;
   if(error){setMessage("تعذر تحميل بيانات التشغيل: "+error.message);setLoading(false);return;}
   const campaigns=(campaignRowsResult.data||[]) as any[];
   const campaignIds=campaigns.map(x=>x.id);
@@ -135,7 +148,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const campaignItemCounts=(campaignItemsResult.data||[]).reduce((acc:any,row:any)=>{acc[row.campaign_id]=(acc[row.campaign_id]||0)+1;return acc;},{});
   const countCampaignItems=(type:string)=>campaigns.filter(x=>x.campaign_type===type&&(campaignItemCounts[x.id]||0)>0).reduce((sum,x)=>sum+campaignItemCounts[x.id],0);
   const branchMap=new Map<string,string>((br.data||[]).map((b:any)=>[b.id,b.branch_name]));
-  const warehouseRows=(wh.data||[]).map((w:any)=>({...w,branchName:branchMap.get(w.branch_id)||"فرع غير محدد"}));
+  const allowedWarehouseRows=(warehouseAccessRows.data||[]) as any[];const allowedWarehouseIds=new Set(allowedWarehouseRows.map(row=>row.warehouse_id));const warehouseRows=(wh.data||[]).filter((w:any)=>allowedWarehouseIds.size?allowedWarehouseIds.has(w.id):canCreate).map((w:any)=>({...w,branchName:branchMap.get(w.branch_id)||"فرع غير محدد"}));if(!warehouseRows.length&&!canCreate)setMessage("لا توجد مخازن مسموح بها لهذا المستخدم؛ راجع صلاحيات المخازن.");
   setWarehouses(warehouseRows);setItems((it.data||[]) as Item[]);setUnits((un.data||[]) as Unit[]);setParties((pa.data||[]) as Party[]);
   setBalances((bal.data||[]) as Balance[]);setReservations((res.data||[]) as Reservation[]);setDocs((documents.data||[]) as Doc[]);setDocTotal(documents.count||0);setPurchaseOrderSources((purchaseOrders.data||[]) as PurchaseOrderSource[]);
   setDeliveryPeriods((deliveryRows.data||[]) as DeliveryPeriod[]);
@@ -145,7 +158,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   setSalesOfferPriority(!offerPriorityRow?true:Boolean(offerPriorityRow.is_enabled)&&String(offerPriorityRow.policy_value??"true").toLowerCase()!=="false");
   const dp=discountLimitResult.data as any;setInvoiceDiscountLimits({item:Number(dp?.max_item_discount_percent)||0,invoice:Number(dp?.max_invoice_discount_percent)||0,monthly:Number(dp?.max_monthly_discount_percent)||0});setShortageCount((shortageRows as any).count||(shortageRows.data||[]).length);setCanEditInvoiceDate(Boolean(datePermissionResult.data?.allow_access&&datePermissionResult.data?.can_edit));setStockTodayCount((stockRows as any).count||(stockRows.data||[]).length);
   const jm:Record<string,string>={};for(const j of journals.data||[])if(j.source_id)jm[j.source_id]=j.id;setJournalIds(jm);
-  setWarehouseId(old=>warehouseRows.some((w:any)=>w.id===old)?old:(warehouseRows[0]?.id||""));
+  const defaultWarehouseId=allowedWarehouseRows.find(row=>row.is_default&&warehouseRows.some((w:any)=>w.id===row.warehouse_id))?.warehouse_id||"";setWarehouseId(old=>warehouseRows.some((w:any)=>w.id===old)?old:(defaultWarehouseId||warehouseRows[0]?.id||""));
   setPartyId(old=>(pa.data||[]).some((p:any)=>p.id===old&&(kind==="sale"?p.can_be_customer:p.can_be_supplier))?old:"");
   setPurchaseOrderId(old=>(purchaseOrders.data||[]).some((p:any)=>p.id===old)?old:"");
   setLoading(false);
@@ -369,6 +382,90 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   if(error)setMessage("تعذر إلغاء المسودة: "+error.message);else if(!data)setMessage("لم يؤكد الخادم إلغاء المستند؛ ربما تغيرت حالته أو لا تملك الصلاحية.");else{setMessage("تم إلغاء المسودة وتحرير الحجوزات المرتبطة بها.");await loadData(false);}
   setSaving(false);
  };
+ useEffect(()=>bindDocumentKeyboardShortcuts({
+  kind,
+  documentId:expandedDocId,
+  focusSearch:()=>{const field=document.querySelector<HTMLInputElement>(".topbar input, .operation-workspace input[placeholder*='بحث'], .operation-workspace input[aria-label*='بحث']");field?.focus();field?.select();},
+  cycleUnit:()=>{const row=(document.activeElement as HTMLElement|null)?.closest("tr");const unitSelect=row?.querySelector<HTMLSelectElement>("select.cell-input:not(.item-name)");if(!unitSelect||unitSelect.disabled||unitSelect.options.length<2)return;const next=(unitSelect.selectedIndex+1)%unitSelect.options.length;unitSelect.selectedIndex=next;unitSelect.dispatchEvent(new Event("change",{bubbles:true}));unitSelect.focus();},
+  preview:()=>{const selected=docs.find(d=>d.id===expandedDocId)||docs[0];if(selected)void toggleDetails(selected);else window.dispatchEvent(new CustomEvent("zed:document-command",{detail:{command:"item-preview",kind}}));},
+  post:()=>{const selected=docs.find(d=>d.id===expandedDocId)||docs.find(d=>d.status==="draft");if(selected)void postDocument(selected);},
+  addLine:()=>{setLines(old=>[...old,blankLine()]);window.setTimeout(()=>{const rows=document.querySelectorAll(".sales-invoice-lines tbody tr");rows[rows.length-1]?.querySelector<HTMLElement>("select")?.focus();},0);},
+  openMultiPicker:()=>setItemPickerOpen(true),
+  openPriceHistory:(historyKind:Kind)=>void loadPriceHistory(historyKind),
+  removeCurrentLine:()=>{const row=(document.activeElement as HTMLElement|null)?.closest("tr");const button=row?.querySelector<HTMLButtonElement>('button[title="حذف البند"]');if(button)button.click();},
+  openShortages:()=>{if(kind==="sale"&&documentType==="invoice")setOpenCampaign("shortages");else window.dispatchEvent(new CustomEvent("zed:document-command",{detail:{command:"customer-shortages",kind}}));},
+ }),[kind,documentType,docs,expandedDocId,postDocument,toggleDetails]);
+
+ const loadPriceHistory=async(historyKind:Kind)=>{
+  if(!live||!supabase){setMessage("سجل الدخول لعرض سجل الأسعار الفعلي.");return;}
+  const active=document.activeElement as HTMLElement|null;
+  const row=active?.closest("tr")||null;
+  const bodyRows=row?.parentElement?.querySelectorAll("tr");
+  const rowIndex=row&&bodyRows?Array.from(bodyRows).indexOf(row):0;
+  const itemId=lines[rowIndex]?.itemId||lines.find(line=>line.itemId)?.itemId||"";
+  const item=items.find(entry=>entry.id===itemId);
+  if(!itemId||!item){setMessage("اختر صنفًا أولًا لعرض آخر الأسعار.");return;}
+  setPriceHistoryTitle((historyKind==="sale"?"آخر أسعار البيع للصنف ":"آخر أسعار الشراء للصنف ")+item.item_name);
+  setPriceHistoryLoading(true);setPriceHistoryOpen(true);setPriceHistory([]);
+  const lineTable=historyKind==="sale"?"erp_sales_lines":"erp_purchase_lines";
+  const documentTable=historyKind==="sale"?"erp_sales_documents":"erp_purchase_documents";
+  const lineResult=await supabase.from(lineTable).select("document_id,quantity,unit_price,created_at").eq("item_id",itemId).order("created_at",{ascending:false}).limit(50);
+  if(lineResult.error){setMessage("تعذر تحميل سجل الأسعار: "+lineResult.error.message);setPriceHistoryLoading(false);return;}
+  const ids=[...new Set((lineResult.data||[]).map((line:any)=>line.document_id).filter(Boolean))];
+  if(!ids.length){setPriceHistoryLoading(false);return;}
+  const docResult=await supabase.from(documentTable).select("id,document_number,document_date,status,customer_id,supplier_id").eq("company_id",companyId).in("id",ids).eq("status","posted");
+  if(docResult.error){setMessage("تعذر تحميل مستندات الأسعار: "+docResult.error.message);setPriceHistoryLoading(false);return;}
+  const docsById=new Map((docResult.data||[]).map((doc:any)=>[doc.id,doc]));
+  const history=(lineResult.data||[]).filter((line:any)=>docsById.has(line.document_id)).map((line:any)=>{
+   const doc:any=docsById.get(line.document_id);
+   const partyId=historyKind==="sale"?doc.customer_id:doc.supplier_id;
+   return {documentNumber:doc.document_number,date:doc.document_date,partyName:partyOptions.find(p=>p.id===partyId)?.party_name||"—",quantity:Number(line.quantity)||0,unitPrice:Number(line.unit_price)||0};
+  }).slice(0,10);
+  setPriceHistory(history);setPriceHistoryLoading(false);
+ };
+
+ useEffect(()=>{
+  const onCommand=async(event:Event)=>{
+   const detail=(event as CustomEvent<{command?:string}>).detail;
+   if(detail?.command==="supplier-benefits"){
+    if(kind!=="purchase"||!partyId){setMessage("اختر موردًا أولًا لعرض خصوماته ومؤجلاته.");return;}
+    if(!supabase||!live)return;
+    setSupplierBenefitsLoading(true);setSupplierBenefitsOpen(true);setSupplierBenefits([]);
+    const result=await supabase.from("erp_supplier_deferred_commissions").select("entry_date,entry_type,description,base_amount,variance_percent,commission_amount,due_date,status").eq("company_id",companyId).eq("supplier_id",partyId).order("entry_date",{ascending:false}).limit(100);
+    if(result.error){setMessage("تعذر تحميل مستحقات المورد: "+result.error.message);setSupplierBenefitsLoading(false);return;}
+    setSupplierBenefits((result.data||[]) as any[]);setSupplierBenefitsLoading(false);return;
+   }
+   if(detail?.command!=="stock-balances")return;
+   const active=document.activeElement as HTMLElement|null;
+   const row=active?.closest("tr")||null;
+   const rows=row?.parentElement?.querySelectorAll("tr");
+   const rowIndex=row&&rows?Array.from(rows).indexOf(row):0;
+   const itemId=lines[rowIndex]?.itemId||lines.find(line=>line.itemId)?.itemId||"";
+   const item=items.find(entry=>entry.id===itemId);
+   if(!item){setMessage("اختر صنفًا أولًا لعرض أرصدته.");return;}
+   const result=warehouses.map(warehouse=>{
+    const onHand=balances.filter(balance=>balance.item_id===item.id&&balance.warehouse_id===warehouse.id).reduce((sum,balance)=>sum+Number(balance.quantity_on_hand||0),0);
+    const reserved=reservations.filter(reservation=>reservation.item_id===item.id&&reservation.warehouse_id===warehouse.id&&reservation.status==="active").reduce((sum,reservation)=>sum+Number(reservation.quantity_base||0),0);
+    return {warehouse:warehouse.warehouse_name+" — "+warehouse.branchName,onHand,reserved,available:Math.max(0,onHand-reserved)};
+   });
+   setStockInfo({itemName:item.item_name,rows:result});
+  };
+  window.addEventListener("zed:document-command",onCommand);
+  return ()=>window.removeEventListener("zed:document-command",onCommand);
+ },[lines,items,balances,reservations,warehouses]);
+ const supplierBenefitTypes=Array.from(new Set(supplierBenefits.map(entry=>entry.entry_type).filter(Boolean))).sort((a,b)=>a.localeCompare(b,"ar"));
+ const visibleSupplierBenefits=supplierBenefits.filter(entry=>{
+  const entryDate=new Date(entry.entry_date+"T00:00:00");
+  if(Number.isNaN(entryDate.getTime()))return false;
+  if(supplierBenefitsType!=="all"&&entry.entry_type!==supplierBenefitsType)return false;
+  if(supplierBenefitsPeriod==="all")return true;
+  const [year,month]=supplierBenefitsMonth.split("-").map(Number);
+  if(!year||!month)return true;
+  if(supplierBenefitsPeriod==="month")return entryDate.getFullYear()===year&&entryDate.getMonth()+1===month;
+  if(supplierBenefitsPeriod==="quarter")return entryDate.getFullYear()===year&&Math.floor(entryDate.getMonth()/3)===Math.floor((month-1)/3);
+  if(supplierBenefitsPeriod==="half")return entryDate.getFullYear()===year&&Math.floor(entryDate.getMonth()/6)===Math.floor((month-1)/6);
+  return entryDate.getFullYear()===year;
+ });
  const filteredDocs=docs.filter(d=>{const statusText=d.status==="cancelled"?"ملغي":d.status==="draft"?"مسودة":d.status==="approved"?"معتمد":journalIds[d.id]?"مرحل مخزنيًا ومحاسبيًا":"مرحل مخزنيًا · محاسبة معلقة";const values=[d.document_number,partyOptions.find(p=>p.id===(kind==="sale"?d.customer_id:d.supplier_id))?.party_name||"",warehouses.find(w=>w.id===d.warehouse_id)?.warehouse_name||"",d.document_date,money(Number(d.grand_total)),statusText];return values.join(" ").toLowerCase().includes(query.toLowerCase())&&values.every((v,i)=>String(v??"").toLowerCase().includes((docColumnFilters[String(i)]||"").toLowerCase()));});
  const statusLabel=(d:Doc)=>d.status==="cancelled"?"ملغي":d.status==="draft"?"مسودة":d.status==="approved"?"معتمد":journalIds[d.id]?"مرحل مخزنيًا ومحاسبيًا":"مرحل مخزنيًا · محاسبة معلقة";
  return <section className="operation-workspace" dir="rtl">
@@ -439,6 +536,8 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  <button className={stockTodayCount>0?"has-data":""} onClick={()=>void openIncomingStock()}>وارد مخزون اليوم <b>{stockTodayCount}</b></button>
  <button className={shortageCount>0?"has-data":""} onClick={()=>void openShortageArchive()}>أرشيف نواقص العملاء <b>{shortageCount}</b></button>
 </div></>}
+
+{supplierBenefitsOpen&&<div className="invoice-picker-backdrop" onClick={()=>setSupplierBenefitsOpen(false)}><div className="invoice-picker-modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><h3>مزايا ومستحقات المورد — {selectedParty?.party_name||"المورد"}</h3>{supplierBenefitsLoading?<div className="operation-empty">جارٍ تحميل بيانات المورد...</div>:supplierBenefits.length?<><div className="operation-toolbar" style={{display:"flex",gap:8,flexWrap:"wrap",margin:"12px 0"}}><label>الفترة <select value={supplierBenefitsPeriod} onChange={e=>setSupplierBenefitsPeriod(e.target.value)}><option value="all">كل الفترات</option><option value="month">شهري</option><option value="quarter">ربع سنوي</option><option value="half">نصف سنوي</option><option value="year">سنوي</option></select></label><label>الشهر المرجعي <input type="month" value={supplierBenefitsMonth} onChange={e=>setSupplierBenefitsMonth(e.target.value)}/></label><label>نوع الاستحقاق <select value={supplierBenefitsType} onChange={e=>setSupplierBenefitsType(e.target.value)}><option value="all">كل الأنواع</option>{supplierBenefitTypes.map(type=><option key={type} value={type}>{type}</option>)}</select></label></div><div className="table-wrap"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th>أساس الاحتساب</th><th>النسبة</th><th>القيمة</th><th>الاستحقاق</th><th>الحالة</th></tr></thead><tbody>{visibleSupplierBenefits.map((entry,index)=><tr key={entry.entry_date+"-"+index}><td>{entry.entry_date}</td><td>{entry.entry_type}</td><td>{entry.description}</td><td>{money(Number(entry.base_amount)||0)}</td><td>{money(Number(entry.variance_percent)||0)}%</td><td>{money(Number(entry.commission_amount)||0)}</td><td>{entry.due_date||"—"}</td><td>{entry.status}</td></tr>)}</tbody></table>{!visibleSupplierBenefits.length&&<div className="operation-empty">لا توجد نتائج ضمن الفترة والنوع المحددين.</div>}</div></>:<div className="operation-empty">لا توجد مستحقات أو مؤجلات مسجلة لهذا المورد.</div>}<button onClick={()=>setSupplierBenefitsOpen(false)}>إغلاق</button></div></div>}{stockInfo&&<div className="invoice-picker-backdrop" onClick={()=>setStockInfo(null)}><div className="invoice-picker-modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><h3>أرصدة المخزون — {stockInfo.itemName}</h3><div className="table-wrap"><table><thead><tr><th>المخزن</th><th>الرصيد الفعلي</th><th>المحجوز</th><th>المتاح</th></tr></thead><tbody>{stockInfo.rows.map((entry,index)=><tr key={entry.warehouse+"-"+index}><td>{entry.warehouse}</td><td>{money(entry.onHand)}</td><td>{money(entry.reserved)}</td><td>{money(entry.available)}</td></tr>)}</tbody></table></div><button onClick={()=>setStockInfo(null)}>إغلاق</button></div></div>}{priceHistoryOpen&&<div className="invoice-picker-backdrop" onClick={()=>setPriceHistoryOpen(false)}><div className="invoice-picker-modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><h3>{priceHistoryTitle}</h3>{priceHistoryLoading?<div className="operation-empty">جارٍ تحميل آخر الأسعار...</div>:priceHistory.length?<div className="table-wrap"><table><thead><tr><th>التاريخ</th><th>رقم المستند</th><th>العميل / المورد</th><th>الكمية</th><th>سعر الوحدة</th></tr></thead><tbody>{priceHistory.map((entry,index)=><tr key={entry.documentNumber+"-"+index}><td>{entry.date}</td><td>{entry.documentNumber}</td><td>{entry.partyName}</td><td>{money(entry.quantity)}</td><td>{money(entry.unitPrice)} ج.م</td></tr>)}</tbody></table></div>:<div className="operation-empty">لا توجد أسعار مرحلة سابقة لهذا الصنف.</div>}<button onClick={()=>setPriceHistoryOpen(false)}>إغلاق</button></div></div>}
 {openCampaign&&<div className="invoice-picker-backdrop" onClick={()=>setOpenCampaign("")}><div className="invoice-picker-modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><h3>{openCampaign==="shortages"?"أرشيف نواقص العملاء":openCampaign==="stock_today"?"وارد مخزون اليوم":"العروض المتاحة"}</h3>{openCampaign==="shortages"?shortageItems.map(row=>{const item=items.find(x=>x.id===row.item_id);return <div className="invoice-picker-row" key={row.id}><span>{item?.item_code} — {item?.item_name||"صنف"} · {row.source_document_number||""}</span><b>متبقي {money(Number(row.requested_quantity)-Number(row.fulfilled_quantity))}</b><button onClick={()=>addShortageItem(row)}>إضافة</button></div>}):campaignRows.length?campaignRows.map(row=>{const item=items.find(x=>x.id===row.item_id);return <div className="invoice-picker-row" key={row.id}><span>{item?.item_code} — {item?.item_name||"صنف"}</span><b>{money(Number(row.offer_price)||0)} ج.م</b><button onClick={()=>{if(item){const unit=units.find(x=>x.item_id===item.id&&x.is_base_unit)||units.find(x=>x.item_id===item.id);setLines(old=>[...old,{...blankLine(),itemId:item.id,unitId:unit?.id||"",price:String(Number(row.offer_price)||item.sale_price),policyPrice:Number(row.offer_price)||item.sale_price,pricingLimit:Number(item.discount_limit)||0}]);}setOpenCampaign("");}}>إضافة</button></div>}):<p>لا توجد بيانات متاحة حاليًا.</p>}<button onClick={()=>setOpenCampaign("")}>إغلاق</button></div></div>}
 {itemPickerOpen&&<div className="invoice-picker-backdrop" onClick={()=>setItemPickerOpen(false)}><div className="invoice-picker-modal invoice-item-picker" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><h3>اختيار متعدد الأصناف — F11</h3><input autoFocus placeholder="بحث بكود أو اسم الصنف" value={itemPickerQuery} onChange={e=>setItemPickerQuery(e.target.value)}/><div className="invoice-picker-list">{items.filter(i=>(i.item_code+" "+i.item_name).toLowerCase().includes(itemPickerQuery.toLowerCase())).map(item=>{const selected=itemPickerSelected[item.id],opts=units.filter(u=>u.item_id===item.id);return <div className="invoice-picker-row" key={item.id}><label><input type="checkbox" checked={Boolean(selected)} onChange={e=>setItemPickerSelected(old=>{const next={...old};if(e.target.checked){const unitId=opts.find(u=>u.is_base_unit)?.id||opts[0]?.id||"";next[item.id]={qty:"1",unitId};void loadPickerPolicyPrice(item.id,unitId,"1");}else{delete next[item.id];setPickerPolicyPrices(old=>{const p={...old};delete p[item.id];return p;});}return next;})}/>{item.item_code} — {item.item_name}</label><small>سعر الصنف {money(item.sale_price)} · سعر سياسة العميل {pickerPolicyPrices[item.id]!==undefined?money(pickerPolicyPrices[item.id]):"—"} · رصيد المخزن {money(available(item.id))} · إجمالي أرصدة المخازن {money(availableAll(item.id))}</small></div>})}</div><div className="invoice-picker-selected-grid"><h4>الأصناف المحددة ({Object.keys(itemPickerSelected).length})</h4><div className="operation-table-scroll"><table><thead><tr><th>الصنف</th><th>الوحدة</th><th>الكمية</th><th>سعر السياسة</th></tr></thead><tbody>{items.filter(item=>itemPickerSelected[item.id]).map(item=>{const selected=itemPickerSelected[item.id],opts=units.filter(u=>u.item_id===item.id);return <tr key={item.id}><td>{item.item_code} — {item.item_name}</td><td><select value={selected.unitId} onChange={e=>{setItemPickerSelected(old=>({...old,[item.id]:{...old[item.id],unitId:e.target.value}}));void loadPickerPolicyPrice(item.id,e.target.value,selected.qty);}}>{opts.map(u=><option key={u.id} value={u.id}>{u.unit_name||u.unit_code}</option>)}</select></td><td><input type="number" min="0.001" value={selected.qty} onChange={e=>{setItemPickerSelected(old=>({...old,[item.id]:{...old[item.id],qty:e.target.value}}));void loadPickerPolicyPrice(item.id,selected.unitId,e.target.value);}}/></td><td>{pickerPolicyPrices[item.id]!==undefined?money(pickerPolicyPrices[item.id]):"—"}</td></tr>})}</tbody></table></div></div><div className="invoice-picker-actions"><button onClick={()=>setItemPickerOpen(false)}>إلغاء</button><button onClick={()=>{const chosen=items.filter(i=>itemPickerSelected[i.id]);const added=chosen.map(item=>({...blankLine(),itemId:item.id,unitId:itemPickerSelected[item.id].unitId,qty:itemPickerSelected[item.id].qty,price:String(item.sale_price)}));setLines(old=>[...old,...added]);added.forEach(line=>{void chooseItem(line,line.itemId);});setItemPickerSelected({});setPickerPolicyPrices({});setItemPickerOpen(false);setItemPickerQuery("");}}>موافق وتنزيل الأصناف</button></div></div></div>}
 {message&&<div className="operation-feedback">{message}</div>}

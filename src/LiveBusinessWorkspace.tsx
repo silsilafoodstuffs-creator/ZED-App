@@ -100,11 +100,11 @@ const money=(v:any)=>v==null?"—":new Intl.NumberFormat("ar-EG",{maximumFractio
 const val=(v:any,c:Col)=>c.key==="is_active"?<input className="zed-bool-check" type="checkbox" checked={v===true} disabled readOnly aria-label={v===true?"نشط":"لا"}/>:v==null||v===""?"—":c.kind==="money"?money(v):c.kind==="date"?new Date(v).toLocaleDateString("ar-EG"):c.kind==="percent"?Number(v).toLocaleString("ar-EG")+"%":c.kind==="status"?(v===true?"نشط":v===false?"موقوف":String(v)):String(v);
 export default function LiveBusinessWorkspace({name}:{name:string}){
  const d=defs[name],Icon=d?.icon||Database,title=d?.title||name,note=d?.note||"لم يتم إعداد مصدر بيانات معتمد لهذه الشاشة بعد.",columns=d?.cols||[],companyId=sessionStorage.getItem("zed-company-id")||"";
- const [rows,setRows]=useState<any[]>([]),[query,setQuery]=useState(""),[columnFilters,setColumnFilters]=useState<Record<string,string>>({}),[loading,setLoading]=useState(true),[error,setError]=useState(""),[count,setCount]=useState(0),[page,setPage]=useState(0),[lookupLabels,setLookupLabels]=useState<Record<string,Record<string,string>>>({});
+ const [rows,setRows]=useState<any[]>([]),[query,setQuery]=useState(""),[columnFilters,setColumnFilters]=useState<Record<string,string>>({}),[loading,setLoading]=useState(true),[error,setError]=useState(""),[count,setCount]=useState(0),[page,setPage]=useState(0),[pageSize,setPageSize]=useState(100),[lookupLabels,setLookupLabels]=useState<Record<string,Record<string,string>>>({});
  const load=async()=>{const client=supabase;if(!d){setRows([]);setCount(0);setLoading(false);setError("لا يوجد تعريف موثّق لمصدر بيانات شاشة «"+name+"». تم إيقاف العرض بدلًا من إظهار بيانات وحدة أخرى.");return;}if(!client||!companyId){setLoading(false);setError("تسجيل دخول المنشأة مطلوب لعرض البيانات الفعلية.");return;}setLoading(true);setError("");
   const base=client.from(d.table).select(columns.map(c=>c.key).join(","),{count:"exact"}).eq("company_id",companyId);
   const scoped=d.filter?base.in(d.filter.key,d.filter.values):base;
-  const {data,error,count}=await scoped.order(d.order,{ascending:false,nullsFirst:false}).range(page*50,page*50+49);
+  const {data,error,count}=await scoped.order(d.order,{ascending:false,nullsFirst:false}).range(page*pageSize,page*pageSize+pageSize-1);
   if(error){setRows([]);setLookupLabels({});setError("تعذر قراءة "+d.table+": "+error.message);}else{
    const loadedRows=(data||[]) as any[],nextLabels:Record<string,Record<string,string>>={};
    const linkedColumns=columns.filter(col=>relationLookups[col.key]&&loadedRows.some(row=>row[col.key]));
@@ -124,7 +124,7 @@ export default function LiveBusinessWorkspace({name}:{name:string}){
    if(lookupError)setError("تم تحميل السجلات لكن تعذر تحميل بعض أسماء السجلات المرتبطة: "+lookupError.message);
   }setLoading(false);
  };
- useEffect(()=>{void load();},[d?.table,companyId,page,name]);
+ useEffect(()=>{void load();},[d?.table,companyId,page,pageSize,name]);
  const displayCell=(row:any,col:Col)=>{const raw=row[col.key];const linked=raw==null?"":lookupLabels[col.key]?.[String(raw)];if(linked)return linked;if(relationLookups[col.key]&&raw)return "غير متاح";return val(raw,col);};
  const visible=useMemo(()=>rows.filter(r=>columns.some(c=>String(lookupLabels[c.key]?.[String(r[c.key])]??r[c.key]??"").toLowerCase().includes(query.toLowerCase()))&&columns.every(c=>String(lookupLabels[c.key]?.[String(r[c.key])]??r[c.key]??"").toLowerCase().includes((columnFilters[c.key]||"").toLowerCase()))),[rows,query,columns,columnFilters,lookupLabels]);
  const exportCsv=()=>{const csv=[columns.map(c=>c.label),...visible.map(r=>columns.map(c=>displayCell(r,c)))].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="zed-export.csv";a.click();URL.revokeObjectURL(url);};
@@ -136,7 +136,7 @@ export default function LiveBusinessWorkspace({name}:{name:string}){
   {error&&<div className="live-business-error">{error}</div>}
   <div className="live-business-caption"><span><Database size={14}/> بيانات المنشأة الفعلية — قراءة مباشرة</span><span>عرض {visible.length} من {count}</span></div>
   <div className="live-business-table"><table><thead><tr className="column-filter-row">{columns.map(c=><th key={c.key}><input aria-label={"بحث "+c.label} placeholder={"بحث "+c.label} value={columnFilters[c.key]||""} onChange={e=>setColumnFilters(v=>({...v,[c.key]:e.target.value}))}/></th>)}</tr><tr>{columns.map(c=><th key={c.key}>{c.label}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={r.id||i}>{columns.map(c=><td key={c.key}>{displayCell(r,c)}</td>)}</tr>)}{!loading&&!visible.length&&<tr><td colSpan={columns.length} className="live-business-empty">لا توجد سجلات في هذا العرض.</td></tr>}</tbody></table>{loading&&<div className="live-business-empty">جارٍ تحميل البيانات...</div>}</div>
-  <footer className="live-business-pager"><button disabled={!page} onClick={()=>setPage(p=>p-1)}>السابق</button><span>صفحة {page+1}</span><button disabled={(page+1)*50>=count} onClick={()=>setPage(p=>p+1)}>التالي</button></footer>
+  <footer className="live-business-pager"><label className="zed-grid-page-size">عدد الصفوف <select aria-label="عدد الصفوف في الصفحة" value={pageSize} onChange={e=>{setPageSize(Number(e.target.value));setPage(0)}}><option value={25}>25</option><option value={50}>50</option><option value={100}>100</option></select></label><button disabled={!page} onClick={()=>setPage(p=>p-1)}>السابق</button><span>صفحة {page+1}</span><button disabled={(page+1)*pageSize>=count} onClick={()=>setPage(p=>p+1)}>التالي</button></footer>
   <p className="live-business-guard">هذه شاشة عرض وربط بيانات. لا تُنشئ أو تعدّل أو ترحّل سجلات إنتاجية تلقائيًا. اعتماد العمليات المالية والضريبية والمخزنية يتطلب استكمال دورة الموافقات والتحقق من صلاحياتها.</p>
  </section>;
 }
