@@ -1,0 +1,67 @@
+/* ZED Visual Upgrade — shared polish layer */
+:root{
+  --zed-motion-fast:150ms;
+  --zed-motion:190ms;
+  --zed-ease:cubic-bezier(.2,.75,.25,1);
+  --zed-purple:#3E007D;
+  --zed-success:#16865B;
+  --zed-danger:#C53B48;
+  --zed-warning:#C77A18;
+  --zed-muted:#73717C;
+}
+button,a,[role="button"],.nav-item,.icon-btn,.kpi-card,.panel,.module-stats>div,
+.module-primary,.btn-primary,.btn-outline,.quick-grid button,.module-large-icon,
+.status,.badge,[class*="status"]{
+  transition:color var(--zed-motion) var(--zed-ease),background-color var(--zed-motion) var(--zed-ease),
+  border-color var(--zed-motion) var(--zed-ease),box-shadow var(--zed-motion) var(--zed-ease),
+  transform var(--zed-motion) var(--zed-ease),opacity var(--zed-motion) var(--zed-ease);
+}
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:3px solid #FFA01566;outline-offset:2px;
+}
+.nav-item{position:relative}
+.nav-item:before{content:"";position:absolute;right:0;top:9px;bottom:9px;width:3px;border-radius:4px;background:#FFA015;transform:scaleY(0);transition:transform var(--zed-motion) var(--zed-ease)}
+.nav-item.active:before{transform:scaleY(1)}
+.nav-item svg,.nav-item>i{transition:transform var(--zed-motion) var(--zed-ease),color var(--zed-motion) var(--zed-ease)}
+.nav-item:hover svg{transform:translateY(-1px) scale(1.07)}
+.icon-btn:hover,.btn-outline:hover{border-color:#cbb5e2;background:#faf7fd;transform:translateY(-1px)}
+.btn-primary:hover,.module-primary:hover{filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 8px 20px #7132ad35}
+button:active,.icon-btn:active,.quick-grid button:active{transform:scale(.98)}
+.kpi-card,.panel,.module-stats>div{box-shadow:0 3px 14px #2c17400a;border-color:#ebe5f0}
+.kpi-card:not(.featured):hover,.panel:hover,.module-stats>div:hover{box-shadow:0 9px 24px #2c174014;border-color:#ded0eb}
+.kpi-icon{transition:transform var(--zed-motion) var(--zed-ease),box-shadow var(--zed-motion) var(--zed-ease)}
+.kpi-card:hover .kpi-icon{transform:translateY(-2px) scale(1.05)}
+.table-wrap{border:1px solid #e8e1ee;border-radius:11px;overflow:auto;background:#fff}
+.table-wrap table{border-collapse:separate;border-spacing:0}
+.table-wrap thead th,table thead th{position:sticky;top:0;z-index:2;background:var(--zed-table-header-bg,#3E007D);color:var(--zed-table-header-color,#fff);font-weight:800;border-bottom:1px solid #32105a;padding-top:11px;padding-bottom:11px}
+.table-wrap tbody tr{transition:background-color var(--zed-motion-fast) ease,box-shadow var(--zed-motion-fast) ease}
+.table-wrap tbody tr:nth-child(even){background:#fbf9fd}
+.table-wrap tbody tr:hover{background:#f2eafa;box-shadow:inset -3px 0 #7d37bb}
+.table-wrap td{border-bottom:1px solid #eee9f2}
+.table-wrap tbody tr:last-child td{border-bottom:0}
+.status,.status-badge,.badge,[data-status]{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:23px;padding:4px 10px;border-radius:999px;font-size:10px;font-weight:800;
+  border:1px solid transparent;white-space:nowrap;
+}
+.status.done,.status.active,.status.enabled,.status.success,.status-badge.active,
+.badge.active,[data-status="نشط"],[data-status="فعال"],[data-status="مفعل"]{
+  color:#126B49;background:#E5F5ED;border-color:#B9E5D0;
+}
+.status.cancelled,.status.canceled,.status.deleted,.status.error,.status-badge.cancelled,
+.badge.cancelled,[data-status="ملغي"],[data-status="ملغى"],[data-status="محذوف"]{
+  color:#A92D3C;background:#FCEBED;border-color:#F3C7CD;
+}
+.status.inactive,.status.disabled,.status.off,.status-badge.inactive,
+.badge.inactive,[data-status="غير مفعل"],[data-status="غير نشط"],[data-status="معطل"]{
+  color:#62616B;background:#F0EFF2;border-color:#DCD9E1;
+}
+.status.pending,.status.waiting,.status.warning,[data-status="قيد الانتظار"],[data-status="معلق"]{
+  color:#98600E;background:#FFF4DF;border-color:#F4D9A6;
+}
+.status.suspended,[data-status="موقوف"]{color:#5D3B83;background:#F1EAF8;border-color:#D9C8EA}
+input,select,textarea{transition:border-color var(--zed-motion) ease,box-shadow var(--zed-motion) ease,background-color var(--zed-motion) ease}
+input:focus,select:focus,textarea:focus{border-color:#9A6AC2!important;box-shadow:0 0 0 3px #7D37BB18!important}
+.module-title-row,.welcome-row{animation:zed-enter 260ms var(--zed-ease) both}
+@keyframes zed-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
