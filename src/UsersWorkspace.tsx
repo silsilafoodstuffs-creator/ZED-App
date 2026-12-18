@@ -382,7 +382,7 @@ export default function UsersWorkspace() {
               <td>{row.request_kind === "new_activity" ? "تسجيل نشاط جديد" : "الانضمام إلى نشاط"}</td>
               <td>{row.requested_activity_name || activityName(row.requested_activity_code)}</td>
               <td>{row.requested_user_type_name}</td>
-              <td><span className={"users-status " + (row.status === "approved" ? "on" : row.status === "rejected" ? "off" : "pending")}>{registrationStatus(row.status)}</span></td>
+              <td><span className={"users-status " + (row.status === "approved" ? "on" : row.status === "rejected" ? "rejected" : "pending")}>{registrationStatus(row.status)}</span></td>
               <td><div className="users-row-actions">
                 {(ownerCanDecide || adminCanDecide) && <button className="users-row-edit" disabled={requestBusyId === row.id} onClick={() => void decideRegistration(row,"approve")}><Check size={14}/><span>{requestBusyId === row.id ? "جارٍ..." : ownerCanDecide ? "موافقة صاحب النشاط" : "اعتماد الإدارة"}</span></button>}
                 {(ownerCanDecide || adminCanReject) && <button className="users-row-edit" disabled={requestBusyId === row.id} onClick={() => void decideRegistration(row,"reject")}><Ban size={14}/><span>رفض</span></button>}
