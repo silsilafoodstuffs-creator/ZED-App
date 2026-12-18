@@ -387,7 +387,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  <div className="invoice-side invoice-side-center">
   <div className="invoice-number">{docs.find(d=>d.id===expandedDocId)?.document_number||"مسلسل الفاتورة يُنشأ عند الحفظ"} <span>/</span> {docs.find(d=>d.id===expandedDocId)?.fiscal_year||new Date(date+"T00:00:00").getFullYear()}</div>
   <label>مصدر الفاتورة<select value={invoiceSource} onChange={e=>setInvoiceSource(e.target.value)}><option value="manual">يدوي</option><option value="order">من أمر بيع</option><option value="quotation">من عرض سعر</option><option value="app">من تطبيق سلسلة</option><option value="external_app">من تطبيق خارجي</option><option value="follow_up">من شاشة متابعة العملاء</option><option value="call_center">من شاشة كول سنتر</option></select></label>
-  <div className="invoice-status">{docs.find(d=>d.id===expandedDocId)?.status==="posted"?"مرحلة":"غير مرحلة"}</div>
+  <div className={`invoice-status ${docs.find(d=>d.id===expandedDocId)?.status==="posted"?"posted":"draft"}`}>{docs.find(d=>d.id===expandedDocId)?.status==="posted"?"مرحلة":"غير مرحلة"}</div>
   <label>فترة التوصيل المفضلة<select value={deliveryPeriodId} disabled={!canCreate&&!canEditInvoiceDate} onChange={e=>setDeliveryPeriodId(e.target.value)}><option value="">اختر فترة التوصيل</option>{deliveryPeriods.map(p=><option key={p.id} value={p.id}>{p.period_name} ({p.starts_at}–{p.ends_at})</option>)}</select></label>
   <label>تاريخ التوصيل<input type="date" value={deliveryDate} min={date} disabled={!canCreate&&!canEditInvoiceDate} onChange={e=>setDeliveryDate(e.target.value)}/></label>
  </div>
