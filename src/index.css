@@ -2553,9 +2553,9 @@ body :where(.zed-bool-check){width:13px!important;height:13px!important;min-widt
 
 
 /* Global grid serial column: every data table starts with the row order marker. */
-body table:not([data-no-row-number])){counter-reset:zed-grid-row}
-body table:not([data-no-row-number]) tbody tr){counter-increment:zed-grid-row}
-body table:not([data-no-row-number]) thead tr:first-child::before){
+body table:not([data-no-row-number]){counter-reset:zed-grid-row}
+body table:not([data-no-row-number]) tbody tr{counter-increment:zed-grid-row}
+body table:not([data-no-row-number]) thead tr:first-child::before{
   content:"م";
   display:table-cell;
   position:sticky;
@@ -2572,7 +2572,7 @@ body table:not([data-no-row-number]) thead tr:first-child::before){
   background:inherit;
   border-bottom:1px solid var(--zed-stroke,#dcd1e5);
 }
-body table:not([data-no-row-number]) tbody tr::before){
+body table:not([data-no-row-number]) tbody tr::before{
   content:counter(zed-grid-row);
   display:table-cell;
   min-width:34px;
@@ -2587,4 +2587,4 @@ body table:not([data-no-row-number]) tbody tr::before){
   background:inherit;
   border-bottom:1px solid var(--zed-stroke,#e7deed);
 }
-body table:not([data-no-row-number]) tbody tr:hover::before){background:var(--zed-row-hover,#f7f1fb)}
+body table:not([data-no-row-number]) tbody tr:hover::before{background:var(--zed-row-hover,#f7f1fb)}
