@@ -12,11 +12,12 @@ type Props={
  onClose:()=>void;
  onSaveError?:()=>void;
  initialMode?:"view"|"edit";
+ inline?:boolean;
  canEdit?:boolean;
  children:ReactNode;
 };
 
-export default function EditDrawer({title,dirty,saving=false,onSave,onDiscard,onClose,onSaveError,initialMode="edit",canEdit=true,children,error=""}:Props){
+export default function EditDrawer({title,dirty,saving=false,onSave,onDiscard,onClose,onSaveError,initialMode="edit",canEdit=true,inline=false,children,error=""}:Props){
  const [confirmOpen,setConfirmOpen]=useState(false);
  const [confirmMode,setConfirmMode]=useState<"save"|"cancel">("save");
  const [viewMode,setViewMode]=useState(initialMode==="view");
@@ -46,6 +47,13 @@ export default function EditDrawer({title,dirty,saving=false,onSave,onDiscard,on
   finally{busy.current=false;setInternalSaving(false);}
  };
  const discardAndClose=()=>{onDiscard();setConfirmOpen(false);onClose();};
+ if(inline)return <section className="zed-inline-edit" dir="rtl" aria-label={"تعديل "+title}>
+  <header className="zed-inline-edit-head"><div><small>تعديل من داخل شاشة السياسات</small><h2>{title}</h2></div><div className="zed-edit-drawer-tools">{viewMode?<button type="button" className="drawer-edit-toggle" onClick={()=>setViewMode(false)} disabled={isSaving||!canEdit}><Pencil size={15}/> تعديل</button>:<><button type="button" className="drawer-edit-toggle" onClick={()=>{setConfirmMode("cancel");setConfirmOpen(true);}} disabled={isSaving}><RotateCcw size={15}/> إلغاء التعديل</button><button type="button" className="drawer-save-toggle" onClick={()=>{setConfirmMode("save");if(dirty)setConfirmOpen(true);else setViewMode(true);}} disabled={isSaving||!canEdit}><Save size={15}/> حفظ</button></>}<button type="button" aria-label="إغلاق" onClick={requestClose} disabled={isSaving}><X size={18}/></button></div></header>
+  {(error||saveError)&&<div role="alert" className="zed-edit-inline-error">{error||saveError}</div>}
+  <fieldset disabled={viewMode} className="zed-edit-drawer-fieldset">{children}</fieldset>
+  {confirmOpen&&<div className="zed-inline-confirm-backdrop"><section className="zed-edit-confirm" role="alertdialog" aria-modal="true"><div className="zed-edit-confirm-icon"><AlertTriangle size={22}/></div><h3>{confirmMode==="cancel"?"تأكيد إلغاء التعديل":"هل ترغب في حفظ التعديلات؟"}</h3><p>{confirmMode==="cancel"?"سيتم فقد التغييرات غير المحفوظة.":"لديك تغييرات لم يتم حفظها بعد."}</p><div className="zed-edit-confirm-actions">{confirmMode==="cancel"?<><button className="danger" type="button" onClick={discardAndClose}>نعم، إلغاء التعديل</button><button className="primary" type="button" onClick={()=>setConfirmOpen(false)}>لا، متابعة التعديل</button></>:<><button className="primary" type="button" onClick={()=>void saveAndClose()} disabled={isSaving}><Save size={15}/> نعم، حفظ التعديلات</button><button className="danger" type="button" onClick={discardAndClose}>لا، تجاهل التعديلات</button></>}<button className="quiet" type="button" onClick={()=>setConfirmOpen(false)}>إلغاء الأمر</button></div></section></div>}
+  <style>{".zed-inline-edit{position:relative;margin:12px 0;padding:14px;border:1px solid #d8c5e7;border-radius:13px;background:#fff;box-shadow:0 5px 20px #3e007d0d}.zed-inline-edit-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px;padding-bottom:10px;border-bottom:1px solid #eee6f3}.zed-inline-edit-head h2{margin:2px 0 0;color:#3E007D;font-size:16px}.zed-inline-edit-head small{color:#806d8e;font-size:10px}.zed-inline-confirm-backdrop{position:absolute;inset:0;z-index:5;background:#160b2266;display:grid;place-items:center;padding:12px;border-radius:13px}.zed-inline-edit .zed-edit-confirm{max-height:90%;overflow:auto}.zed-inline-edit .zed-edit-drawer-tools{display:flex;align-items:center;gap:7px}.zed-inline-edit .zed-edit-drawer-tools button{min-height:34px;border-radius:8px;padding:0 9px;background:#f4edf9;color:#3E007D;display:flex;align-items:center;gap:5px;font:inherit;font-size:11px}.zed-inline-edit .zed-edit-drawer-tools .drawer-save-toggle{background:#3E007D;color:#fff;font-weight:800}.zed-inline-edit .zed-edit-drawer-tools button[aria-label=إغلاق]{width:34px;justify-content:center}.zed-inline-edit .pp-editor{border:0;padding:0;box-shadow:none}.zed-inline-edit .pp-editor-head{display:none}@media(max-width:650px){.zed-inline-edit-head{align-items:flex-start;flex-direction:column}.zed-inline-edit .zed-edit-drawer-tools{width:100%;flex-wrap:wrap}}"} </style>
+ </section>;
  return <div className="zed-edit-layer" dir="rtl">
   <button className="zed-edit-scrim" aria-label="إغلاق نافذة التعديل" onClick={requestClose}/>
   <aside className="zed-edit-drawer" role="dialog" aria-modal="true" aria-label={title}>
