@@ -176,8 +176,11 @@ input[type="checkbox"],input[type="radio"]{accent-color:#3e007d}
 .users-status.on,.treasury-status.posted,.invoice-status.posted{
   color:#126b49!important;background:#e5f5ed!important;border-color:#b9e5d0!important;
 }
-.users-status.off,.treasury-status:not(.draft):not(.posted),.invoice-status.draft{
+.users-status.rejected,.treasury-status:not(.draft):not(.posted){
   color:#a92d3c!important;background:#fcebed!important;border-color:#f3c7cd!important;
+}
+.users-status.off,.invoice-status.draft{
+  color:#62616b!important;background:#f0eff2!important;border-color:#dcd9e1!important;
 }
 .users-status.pending,.treasury-status.draft{
   color:#98600e!important;background:#fff4df!important;border-color:#f4d9a6!important;
