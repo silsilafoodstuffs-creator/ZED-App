@@ -65,3 +65,102 @@ input:focus,select:focus,textarea:focus{border-color:#9A6AC2!important;box-shado
 .module-title-row,.welcome-row{animation:zed-enter 260ms var(--zed-ease) both}
 @keyframes zed-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+
+/* Extended visual finish: widgets, workspaces, grids, dialogs and state controls */
+:root{
+  --zed-surface:#fff;--zed-surface-soft:#fbf9fd;--zed-line:#e8e1ee;
+  --zed-purple-soft:#f3ecfa;--zed-ink:#2d203a;
+}
+html{scroll-behavior:smooth}
+body{color:var(--zed-ink)}
+button,a,[role="button"],input,select,textarea{ -webkit-tap-highlight-color:transparent }
+button:disabled,[role="button"][aria-disabled="true"]{cursor:not-allowed;opacity:.58;transform:none!important;box-shadow:none!important}
+button:not(:disabled),[role="button"]:not([aria-disabled="true"]){transition:transform 170ms var(--zed-ease),box-shadow 170ms var(--zed-ease),background-color 170ms var(--zed-ease),border-color 170ms var(--zed-ease),color 170ms var(--zed-ease)}
+button:not(:disabled):hover,[role="button"]:not([aria-disabled="true"]):hover{filter:saturate(1.04)}
+button:not(:disabled):active,[role="button"]:not([aria-disabled="true"]):active{transform:translateY(1px) scale(.985)}
+/* Widget and dashboard surfaces */
+.kpi-card,.panel,.module-banner,.module-card,.module-tile,.widget-card,.stat-card,.quick-grid button,
+[class*="workspace-card"],[class*="metric-card"],[class*="summary-card"]{
+  border:1px solid var(--zed-line);border-radius:14px;
+  box-shadow:0 3px 14px #2c17400a;
+  transition:transform 190ms var(--zed-ease),box-shadow 190ms var(--zed-ease),border-color 190ms var(--zed-ease);
+}
+.kpi-card:not(.featured):hover,.module-card:hover,.module-tile:hover,.widget-card:hover,.stat-card:hover,
+[class*="workspace-card"]:hover,[class*="metric-card"]:hover,[class*="summary-card"]:hover{
+  transform:translateY(-2px);border-color:#d9c8e9;box-shadow:0 10px 26px #32134b15;
+}
+.panel{overflow:hidden}
+.panel-head,.section-head{gap:12px}
+.panel-head h3,.section-head h2{letter-spacing:-.15px}
+.module-banner{box-shadow:0 5px 18px #3e007d0a}
+.module-icon,.kpi-icon,.quick-icon{transition:transform 180ms var(--zed-ease),box-shadow 180ms var(--zed-ease)}
+.module-banner:hover .module-icon,.quick-grid button:hover .quick-icon{transform:translateY(-2px) scale(1.06)}
+/* Workspace headings and tabs */
+.module-title-row,.welcome-row,.section-head,.panel-head{animation:zed-enter 230ms var(--zed-ease) both}
+.module-title-row{margin-bottom:16px}
+.module-title-row h1,.module-title-row h2{font-weight:900;letter-spacing:-.25px}
+[role="tab"],.tab-button,.module-tab,.nav-item{transition:color 180ms var(--zed-ease),background-color 180ms var(--zed-ease),box-shadow 180ms var(--zed-ease),transform 180ms var(--zed-ease)}
+[role="tab"][aria-selected="true"],.tab-button.active,.module-tab.active{box-shadow:inset 0 -2px #ffa015}
+/* Data grids: consistent sticky header, clear borders and row focus */
+.table-wrap{border:1px solid var(--zed-line);border-radius:12px;overflow:auto;background:#fff;box-shadow:0 3px 12px #2c174008}
+.table-wrap table,table{border-collapse:separate;border-spacing:0}
+.table-wrap thead th,table thead th,thead th{
+  position:sticky;top:0;z-index:3;background:#3e007d;color:#fff;
+  font-weight:800;font-size:11px;border-bottom:1px solid #32105a;
+  padding:10px 9px;white-space:nowrap;
+}
+.table-wrap tbody td,tbody td{border-bottom:1px solid #eee9f2;transition:background-color 130ms ease}
+.table-wrap tbody tr:nth-child(even),tbody tr:nth-child(even){background:#fcfafe}
+.table-wrap tbody tr:hover,tbody tr:hover{background:#f2eafa}
+.table-wrap tbody tr:hover td,tbody tr:hover td{color:#38224e}
+.table-wrap tbody tr:last-child td,tbody tr:last-child td{border-bottom:0}
+.table-wrap td{padding:10px 9px}
+.table-wrap:focus-within{border-color:#b89ad2;box-shadow:0 0 0 3px #7d37bb12}
+/* Semantic states */
+.status,.status-badge,.badge,[data-status],.state-pill{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:23px;padding:4px 10px;border-radius:999px;font-size:10px;font-weight:800;
+  border:1px solid transparent;white-space:nowrap;line-height:1.2;
+}
+.status.done,.status.active,.status.enabled,.status.success,.status-badge.active,
+.badge.active,.state-pill.active,[data-status="نشط"],[data-status="فعال"],[data-status="مفعل"]{
+  color:#126b49;background:#e5f5ed;border-color:#b9e5d0
+}
+.status.cancelled,.status.canceled,.status.deleted,.status.error,.status-badge.cancelled,
+.badge.cancelled,.state-pill.cancelled,[data-status="ملغي"],[data-status="ملغى"],[data-status="محذوف"],[data-status="مرفوض"]{
+  color:#a92d3c;background:#fcebed;border-color:#f3c7cd
+}
+.status.inactive,.status.disabled,.status.off,.status-badge.inactive,.badge.inactive,
+.state-pill.inactive,[data-status="غير مفعل"],[data-status="غير نشط"],[data-status="معطل"]{
+  color:#62616b;background:#f0eff2;border-color:#dcd9e1
+}
+.status.pending,.status.waiting,.status.warning,.state-pill.pending,
+[data-status="قيد الانتظار"],[data-status="معلق"],[data-status="جزئي"]{
+  color:#98600e;background:#fff4df;border-color:#f4d9a6
+}
+.status.open,.status.processing,.state-pill.open,[data-status="مفتوح"],[data-status="قيد التنفيذ"]{
+  color:#60408b;background:#f1eafa;border-color:#d9c8ea
+}
+.status.closed,.status.draft,.state-pill.closed,[data-status="مغلق"],[data-status="مسودة"]{
+  color:#62616b;background:#f0eff2;border-color:#dcd9e1
+}
+/* Inputs, filters, dropdowns and search fields */
+input,select,textarea{border-color:#e3d9eb}
+input:hover,select:hover,textarea:hover{border-color:#cbb5dc}
+input:focus-visible,select:focus-visible,textarea:focus-visible{
+  border-color:#9a6ac2!important;box-shadow:0 0 0 3px #7d37bb18!important;outline:0
+}
+.search:focus-within{border-color:#b89ad2;box-shadow:0 0 0 3px #7d37bb12}
+select{cursor:pointer}
+input[type="checkbox"],input[type="radio"]{accent-color:#3e007d}
+/* Dialogs, popovers, menus and feedback */
+[role="dialog"],dialog,.modal,.popover,.dropdown-menu{
+  border:1px solid #e8e1ee;border-radius:14px;box-shadow:0 18px 55px #24103924
+}
+.toast{box-shadow:0 14px 36px #24103935}
+:focus-visible{scroll-margin:12px}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
