@@ -93,6 +93,13 @@ export default function ExecutiveDashboard({period,onNavigate}:{period:string;on
   {title:"صافي المشتريات",value:metrics.purchases,prior:previous.purchases,note:"بعد خصم مرتجعات المشتريات",icon:Package,tone:"blue",unit:"ج.م"},
   {title:"العملاء النشطون",value:customers,prior:null,note:"إجمالي العملاء النشطين في المنشأة",icon:Users,tone:"pink",unit:"عميل"}
  ];
+ const comparisonRows=[
+  {label:"صافي المبيعات",current:metrics.sales,previous:previous.sales},
+  {label:"صافي المشتريات",current:metrics.purchases,previous:previous.purchases},
+  {label:"مجمل الربح التقديري",current:metrics.grossProfit,previous:previous.grossProfit},
+  {label:"المصروفات المسجلة",current:metrics.expenses,previous:previous.expenses},
+ ];
+ const comparisonMax=Math.max(1,...comparisonRows.flatMap(row=>[Math.abs(row.current??0),Math.abs(row.previous??0)]));
  const rankCard=(title:string,items:StaffRow[])=> <section className="executive-live-panel"><header><div><Medal size={18}/><b>{title}</b></div><small>أعلى 5 حسب قيمة المستندات المرحلة</small></header>{items.length?<div className="executive-ranking">{items.map((item,i)=><div className="executive-rank-row" key={item.id}><span className="executive-rank-number">{i+1}</span><div className="executive-rank-person"><b>{item.name}</b><small>{item.count.toLocaleString("ar-EG")} مستند</small></div><strong>{money(item.total)} <small>ج.م</small></strong></div>)}</div>:<div className="executive-live-empty">{loading?"جارٍ تحميل الأداء...":"لا توجد مستندات أداء مسجلة في الفترة."}</div>}</section>;
  return <section className="executive-live" dir="rtl">
   <div className="executive-watermark" aria-hidden="true"><img src={zed_LOGO} alt=""/></div>
@@ -103,6 +110,20 @@ export default function ExecutiveDashboard({period,onNavigate}:{period:string;on
   {access==="denied"?<div className="executive-live-empty">لا توجد صلاحية لعرض الملخص التنفيذي، أو لم يتم اختيار منشأة نشطة.</div>:<>
    <div className="executive-live-kpis">{kpis.map((k,i)=>{const change=delta(k.value,k.prior);const Icon=k.icon;return <article key={k.title} className={"executive-kpi-"+k.tone}><span><Icon size={17}/>{k.title}</span><b>{loading||k.value===null?"—":money(k.value)} <small>{k.unit}</small></b><i>{k.note}</i><em>{change===null?"لا تتوفر مقارنة":(change>0?"+":"")+money(change)+"% عن العام السابق"}</em></article>})}</div>
    <div className="executive-live-grid"><section className="executive-live-panel"><header><div><ChartNoAxesCombined size={17}/><b>ملخص النشاط</b></div><small>مصدر الأرقام: مؤشرات ERP المعتمدة</small></header><div className="executive-live-facts"><div><span>مجمل الربح التقديري</span><b>{loading||metrics.grossProfit===null?"—":money(metrics.grossProfit)+" ج.م"}</b></div><div><span>المصروفات المسجلة</span><b>{loading||metrics.expenses===null?"—":money(metrics.expenses)+" ج.م"}</b></div><div><span>حالة البيانات</span><b>{loading?"تحميل":error?"مراجعة":"مباشرة"}</b></div></div></section><section className="executive-live-panel"><header><div><CalendarDays size={17}/><b>مقارنة سنوية</b></div><small>نفس النطاق الزمني من العام السابق</small></header><div className="executive-compare-list">{kpis.filter(k=>k.prior!==null).map(k=><div key={k.title}><span>{k.title}</span><b>{money(k.prior!)} ج.م</b></div>)}</div></section></div>
+   <section className="executive-live-panel executive-comparison-chart">
+    <header><div><ChartNoAxesCombined size={17}/><b>مقارنة الأداء المالي</b></div><small>القيم الفعلية للفترة الحالية والفترة المقارنة</small></header>
+    <div className="executive-chart-legend"><span><i className="current"/>الفترة الحالية</span><span><i className="previous"/>الفترة المقارنة</span></div>
+    {comparisonRows.some(row=>row.current!==null||row.previous!==null)?<div className="executive-chart-list">
+     {comparisonRows.map(row=><div className="executive-chart-row" key={row.label}>
+      <b>{row.label}</b>
+      <div className="executive-chart-bars">
+       <div className="executive-chart-track" aria-label={row.current===null?"لا توجد بيانات للفترة الحالية":money(row.current)}><span className="current" style={{width:row.current===null?"0%":Math.max(2,Math.abs(row.current)/comparisonMax*100)+"%"}}/></div>
+       <div className="executive-chart-track" aria-label={row.previous===null?"لا توجد بيانات للفترة المقارنة":money(row.previous)}><span className="previous" style={{width:row.previous===null?"0%":Math.max(2,Math.abs(row.previous)/comparisonMax*100)+"%"}}/></div>
+      </div>
+      <div className="executive-chart-values"><span>{row.current===null?"—":money(row.current)+" ج.م"}</span><span>{row.previous===null?"—":money(row.previous)+" ج.م"}</span></div>
+     </div>)}
+    </div>:<div className="executive-live-empty">لا توجد بيانات مالية كافية لرسم المقارنة في هذه الفترة.</div>}
+   </section>
    <div className="executive-live-grid executive-rank-grid">{rankCard("أفضل 5 مندوبي المبيعات",salesReps)}{rankCard("أفضل 5 مسؤولي المشتريات",buyers)}</div>
   </>}
   <div className="executive-live-note">لا تعرض اللوحة أرقامًا افتراضية. نتيجة النشاط تقديرية وتعتمد على مجمل الربح والمصروفات التي يعيدها مصدر المؤشرات؛ ولا تُعد بديلًا عن صافي الربح المحاسبي المعتمد من دفتر الأستاذ.</div>
