@@ -2552,39 +2552,121 @@ body :where(input[type="checkbox"]):disabled{opacity:.62;cursor:not-allowed}
 body :where(.zed-bool-check){width:13px!important;height:13px!important;min-width:13px!important}
 
 
-/* Global grid serial column: every data table starts with the row order marker. */
-body table:not([data-no-row-number]){counter-reset:zed-grid-row}
-body table:not([data-no-row-number]) tbody tr{counter-increment:zed-grid-row}
-body table:not([data-no-row-number]) thead tr:first-child::before{
-  content:"م";
-  display:table-cell;
-  position:sticky;
-  top:0;
-  z-index:3;
-  min-width:34px;
-  width:34px;
-  padding:7px 2px!important;
-  text-align:center;
-  vertical-align:middle;
-  white-space:nowrap;
-  font-weight:800;
-  color:inherit;
-  background:inherit;
-  border-bottom:1px solid var(--zed-stroke,#dcd1e5);
+/* Scoped serial column for primary data grids only.
+   Avoids nested/editor tables and grids that already render their own serial column. */
+:where(
+  .foundation-table-wrap,
+  .live-master-table-wrap:not(.zed-geo-master-wrap),
+  .business-table-scroll,
+  .li-table-wrap,
+  .live-parties-table-wrap,
+  .journal-table-scroll,
+  .accounts-table-scroll,
+  .inventory-table-scroll,
+  .live-inventory-table-wrap,
+  .users-table-scroll,
+  .table-wrap
+) > table:not(.invoice-grid-totals) {
+  counter-reset: zed-grid-row;
 }
-body table:not([data-no-row-number]) tbody tr::before{
-  content:counter(zed-grid-row);
-  display:table-cell;
-  min-width:34px;
-  width:34px;
-  padding:6px 2px!important;
-  text-align:center;
-  vertical-align:middle;
-  white-space:nowrap;
-  font-variant-numeric:tabular-nums;
-  font-weight:700;
-  color:#6f5a80;
-  background:inherit;
-  border-bottom:1px solid var(--zed-stroke,#e7deed);
+:where(
+  .foundation-table-wrap,
+  .live-master-table-wrap:not(.zed-geo-master-wrap),
+  .business-table-scroll,
+  .li-table-wrap,
+  .live-parties-table-wrap,
+  .journal-table-scroll,
+  .accounts-table-scroll,
+  .inventory-table-scroll,
+  .live-inventory-table-wrap,
+  .users-table-scroll,
+  .table-wrap
+) > table:not(.invoice-grid-totals) thead tr::before {
+  content: "";
+  display: table-cell;
+  width: 34px;
+  min-width: 34px;
+  padding: 7px 2px !important;
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+  color: inherit;
+  background: inherit;
+  border-bottom: 1px solid var(--zed-stroke, #dcd1e5);
 }
-body table:not([data-no-row-number]) tbody tr:hover::before{background:var(--zed-row-hover,#f7f1fb)}
+:where(
+  .foundation-table-wrap,
+  .live-master-table-wrap:not(.zed-geo-master-wrap),
+  .business-table-scroll,
+  .li-table-wrap,
+  .live-parties-table-wrap,
+  .journal-table-scroll,
+  .accounts-table-scroll,
+  .inventory-table-scroll,
+  .live-inventory-table-wrap,
+  .users-table-scroll,
+  .table-wrap
+) > table:not(.invoice-grid-totals) thead tr:last-child::before {
+  content: "م";
+  font-weight: 800;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+:where(
+  .foundation-table-wrap,
+  .live-master-table-wrap:not(.zed-geo-master-wrap),
+  .business-table-scroll,
+  .li-table-wrap,
+  .live-parties-table-wrap,
+  .journal-table-scroll,
+  .accounts-table-scroll,
+  .inventory-table-scroll,
+  .live-inventory-table-wrap,
+  .users-table-scroll,
+  .table-wrap
+) > table:not(.invoice-grid-totals) tbody tr:not(:has(> td[colspan])) {
+  counter-increment: zed-grid-row;
+}
+:where(
+  .foundation-table-wrap,
+  .live-master-table-wrap:not(.zed-geo-master-wrap),
+  .business-table-scroll,
+  .li-table-wrap,
+  .live-parties-table-wrap,
+  .journal-table-scroll,
+  .accounts-table-scroll,
+  .inventory-table-scroll,
+  .live-inventory-table-wrap,
+  .users-table-scroll,
+  .table-wrap
+) > table:not(.invoice-grid-totals) tbody tr:not(:has(> td[colspan]))::before {
+  content: counter(zed-grid-row);
+  display: table-cell;
+  width: 34px;
+  min-width: 34px;
+  padding: 6px 2px !important;
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: #6f5a80;
+  background: inherit;
+  border-bottom: 1px solid var(--zed-stroke, #e7deed);
+}
+:where(
+  .foundation-table-wrap,
+  .live-master-table-wrap:not(.zed-geo-master-wrap),
+  .business-table-scroll,
+  .li-table-wrap,
+  .live-parties-table-wrap,
+  .journal-table-scroll,
+  .accounts-table-scroll,
+  .inventory-table-scroll,
+  .live-inventory-table-wrap,
+  .users-table-scroll,
+  .table-wrap
+) > table:not(.invoice-grid-totals) tbody tr:hover::before {
+  background: var(--zed-row-hover, #f7f1fb);
+}
