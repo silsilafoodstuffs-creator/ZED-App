@@ -2538,3 +2538,17 @@ button:disabled,[aria-disabled="true"]{cursor:not-allowed;opacity:.58;filter:sat
 .command-palette-results>p{margin:0;padding:24px;text-align:center;color:#81728e;font-size:13px}
 .command-palette>footer{display:flex;justify-content:space-between;gap:10px;padding:10px 15px;border-top:1px solid #eee7f3;color:#8b7d97;font-size:10px}
 @media(max-width:560px){.command-palette-backdrop{padding:8vh 9px 18px}.command-palette>footer span{display:none}.command-palette>footer{justify-content:flex-end}}
+
+
+/* Universal data-grid usability pass: persistent headers, clearer row focus, and keyboard visibility. */
+:where(.module-table-card,.operation-table-card){position:relative;overscroll-behavior:contain;scrollbar-gutter:stable}
+:where(.module-table-card,.operation-table-card) table{border-collapse:separate;border-spacing:0}
+:where(.module-table-card,.operation-table-card) table thead{position:sticky;top:0;z-index:8}
+:where(.module-table-card,.operation-table-card) table tbody tr{transition:background-color .14s ease}
+:where(.module-table-card,.operation-table-card) table tbody tr:hover td{background:#f7f1fb}
+:where(.module-table-card,.operation-table-card) table tbody tr:focus-within td{background:#f2e9fa;outline:1px solid #a77bc9;outline-offset:-1px}
+:where(.module-table-card,.operation-table-card) table tbody td{min-height:36px;border-bottom:1px solid #eee7f3}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #a978d0!important;outline-offset:2px!important}
+:where(.module-table-card,.operation-table-card)::-webkit-scrollbar{width:10px;height:10px}
+:where(.module-table-card,.operation-table-card)::-webkit-scrollbar-thumb{background:#bba8ca;border:3px solid transparent;border-radius:99px;background-clip:padding-box}
+@media(prefers-reduced-motion:reduce){:where(.module-table-card,.operation-table-card) table tbody tr{transition:none}}
