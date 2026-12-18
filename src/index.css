@@ -2670,3 +2670,17 @@ body :where(.zed-bool-check){width:13px!important;height:13px!important;min-widt
 ) > table:not(.invoice-grid-totals) tbody tr:hover::before {
   background: var(--zed-row-hover, #f7f1fb);
 }
+
+
+/* Universal data-grid usability pass: persistent headers, clearer row focus, and keyboard visibility. */
+:where(.module-table-card,.operation-table-card){position:relative;overscroll-behavior:contain;scrollbar-gutter:stable}
+:where(.module-table-card,.operation-table-card) table{border-collapse:separate;border-spacing:0}
+:where(.module-table-card,.operation-table-card) table thead{position:sticky;top:0;z-index:8}
+:where(.module-table-card,.operation-table-card) table tbody tr{transition:background-color .14s ease}
+:where(.module-table-card,.operation-table-card) table tbody tr:hover td{background:#f7f1fb}
+:where(.module-table-card,.operation-table-card) table tbody tr:focus-within td{background:#f2e9fa;outline:1px solid #a77bc9;outline-offset:-1px}
+:where(.module-table-card,.operation-table-card) table tbody td{min-height:36px;border-bottom:1px solid #eee7f3}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #a978d0!important;outline-offset:2px!important}
+:where(.module-table-card,.operation-table-card)::-webkit-scrollbar{width:10px;height:10px}
+:where(.module-table-card,.operation-table-card)::-webkit-scrollbar-thumb{background:#bba8ca;border:3px solid transparent;border-radius:99px;background-clip:padding-box}
+@media(prefers-reduced-motion:reduce){:where(.module-table-card,.operation-table-card) table tbody tr{transition:none}}
