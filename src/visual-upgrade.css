@@ -164,3 +164,33 @@ input[type="checkbox"],input[type="radio"]{accent-color:#3e007d}
   html{scroll-behavior:auto}
   *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Native status classes used by the real ZED workspaces */
+.users-status,.treasury-status,.invoice-status{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:23px;padding:4px 10px;border:1px solid transparent;border-radius:999px;
+  font-size:10px;font-weight:850;line-height:1.2;white-space:nowrap;
+  transition:background-color 170ms var(--zed-ease),color 170ms var(--zed-ease),border-color 170ms var(--zed-ease),transform 170ms var(--zed-ease);
+}
+.users-status.on,.treasury-status.posted,.invoice-status.posted{
+  color:#126b49!important;background:#e5f5ed!important;border-color:#b9e5d0!important;
+}
+.users-status.off,.treasury-status:not(.draft):not(.posted),.invoice-status.draft{
+  color:#a92d3c!important;background:#fcebed!important;border-color:#f3c7cd!important;
+}
+.users-status.pending,.treasury-status.draft{
+  color:#98600e!important;background:#fff4df!important;border-color:#f4d9a6!important;
+}
+.live-master-row-actions button,.users-row-actions button,.treasury-row-actions button{
+  transition:transform 170ms var(--zed-ease),box-shadow 170ms var(--zed-ease),background-color 170ms var(--zed-ease);
+}
+.live-master-row-actions button:hover,.users-row-actions button:hover,.treasury-row-actions button:hover{
+  transform:translateY(-1px);box-shadow:0 4px 11px #32134b16;
+}
+.live-master-row-actions button svg,.users-row-actions button svg,.treasury-row-actions button svg{
+  transition:transform 170ms var(--zed-ease);
+}
+.live-master-row-actions button:hover svg,.users-row-actions button:hover svg,.treasury-row-actions button:hover svg{
+  transform:scale(1.1);
+}
