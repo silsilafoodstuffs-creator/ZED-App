@@ -2550,3 +2550,41 @@ body :where(input[type="checkbox"]):checked{background:#3E007D!important;border-
 body :where(input[type="checkbox"]):checked::before{content:"";width:5px;height:5px;border-radius:50%;background:#fff}
 body :where(input[type="checkbox"]):disabled{opacity:.62;cursor:not-allowed}
 body :where(.zed-bool-check){width:13px!important;height:13px!important;min-width:13px!important}
+
+
+/* Global grid serial column: every data table starts with the row order marker. */
+body table:not([data-no-row-number]){counter-reset:zed-grid-row}
+body table:not([data-no-row-number]) tbody tr{counter-increment:zed-grid-row}
+body table:not([data-no-row-number]) thead tr:first-child::before{
+  content:"م";
+  display:table-cell;
+  position:sticky;
+  top:0;
+  z-index:3;
+  min-width:34px;
+  width:34px;
+  padding:7px 2px!important;
+  text-align:center;
+  vertical-align:middle;
+  white-space:nowrap;
+  font-weight:800;
+  color:inherit;
+  background:inherit;
+  border-bottom:1px solid var(--zed-stroke,#dcd1e5);
+}
+body table:not([data-no-row-number]) tbody tr::before{
+  content:counter(zed-grid-row);
+  display:table-cell;
+  min-width:34px;
+  width:34px;
+  padding:6px 2px!important;
+  text-align:center;
+  vertical-align:middle;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+  font-weight:700;
+  color:#6f5a80;
+  background:inherit;
+  border-bottom:1px solid var(--zed-stroke,#e7deed);
+}
+body table:not([data-no-row-number]) tbody tr:hover::before{background:var(--zed-row-hover,#f7f1fb)}
