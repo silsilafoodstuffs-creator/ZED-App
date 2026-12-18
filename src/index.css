@@ -2538,3 +2538,15 @@ button:disabled,[aria-disabled="true"]{cursor:not-allowed;opacity:.58;filter:sat
 .command-palette-results>p{margin:0;padding:24px;text-align:center;color:#81728e;font-size:13px}
 .command-palette>footer{display:flex;justify-content:space-between;gap:10px;padding:10px 15px;border-top:1px solid #eee7f3;color:#8b7d97;font-size:10px}
 @media(max-width:560px){.command-palette-backdrop{padding:8vh 9px 18px}.command-palette>footer span{display:none}.command-palette>footer{justify-content:flex-end}}
+
+
+/* ZED Arabic-only labels and compact ERP columns */
+body :where(table){border-collapse:separate;border-spacing:0}
+body :where(table th,table td){padding-inline:2px!important}
+body :where(.module-table-card,.operation-table-card,.foundation-table-wrap,.pp-table-wrap,.li-table-wrap){column-gap:2px}
+body :where(.foundation-form,.foundation-editor-grid,.pp-fields,.li-editor-grid,.li-create-grid){column-gap:2px!important}
+body :where(input[type="checkbox"]){appearance:none!important;-webkit-appearance:none!important;width:13px!important;height:13px!important;min-width:13px!important;min-height:13px!important;padding:0!important;margin-inline:1px!important;border:1.4px solid #8f7c9f!important;border-radius:50%!important;background:#fff!important;display:inline-grid!important;place-content:center!important;vertical-align:middle!important;cursor:pointer}
+body :where(input[type="checkbox"]):checked{background:#3E007D!important;border-color:#3E007D!important}
+body :where(input[type="checkbox"]):checked::before{content:"";width:5px;height:5px;border-radius:50%;background:#fff}
+body :where(input[type="checkbox"]):disabled{opacity:.62;cursor:not-allowed}
+body :where(.zed-bool-check){width:13px!important;height:13px!important;min-width:13px!important}
