@@ -1,7 +1,6 @@
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {AlertTriangle,CheckCircle2,Database,Eye,FileDown,FileText,LockKeyhole,Palette,Printer,RefreshCw,Save,Search,Settings2,ShieldCheck,SlidersHorizontal,X,Pencil,Plus,ToggleLeft,ToggleRight} from "lucide-react";
 import {supabase} from "./supabase";
-import EditDrawer from "./EditDrawer";
 
 type Policy=Record<string,any>;
 const categories=["الكل","عامة","برمجية","تكويدية","محاسبية","مخزنية","بيعية","شرائية","إدارية","الخطوط والألوان","الهوية البصرية","حوكمة السياسات"];
@@ -304,7 +303,7 @@ export default function ProgramPoliciesWorkspace(){
 :<textarea className="pp-row-value-editor" aria-label={"قيمة "+fieldLabel(p)} value={text(working.policy_value)} onChange={e=>setDraft(x=>({...x,policy_value:e.target.value}))} disabled={isLocked(p)}/>}
 :details&&codePolicy(p)&&!["customer_code","item_code"].includes(text(p.policy_key))?(()=>{const c=parseObject(p.policy_value)||{};return <div className="pp-inline-code pp-inline-code-readonly"><div className="pp-inline-code-row"><span dir="ltr">{text(c.prefix)||"—"}</span><b>+</b><span>{text(c.inherit_from)||"بدون توريث"}</span><b>+</b><span>{Number(c.digits??3)} أرقام تسلسل</span></div><div className="pp-inline-code-meta"><code>{details.example}</code></div></div>})():details?details.structure:(text(p.policy_value)||"—")}
 </td>
-${category==="تكويدية"&&<><td dir="ltr">{details?.prefix||"—"}</td><td dir="ltr">{details?.example||"—"}</td></>}
+{category==="تكويدية"&&<><td dir="ltr">{details?.prefix||"—"}</td><td dir="ltr">{details?.example||"—"}</td></>}
 <td className="pp-check-cell"><input aria-label={"إلزامي "+fieldLabel(p)} type="checkbox" checked={working.is_mandatory===true} disabled={!editing||!canEdit} onChange={e=>setDraft(x=>({...x,is_mandatory:e.target.checked,is_enabled:e.target.checked?true:x.is_enabled,apply_to_all:e.target.checked?true:x.apply_to_all,user_ids:e.target.checked?[]:(x.user_ids||[])}))}/></td>
 <td className="pp-activation-cell"><button className={"pp-toggle-icon "+(working.is_enabled?"on":"off")} title={working.is_enabled?"إيقاف السياسة":"تفعيل السياسة"} aria-label={working.is_enabled?"إيقاف السياسة":"تفعيل السياسة"} disabled={!editing||!canEdit||working.is_mandatory===true} onClick={()=>setDraft(x=>({...x,is_enabled:!x.is_enabled}))}>{working.is_enabled?<ToggleRight size={25}/>:<ToggleLeft size={25}/>}</button></td>
 <td className="pp-scope-cell"><div className="pp-scope-control">{editing?<label className="pp-row-scope"><input type="checkbox" checked={working.apply_to_all===true||working.is_mandatory===true} disabled={working.is_mandatory===true} onChange={e=>setDraft(x=>({...x,apply_to_all:e.target.checked,user_ids:e.target.checked?[]:(x.user_ids||[])}))}/> كل المستخدمين</label>:<span>{working.apply_to_all||working.is_mandatory?"كل المستخدمين":(working.user_ids||[]).length+" مستخدم محدد"}</span>}</div></td>
