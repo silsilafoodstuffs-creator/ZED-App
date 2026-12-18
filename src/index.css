@@ -2519,3 +2519,22 @@ button:disabled,[aria-disabled="true"]{cursor:not-allowed;opacity:.58;filter:sat
 .executive-chart-values{display:flex;justify-content:space-between;gap:10px;color:#62536e;font-size:10px;font-variant-numeric:tabular-nums}
 @media(max-width:850px){.executive-chart-row{grid-template-columns:1fr;gap:6px}.executive-chart-values{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.executive-chart-track span{transition:none}}
+
+
+/* ZED global command palette and searchable screen navigation. */
+.command-palette-backdrop{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-start;justify-content:center;padding:12vh 18px 24px;background:rgba(26,12,39,.48);backdrop-filter:blur(5px)}
+.command-palette{width:min(620px,100%);max-height:min(72vh,680px);display:flex;flex-direction:column;overflow:hidden;background:#fff;border:1px solid #e3d8ec;border-radius:18px;box-shadow:0 24px 80px rgba(27,10,43,.28)}
+.command-palette>header{display:flex;align-items:center;gap:12px;padding:15px 17px;border-bottom:1px solid #eee7f3;color:#74409d}
+.command-palette>header input{flex:1;min-width:0;border:0!important;outline:0!important;box-shadow:none!important;background:transparent;font:600 15px 'Tajawal',sans-serif;color:#2b1b39}
+.command-palette>header button{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:#f6f1f9;color:#6d5a7a}
+.command-palette-results{overflow:auto;padding:8px;display:grid;gap:3px}
+.command-palette-results>button{display:flex;align-items:center;gap:11px;width:100%;padding:10px 11px;text-align:right;background:transparent;border-radius:11px;color:#382548}
+.command-palette-results>button:hover{background:#f6f0fa}
+.command-palette-result-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:#f0e6f8;color:#7138a8}
+.command-palette-results>button>span:nth-child(2){display:flex;flex-direction:column;gap:3px;flex:1}
+.command-palette-results>button b{font-size:13px}
+.command-palette-results>button small{font-size:10px;color:#8b7d97}
+.command-palette-results>button kbd,.command-palette>footer kbd{padding:3px 7px;border:1px solid #e7deed;border-radius:6px;background:#fbf9fc;color:#8b7d97;font-size:9px}
+.command-palette-results>p{margin:0;padding:24px;text-align:center;color:#81728e;font-size:13px}
+.command-palette>footer{display:flex;justify-content:space-between;gap:10px;padding:10px 15px;border-top:1px solid #eee7f3;color:#8b7d97;font-size:10px}
+@media(max-width:560px){.command-palette-backdrop{padding:8vh 9px 18px}.command-palette>footer span{display:none}.command-palette>footer{justify-content:flex-end}}
