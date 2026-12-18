@@ -260,7 +260,7 @@ return <div className="shell">
    <section className="command-palette" role="dialog" aria-modal="true" aria-label="البحث العام في شاشات زد" dir="rtl">
     <header><Search size={19}/><input autoFocus value={globalSearchQuery} onChange={event=>setGlobalSearchQuery(event.target.value)} placeholder="اكتب اسم الشاشة أو القسم..." onKeyDown={event=>{if(event.key==="Enter"&&filteredGlobalSearchItems[0]){setActive(filteredGlobalSearchItems[0].name);setGlobalSearchOpen(false);}}}/><button type="button" onClick={()=>setGlobalSearchOpen(false)} aria-label="إغلاق البحث"><X size={17}/></button></header>
     <div className="command-palette-results">{filteredGlobalSearchItems.length?filteredGlobalSearchItems.map(item=><button type="button" key={item.name} onClick={()=>{setActive(item.name);setGlobalSearchOpen(false);setGlobalSearchQuery("");}}><span className="command-palette-result-icon"><Search size={15}/></span><span><b>{item.name}</b><small>{item.group} · {item.section}</small></span><kbd>فتح</kbd></button>):<p>لا توجد شاشات مطابقة لبحثك.</p>}</div>
-    <footer><span>↑ ↓ للتنقل · Enter للفتح · Esc للإغلاق</span><kbd>Ctrl K / ⌘ K</kbd></footer>
+    <footer><span>Enter للفتح · Esc للإغلاق</span><kbd>Ctrl K / ⌘ K</kbd></footer>
    </section>
   </div>}
   {toastMessage&&<div className="toast" role="status" aria-live="polite"><CheckCircle2 size={17}/><span>{toastMessage}</span><button type="button" aria-label="إغلاق الإشعار" onClick={()=>setToastMessage("")}><X size={14}/></button></div>}
