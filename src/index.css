@@ -2477,3 +2477,64 @@ body :where(.login-frame,.login-layout){min-height:0}
  .topbar .crumb .topbar-brand-logo{width:24px;height:24px}
 }
 @media(max-width:950px){.executive-live-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* December 2026: consistent interaction, data-grid and dashboard polish. */
+:root{--zed-focus-ring:0 0 0 3px rgba(125,54,197,.16);--zed-row-hover:#f7f2fb;--zed-stroke:#ded5e7}
+:where(button,[role="button"],a,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #8c55bd;outline-offset:2px;box-shadow:var(--zed-focus-ring)}
+button:not(:disabled),[role="button"]:not([aria-disabled="true"]){transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease}
+button:not(:disabled):active,[role="button"]:not([aria-disabled="true"]):active{transform:translateY(1px)}
+button:disabled,[aria-disabled="true"]{cursor:not-allowed;opacity:.58;filter:saturate(.65)}
+:where(table,[role="table"]){border-collapse:separate;border-spacing:0}
+:where(table) thead th{position:sticky;top:0;z-index:2;background:#f7f3fa;box-shadow:inset 0 -1px 0 #dcd1e5}
+:where(table) tbody tr{transition:background-color .14s ease}
+:where(table) tbody tr:hover{background:var(--zed-row-hover)}
+:where(table) td,:where(table) th{border-color:var(--zed-stroke)}
+:where(.module-table-card,.operation-table-card,.panel,.kpi-card,.module-stats>div){box-shadow:0 5px 18px rgba(49,25,73,.045)}
+:where(.module-table-card,.operation-table-card){overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#bba8ca transparent}
+:where(.module-table-card,.operation-table-card) :where(table){min-width:100%}
+:where(.kpi-card,.module-stats>div,.executive-live-kpis article){transition:transform .18s ease,box-shadow .18s ease}
+:where(.kpi-card,.module-stats>div,.executive-live-kpis article):hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(62,0,125,.09)}
+:where(.toolbar-button,.btn-outline,.operation-add,.icon-btn){min-height:36px}
+:where(input:not([type="checkbox"]):not([type="radio"]),select,textarea){min-height:38px}
+@media(hover:none){:where(button,[role="button"]){-webkit-tap-highlight-color:rgba(125,54,197,.12)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(max-width:800px){:where(.module-table-card,.operation-table-card){max-width:100%;overscroll-behavior-x:contain}}
+
+
+/* Executive dashboard: real period-to-period financial comparison bars. */
+.executive-comparison-chart{margin:14px 0}
+.executive-chart-legend{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0 16px;color:#6f617b;font-size:11px}
+.executive-chart-legend span{display:inline-flex;align-items:center;gap:7px}
+.executive-chart-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;background:#6e2ab0}
+.executive-chart-legend i.previous{background:#f3a12d}
+.executive-chart-list{display:grid;gap:14px}
+.executive-chart-row{display:grid;grid-template-columns:minmax(120px,190px) minmax(150px,1fr) minmax(170px,230px);align-items:center;gap:14px}
+.executive-chart-row>b{font-size:12px;color:#39264c}
+.executive-chart-bars{display:grid;gap:5px;min-width:0}
+.executive-chart-track{height:9px;border-radius:99px;background:#f0eaf5;overflow:hidden}
+.executive-chart-track span{display:block;height:100%;min-width:0;border-radius:inherit;transition:width .35s ease}
+.executive-chart-track span.current{background:linear-gradient(90deg,#8c55c5,#54208c)}
+.executive-chart-track span.previous{background:linear-gradient(90deg,#ffd18b,#ed941d)}
+.executive-chart-values{display:flex;justify-content:space-between;gap:10px;color:#62536e;font-size:10px;font-variant-numeric:tabular-nums}
+@media(max-width:850px){.executive-chart-row{grid-template-columns:1fr;gap:6px}.executive-chart-values{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.executive-chart-track span{transition:none}}
+
+
+/* ZED global command palette and searchable screen navigation. */
+.command-palette-backdrop{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-start;justify-content:center;padding:12vh 18px 24px;background:rgba(26,12,39,.48);backdrop-filter:blur(5px)}
+.command-palette{width:min(620px,100%);max-height:min(72vh,680px);display:flex;flex-direction:column;overflow:hidden;background:#fff;border:1px solid #e3d8ec;border-radius:18px;box-shadow:0 24px 80px rgba(27,10,43,.28)}
+.command-palette>header{display:flex;align-items:center;gap:12px;padding:15px 17px;border-bottom:1px solid #eee7f3;color:#74409d}
+.command-palette>header input{flex:1;min-width:0;border:0!important;outline:0!important;box-shadow:none!important;background:transparent;font:600 15px 'Tajawal',sans-serif;color:#2b1b39}
+.command-palette>header button{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:#f6f1f9;color:#6d5a7a}
+.command-palette-results{overflow:auto;padding:8px;display:grid;gap:3px}
+.command-palette-results>button{display:flex;align-items:center;gap:11px;width:100%;padding:10px 11px;text-align:right;background:transparent;border-radius:11px;color:#382548}
+.command-palette-results>button:hover{background:#f6f0fa}
+.command-palette-result-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:#f0e6f8;color:#7138a8}
+.command-palette-results>button>span:nth-child(2){display:flex;flex-direction:column;gap:3px;flex:1}
+.command-palette-results>button b{font-size:13px}
+.command-palette-results>button small{font-size:10px;color:#8b7d97}
+.command-palette-results>button kbd,.command-palette>footer kbd{padding:3px 7px;border:1px solid #e7deed;border-radius:6px;background:#fbf9fc;color:#8b7d97;font-size:9px}
+.command-palette-results>p{margin:0;padding:24px;text-align:center;color:#81728e;font-size:13px}
+.command-palette>footer{display:flex;justify-content:space-between;gap:10px;padding:10px 15px;border-top:1px solid #eee7f3;color:#8b7d97;font-size:10px}
+@media(max-width:560px){.command-palette-backdrop{padding:8vh 9px 18px}.command-palette>footer span{display:none}.command-palette>footer{justify-content:flex-end}}
