@@ -154,7 +154,7 @@ export default function ProgramPoliciesWorkspace(){
   values.push(p.is_enabled?"مفعّلة":"متوقفة",p.apply_to_all?"كل المستخدمين":"مستخدمون محددون",(p.user_ids||[]).length);
   return values.every((v,n)=>String(v??"").toLowerCase().includes((columnFilters[String(n)]||"").toLowerCase()));
  }),[rows,category,query,columnFilters]);
- const counts=useMemo(()=>Object.fromEntries(categories.map(c=>[c,c==="الكل"?rows.length:rows.filter(p=>p.category===c).length])),[rows]);
+ const counts=useMemo(()=>Object.fromEntries(categories.map(c=>[c,c==="الكل"?rows.length:c==="حوكمة السياسات"?governancePolicies.length:rows.filter(p=>p.category===c).length])),[rows]);
  const isLocked=(p:Policy)=>{if(!codePolicy(p))return false;const key=text(p.policy_key);return !lockCheckReady||lockedCodes.has("__ALL_CODE_POLICIES_LOCKED_UNTIL_CHECK__")||lockedCodes.has(key);}; // Honor the database lock registry: protect issued-code policies, but allow unlocked policies to use the existing central coding rules.
  const openEditor=(p:Policy)=>{const next={...p,is_mandatory:p.is_mandatory===true,is_enabled:p.is_mandatory===true?true:p.is_enabled===true,apply_to_all:p.is_mandatory===true?true:p.apply_to_all===true,user_ids:p.is_mandatory===true?[]:(Array.isArray(p.user_ids)?p.user_ids:[])};setSelected(p);setSelectedOriginal({...next});setDraft(next);setError("");setNotice("");};
  const closeEditor=()=>{setSelected(null);setSelectedOriginal(null);setDraft({});};
