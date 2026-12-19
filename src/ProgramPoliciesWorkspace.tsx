@@ -177,6 +177,7 @@ export default function ProgramPoliciesWorkspace(){
  const isLocked=(p:Policy)=>{if(!codePolicy(p))return false;const key=text(p.policy_key);return !lockCheckReady||lockedCodes.has("__ALL_CODE_POLICIES_LOCKED_UNTIL_CHECK__")||lockedCodes.has(key);}; // Honor the database lock registry: protect issued-code policies, but allow unlocked policies to use the existing central coding rules.
  const openEditor=(p:Policy)=>{const next={...p,is_mandatory:p.is_mandatory===true,is_enabled:p.is_mandatory===true?true:p.is_enabled===true,apply_to_all:p.is_mandatory===true?true:p.apply_to_all===true,user_ids:p.is_mandatory===true?[]:(Array.isArray(p.user_ids)?p.user_ids:[])};setSelected(p);setSelectedOriginal({...next});setDraft(next);setError("");setNotice("");};
  const closeEditor=()=>{setSelected(null);setSelectedOriginal(null);setDraft({});};
+ // Policy identifiers (name_ar and policy_code) are immutable during edits.
  const update=async():Promise<boolean>=>{
   if(!supabase||!selected)return false;
   if(!canEdit){setError("لا تملك صلاحية تعديل السياسات.");return false;}
