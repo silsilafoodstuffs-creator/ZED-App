@@ -43,6 +43,25 @@ const governancePolicies=[
 ];
 const codePolicy=(p:Policy)=>p.category==="تكويدية"||String(p.policy_key||"").startsWith("code_")||String(p.policy_key||"").startsWith("geo_code.")||String(p.policy_key||"").startsWith("category_code.")||String(p.policy_key||"").startsWith("item_code");
 const text=(v:any)=>v==null?"":String(v);
+const insertPolicyWithUniqueCode=async(companyId:string,buildPayload:(code:string)=>any)=>{
+ for(let attempt=0;attempt<8;attempt++){
+  const {data:codeRows,error:codeError}=await supabase.from("erp_program_policies").select("policy_code").eq("company_id",companyId);
+  if(codeError)throw codeError;
+  const used=new Set((codeRows||[]).map((row:any)=>text(row.policy_code)));
+  let maxCode=(codeRows||[]).reduce((max:number,row:any)=>{const match=text(row.policy_code).match(/^Pol[-_ ]?(\d+)$/i);return match?Math.max(max,Number(match[1])):max;},0);
+  let nextCode=maxCode+1,candidate="Pol"+String(nextCode).padStart(3,"0");
+  while(used.has(candidate)){nextCode++;candidate="Pol"+String(nextCode).padStart(3,"0");}
+  if(nextCode>999999)throw new Error("تعذر تخصيص كود سياسة جديد؛ تجاوز عدد الأكواد المتاحة.");
+  const payload=buildPayload(candidate);
+  const {data:inserted,error:insertError}=await supabase.from("erp_program_policies").insert(payload).select("*").single();
+  if(!insertError)return inserted;
+  if(insertError.code!=="23505"&&!String(insertError.message||"").includes("erp_program_policies_company_policy_code_uidx"))throw insertError;
+  const {data:existing,error:existingError}=await supabase.from("erp_program_policies").select("*").eq("company_id",companyId).eq("policy_key",payload.policy_key).maybeSingle();
+  if(existingError)throw existingError;
+  if(existing)return existing;
+ }
+ throw new Error("تعذر تخصيص كود سياسة فريد بعد عدة محاولات؛ أعد المحاولة بعد لحظات.");
+};
 const parseObject=(v:any)=>{try{const x=JSON.parse(text(v));return x&&typeof x==="object"&&!Array.isArray(x)?x:null;}catch{return null;}};
 export default function ProgramPoliciesWorkspace(){
  const companyId=sessionStorage.getItem("zed-company-id")||"";
@@ -97,11 +116,12 @@ export default function ProgramPoliciesWorkspace(){
    const missing=reclassified.filter((p:any)=>!policyRows.some((r:any)=>text(r.policy_key)===p.key||((text(r.name_ar)===p.name)&&text(r.category)===p.category)));
    if(missing.length&&["owner","مالك","admin","ادمن","مدير النظام","مدير"].includes(role.trim().toLowerCase())){
     try{
-     let nextCode=policyRows.reduce((max:number,p:any)=>{const m=text(p.policy_code).match(/^Pol[-_ ]?(\\d{3})$/i);return m?Math.max(max,Number(m[1])):max;},0);
-     const inserts=missing.map((p:any)=>({company_id:companyId,policy_code:"Pol"+String(++nextCode).padStart(3,"0"),policy_key:p.key,category:p.category,name_ar:p.name,name_en:requiredEnglishPolicyName(p.name_en,p.key),policy_value:"",is_enabled:true,is_mandatory:false,apply_to_all:true,user_ids:[]}));
-     const {data:inserted,error:insertError}=await supabase.from("erp_program_policies").insert(inserts).select("*");
-     if(insertError)throw insertError;
-     policyRows=[...policyRows,...(inserted||inserts)];
+     const insertedRows:any[]=[];
+     for(const policy of missing){
+      const inserted=await insertPolicyWithUniqueCode(companyId,(code:string)=>({company_id:companyId,policy_code:code,policy_key:policy.key,category:policy.category,name_ar:policy.name,name_en:requiredEnglishPolicyName(policy.name_en,policy.key),policy_value:"",is_enabled:true,is_mandatory:false,apply_to_all:true,user_ids:[]}));
+      if(!policyRows.some((row:any)=>text(row.policy_key)===text(inserted.policy_key)))insertedRows.push(inserted);
+     }
+     policyRows=[...policyRows,...insertedRows];
     }catch(migrationError:any){setNotice("تعذر استكمال نقل بعض السياسات: "+(migrationError?.message||String(migrationError)));}
    }
    setRows(policyRows.map((p:any)=>{
@@ -246,14 +266,10 @@ export default function ProgramPoliciesWorkspace(){
  };
  const addPolicy=async()=>{
   if(!supabase||!canEdit||!newPolicyName.trim())return;
-  const maxCode=rows.reduce((max,p)=>{const match=text(p.policy_code).match(/^Pol[-_ ]?(\d{3})$/i);return match?Math.max(max,Number(match[1])):max;},0);
-  if(maxCode>=999){setError("وصلت السياسات إلى الحد الأقصى للأكواد Pol999.");return;}
-  const code="Pol"+String(maxCode+1).padStart(3,"0"),key="custom_policy."+code.toLowerCase();
   setSaving(true);setError("");
   try{
-   const {error:insertError}=await supabase.from("erp_program_policies").insert({company_id:companyId,policy_code:code,policy_key:key,category:newPolicyCategory,name_ar:newPolicyName.trim(),name_en:requiredEnglishPolicyName("Custom policy "+code,key),policy_value:"",is_enabled:true,is_mandatory:false,apply_to_all:true,user_ids:[]});
-   if(insertError)throw insertError;
-   setNotice("تمت إضافة السياسة "+code+" بنجاح.");setAddOpen(false);setNewPolicyName("");await load();
+   const inserted=await insertPolicyWithUniqueCode(companyId,(code:string)=>({company_id:companyId,policy_code:code,policy_key:"custom_policy."+code.toLowerCase(),category:newPolicyCategory,name_ar:newPolicyName.trim(),name_en:requiredEnglishPolicyName("Custom policy "+code,"custom_policy."+code.toLowerCase()),policy_value:"",is_enabled:true,is_mandatory:false,apply_to_all:true,user_ids:[]}));
+   setNotice("تمت إضافة السياسة "+inserted.policy_code+" بنجاح.");setAddOpen(false);setNewPolicyName("");await load();
   }catch(e:any){setError("تعذر إضافة السياسة: "+(e?.message||String(e)));}
   finally{setSaving(false);}
  };
