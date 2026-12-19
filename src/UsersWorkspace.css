@@ -44,3 +44,15 @@
 .users-permission-check input:disabled{opacity:.45;cursor:wait}
 .users-permission-grid-note{display:block;margin-top:7px;color:#95899e;font-size:9px}
 @media(max-width:800px){.users-permission-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.users-modal-sections{padding:0 9px 10px}.users-user-data-section{margin:10px 9px 0}.users-user-data-section .users-editor-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.users-permission-grid-scroll{max-height:320px}.users-editor-modal{max-height:96vh}}
+
+
+.users-master-detail{display:flex;flex-direction:column;gap:14px;min-width:0}
+.users-template-selected{background:#f5effb!important;outline:1px solid #d8c4ea}
+.users-template-rules{display:flex;flex-direction:column;gap:8px;min-width:0}
+.users-template-rules h4{margin:0;color:#3e007d;font-size:12px;font-weight:900}
+.users-template-rules .users-table-scroll{max-height:440px}
+.users-template-rules th{position:sticky;top:0;z-index:2}
+.users-template-rules input[type=checkbox]{accent-color:#3e007d;width:15px;height:15px;cursor:pointer}
+.users-table-scroll select{max-width:230px;min-width:145px;padding:5px 7px;border:1px solid #e6deed;border-radius:6px;background:#fff;color:#49375b;font:inherit;font-size:10px}
+.users-table-scroll select[multiple]{min-width:190px;min-height:62px}
+@media(max-width:760px){.users-master-detail{gap:10px}.users-template-rules .users-table-scroll{max-height:340px}}
