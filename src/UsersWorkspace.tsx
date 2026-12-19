@@ -451,6 +451,7 @@ export default function UsersWorkspace() {
     {editorOpen && <div className="users-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeEditor(); }}>
       <section className="users-editor-modal" role="dialog" aria-modal="true" aria-labelledby="users-editor-title" dir="rtl">
         <header className="users-editor-head"><div><small>بيانات المستخدم من قاعدة سلسلة المشتركة</small><h3 id="users-editor-title">{isNew ? "إضافة سجل مستخدم" : "بيانات المستخدم"}</h3></div><button className="users-modal-close" aria-label="إغلاق" onClick={closeEditor}><X size={18} /></button></header>
+        <section className="users-modal-section users-user-data-section"><h4><span>١</span> بيانات المستخدم</h4>
         <div className="users-editor-fields">
           <label><span>كود المستخدم</span><input value={form.user_code} readOnly /></label>
           <label><span>اسم المستخدم *</span><input value={form.name_ar} disabled={!editingEnabled} onChange={e => updateForm("name_ar", e.target.value)} placeholder="اكتب الاسم بالعربية" /></label>
@@ -458,10 +459,9 @@ export default function UsersWorkspace() {
           <label><span>تصنيف المستخدم</span><select value={form.classification_id} disabled={!editingEnabled || !form.user_type_id} onChange={e => updateForm("classification_id", e.target.value)}><option value="">بدون تصنيف</option>{availableClasses.map(x => <option key={x.id} value={x.id}>{x.name_ar}</option>)}</select></label>
           <label><span>ربط بملف موظف</span><select value={form.employee_id} disabled={!editingEnabled} onChange={e => updateForm("employee_id", e.target.value)}><option value="">بدون ربط بموظف</option>{employees.map(x => <option key={x.id} value={x.id}>{x.employee_code} - {x.full_name}</option>)}</select></label>
           <label><span>الحالة</span><select value={form.is_active ? "true" : "false"} disabled={!editingEnabled} onChange={e => updateForm("is_active", e.target.value === "true")}><option value="true">نشط</option><option value="false">موقوف</option></select></label>
-        </div>
+        </div></section>
         {selectedEmployee && <div className="users-selected-employee"><UserRound size={16} /><span><b>{selectedEmployee.full_name}</b> · {selectedEmployee.job_title || "بدون وظيفة"} · {branchMap.get(selectedEmployee.branch_id || "") || "بدون فرع"}</span><Building2 size={15} /></div>}
         {!isNew && selected && <div className="users-modal-sections">
-          <section className="users-modal-section users-user-data-section"><h4><span>١</span> بيانات المستخدم</h4><p>البيانات الأساسية المرتبطة بسجل المستخدم.</p></section>
           <section className="users-modal-section"><h4><span>٢</span> صلاحيات متنوعة</h4>
             <div className="users-permission-summary">
               <div><small>إجمالي الشاشات</small><b>{selectedUserPermissionRows.length}</b></div>
