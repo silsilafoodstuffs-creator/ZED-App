@@ -230,7 +230,7 @@ export default function ProgramPoliciesWorkspace(){
    if(codePolicy(selected)&&json){
     const codeKey=key,cfg=parseObject(draft.policy_value)||{};
     if(codeKey==="customer_code"){
-     if(!/^[A-Za-z]{1,10}$/.test(text(cfg.prefix))||Number(cfg.geo_digits)!==8||Number(cfg.serial_digits)<1||Number(cfg.serial_digits)>12)throw new Error("كود العميل يتطلب بادئة صحيحة و8 أرقام جغرافية وتسلسلًا من 1 إلى 12.");
+     if(!/^[A-Za-z]{1,10}$/.test(text(cfg.prefix))||Number(cfg.geo_digits)!==9||Number(cfg.serial_digits)<1||Number(cfg.serial_digits)>12)throw new Error("كود العميل يتطلب بادئة صحيحة و9 أرقام جغرافية (3 للدولة + 2 للمحافظة + 2 للمركز + 2 للمنطقة) وتسلسلًا من 1 إلى 12.");
     }else if(codeKey==="item_code"){
      if(!/^[A-Za-z]{3}$/.test(text(cfg.prefix))||Number(cfg.category_digits)!==8||Number(cfg.brand_digits)!==4||Number(cfg.serial_digits)<1||Number(cfg.serial_digits)>8)throw new Error("كود الصنف يحتفظ بـ8 أرقام للفئات (النشاط + 3 مستويات) و4 للبراند، مع بادئة من 3 أحرف وتسلسل من 1 إلى 8.");
     }else if(codeKey.startsWith("code_policy.")||codeKey.startsWith("code_type.")){
@@ -241,15 +241,19 @@ export default function ProgramPoliciesWorkspace(){
     if(!registryRow.data)throw new Error("سجل التكويد المركزي غير موجود؛ تم إلغاء الحفظ لحماية الأكواد الحالية.");
     if(registryRow.data){
      let payload=parseObject(registryRow.data.policy_value)||{},types=parseObject(payload.types)||{};
-     const legacy:Record<string,string>={"code_policy.employee":"employee","code_policy.user":"user","code_policy.supplier":"supplier","code_policy.representative":"delegate","code_policy.branch":"branch","code_policy.department":"department","code_policy.work_location":"work_location","code_policy.job":"job","code_policy.grade":"grade","code_policy.salary_element":"salary_element"};
+     const legacy:Record<string,string>={"code_policy.employee":"employee","code_policy.user":"user","code_policy.supplier":"supplier","code_policy.representative":"delegate","code_policy.branch":"branch","code_policy.department":"department","code_policy.work_location":"work_location","code_policy.storage_location":"storage_location","code_policy.section":"section","code_policy.job":"job","code_policy.grade":"grade","code_policy.salary_element":"salary_element"};
      if(codeKey.startsWith("code_type.")){
       const typeKey=codeKey.slice("code_type.".length);types[typeKey]={...(parseObject(types[typeKey])||{}),prefix:cfg.prefix,digits:cfg.digits};
      }else if(legacy[codeKey]){
       const typeKey=legacy[codeKey];types[typeKey]={...(parseObject(types[typeKey])||{}),prefix:cfg.prefix,digits:cfg.digits};
      }else if(codeKey==="customer_code"){
-      types.customer={...(parseObject(types.customer)||{}),prefix:cfg.prefix,digits:cfg.serial_digits,serial_digits:cfg.serial_digits,geo_digits:8,fields:[{name:"كود الدولة والمحافظة والحي/المركز والمنطقة بدون حروف",digits:8},{name:"تسلسل العميل",digits:cfg.serial_digits}]};
+      types.customer={...(parseObject(types.customer)||{}),prefix:cfg.prefix,digits:cfg.serial_digits,serial_digits:cfg.serial_digits,geo_digits:9,fields:[{name:"كود الدولة والمحافظة والحي/المركز والمنطقة بدون حروف",digits:9},{name:"تسلسل العميل",digits:cfg.serial_digits}]};
      }else if(codeKey==="item_code"){
       payload.item_prefix=cfg.prefix;payload.item_segments={...(parseObject(payload.item_segments)||{}),main:2,sub:2,secondary:2,serial:cfg.serial_digits};
+     }else if(codeKey==="brand_code"){
+      types.brand={...(parseObject(types.brand)||{}),prefix:cfg.prefix,digits:cfg.digits};payload.brand_prefix=cfg.prefix;payload.brand_digits=cfg.digits;
+     }else if(codeKey==="activity_code"){
+      types.activity={...(parseObject(types.activity)||{}),prefix:cfg.prefix,digits:cfg.digits};
      }
      payload.types=types;
      const {error:registryError}=await supabase.from("erp_program_policies").update({policy_value:JSON.stringify(payload),updated_at:new Date().toISOString()}).eq("id",registryRow.data.id).eq("company_id",companyId);
@@ -278,7 +282,7 @@ export default function ProgramPoliciesWorkspace(){
  const fieldLabel=(p:Policy)=>cleanPolicyName(p.name_ar)||"سياسة غير معنونة";
  const codeDetails=(p:Policy)=>{
   const key=text(p.policy_key),cfg=parseObject(p.policy_value)||{};
-  if(key==="customer_code")return {prefix:text(cfg.prefix)||"Cus",structure:`${cfg.geo_digits??8} أرقام جغرافية + ${cfg.serial_digits??4} تسلسلية`,example:`${text(cfg.prefix)||"Cus"}000000000001`};
+  if(key==="customer_code"){const geoDigits=Number(cfg.geo_digits??9),serialDigits=Number(cfg.serial_digits??4);return {prefix:text(cfg.prefix)||"Cus",structure:`${geoDigits} أرقام جغرافية + ${serialDigits} تسلسلية`,example:`${text(cfg.prefix)||"Cus"}${"0".repeat(Math.max(0,geoDigits+serialDigits-1))}1`};}
   if(key==="item_code")return {prefix:text(cfg.prefix)||"Itm",structure:`${cfg.category_digits??8} أرقام فئات + ${cfg.brand_digits??4} للبراند + ${cfg.serial_digits??3} للتسلسل`,example:`${text(cfg.prefix)||"Itm"}${"0".repeat(Math.max(0,Number(cfg.category_digits??8)+Number(cfg.brand_digits??4)+Number(cfg.serial_digits??3)-1))}1`};
   if(key.startsWith("geo_code.")||key.startsWith("category_code.")||key==="brand_code"){
    const own=Number(cfg.digits??(key==="brand_code"?4:2)),parent=Number(cfg.parent_digits??0),prefix=text(cfg.prefix);
