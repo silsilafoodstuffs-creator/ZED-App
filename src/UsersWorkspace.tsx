@@ -580,7 +580,7 @@ export default function UsersWorkspace() {
     rejected: "مرفوض"
   }[status]);
   const activeUsers = users.filter(x => x.is_active).length;
-  const heading = tabs.find(x => x.id === tab)?.label || "المستخدمين";
+  const heading = tabs.find(x => x.id === tab)?.label || (tab === "hierarchy" ? "التسلسل والأنشطة" : "المستخدمين");
   const selectedEmployee = employees.find(x => x.id === form.employee_id);
   const activeTemplate = templates.find(x => x.id === selectedTemplateId) || templates[0] || null;
   const activeTemplateRules = activeTemplate ? rules.filter(rule => rule.template_id === activeTemplate.id) : [];
