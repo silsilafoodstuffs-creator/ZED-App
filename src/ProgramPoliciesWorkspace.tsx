@@ -308,7 +308,7 @@ export default function ProgramPoliciesWorkspace(){
   if(codePolicy(p)&&parseObject(p.policy_value))return "codeConfig";
   if(key==="visual_identity.program_name")return "programName";
   if(key==="visual_identity.logo")return "logo";
-  if(/font|typography|خط|عنوان|نصوص/.test(key+" "+name)||["appearance.header_text","appearance.main_heading","appearance.subheading_1","appearance.subheading_2","appearance.subheading_3","appearance.body_text","visual_identity.heading_1"].includes(key))return "fontStyle";
+  if(/color|colour|لون|خلفية/.test(key+" "+name))return "color";if(/font|typography|خط|عنوان|نصوص/.test(key+" "+name)||["appearance.header_text","appearance.main_heading","appearance.subheading_1","appearance.subheading_2","appearance.subheading_3","appearance.body_text","visual_identity.heading_1"].includes(key))return "fontStyle";
   if(key==="ui_layout_standard")return "layout";
   if(/dark_mode|enabled|active|mandatory/.test(key)||/تفعيل|تشغيل|مفعل|نشط/.test(name))return "boolean";
   if(key==="appearance.theme_preset")return "theme";
