@@ -2684,3 +2684,17 @@ body :where(.zed-bool-check){width:13px!important;height:13px!important;min-widt
 :where(.module-table-card,.operation-table-card)::-webkit-scrollbar{width:10px;height:10px}
 :where(.module-table-card,.operation-table-card)::-webkit-scrollbar-thumb{background:#bba8ca;border:3px solid transparent;border-radius:99px;background-clip:padding-box}
 @media(prefers-reduced-motion:reduce){:where(.module-table-card,.operation-table-card) table tbody tr{transition:none}}
+
+
+/* Employee profile dialog: structured sections */
+.live-employee-name-link{min-height:unset!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#3e007d!important;text-decoration:underline;text-underline-offset:3px;font:inherit!important}
+.live-employee-name-link:hover{color:#8a45ba!important}
+.live-employee-profile{display:flex;flex-direction:column;gap:12px;min-width:0}
+.live-employee-profile-section{padding:12px;border:1px solid #e9e0f0;border-radius:11px;background:#fff;min-width:0}
+.live-employee-profile-section h3{display:flex;align-items:center;gap:8px;margin:0 0 11px;color:#3e007d;font-size:13px;font-weight:900}
+.live-employee-profile-section h3>span{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#f0e7f8;color:#60288f;font-size:11px}
+.live-employee-profile .live-employee-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.live-employee-profile .live-employee-form label{font-weight:700}
+.live-employee-profile .live-employee-form input[readonly]{background:#f6f2f9;color:#6c5a7b}
+.live-employee-profile .live-employee-code-note{margin-top:10px}
+@media(max-width:560px){.live-employee-profile .live-employee-form{grid-template-columns:1fr}.live-employee-profile-section{padding:10px}}
