@@ -5,6 +5,7 @@ import {supabase} from "./supabase";
 type Policy=Record<string,any>;
 const categories=["الكل","عامة","برمجية","تكويدية","محاسبية","مخزنية","بيعية","شرائية","إدارية","الخطوط والألوان","الهوية البصرية","حوكمة السياسات"];
 const hiddenKeys=new Set<string>(["code_generation_registry","code_type.cash_voucher","code_type.sales_representative","code_type.sales_campaign","code_type.customer_monthly_goal","code_type.employee_monthly_target"]);
+const requiredEnglishPolicyName=(value:unknown,key:unknown)=>{const candidate=String(value??"").trim();if(candidate)return candidate;const stableKey=String(key??"policy").trim()||"policy";return `Policy ${stableKey}`;};
 
 const governancePolicies=[
  {id:"data-integrity",name:"سلامة البيانات والتحقق من العلاقات",group:"حوكمة البيانات",priority:"حرجة",destination:"عامة",description:"منع حفظ السجلات الناقصة أو المتعارضة والتحقق من العلاقات والقيود المرجعية قبل اعتماد العملية.",evidence:"قاعدة مشتركة مطلوبة عبر جميع الوحدات"},
@@ -89,7 +90,7 @@ export default function ProgramPoliciesWorkspace(){
    if(missing.length&&["owner","مالك","admin","ادمن","مدير النظام","مدير"].includes(role.trim().toLowerCase())){
     try{
      let nextCode=policyRows.reduce((max:number,p:any)=>{const m=text(p.policy_code).match(/^Pol[-_ ]?(\\d{3})$/i);return m?Math.max(max,Number(m[1])):max;},0);
-     const inserts=missing.map((p:any)=>({company_id:companyId,policy_code:"Pol"+String(++nextCode).padStart(3,"0"),policy_key:p.key,category:p.category,name_ar:p.name,name_en:p.name_en||("Policy "+p.key),policy_value:"",is_enabled:true,is_mandatory:false,apply_to_all:true,user_ids:[]}));
+     const inserts=missing.map((p:any)=>({company_id:companyId,policy_code:"Pol"+String(++nextCode).padStart(3,"0"),policy_key:p.key,category:p.category,name_ar:p.name,name_en:requiredEnglishPolicyName(p.name_en,p.key),policy_value:"",is_enabled:true,is_mandatory:false,apply_to_all:true,user_ids:[]}));
      const {data:inserted,error:insertError}=await supabase.from("erp_program_policies").insert(inserts).select("*");
      if(insertError)throw insertError;
      policyRows=[...policyRows,...(inserted||inserts)];
@@ -239,7 +240,7 @@ export default function ProgramPoliciesWorkspace(){
   const code="Pol"+String(maxCode+1).padStart(3,"0"),key="custom_policy."+code.toLowerCase();
   setSaving(true);setError("");
   try{
-   const {error:insertError}=await supabase.from("erp_program_policies").insert({company_id:companyId,policy_code:code,policy_key:key,category:newPolicyCategory,name_ar:newPolicyName.trim(),name_en:"Custom policy "+code,policy_value:"",is_enabled:true,is_mandatory:false,apply_to_all:true,user_ids:[]});
+   const {error:insertError}=await supabase.from("erp_program_policies").insert({company_id:companyId,policy_code:code,policy_key:key,category:newPolicyCategory,name_ar:newPolicyName.trim(),name_en:requiredEnglishPolicyName("Custom policy "+code,key),policy_value:"",is_enabled:true,is_mandatory:false,apply_to_all:true,user_ids:[]});
    if(insertError)throw insertError;
    setNotice("تمت إضافة السياسة "+code+" بنجاح.");setAddOpen(false);setNewPolicyName("");await load();
   }catch(e:any){setError("تعذر إضافة السياسة: "+(e?.message||String(e)));}
