@@ -219,6 +219,7 @@ export default function ProgramPoliciesWorkspace(){
   const selectedKind=valueKind(selected);
   if(selectedKind==="color"&&!/^#[0-9a-fA-F]{6}$/.test(value)){setError("قيمة اللون غير صحيحة. استخدم صيغة HEX مثل #FFA015.");return false;}
   if(selectedKind==="fontStyle"){const font=parseObject(value)||{};if(!["Tajawal","Kufam","Romman"].includes(text(font.font)||"Tajawal")){setError("اختر خطًا معتمدًا: Tajawal أو Kufam أو Romman.");return false;}if(!Number.isFinite(Number(font.size??font.font_size??14))||Number(font.size??font.font_size??14)<8||Number(font.size??font.font_size??14)>72){setError("حجم الخط يجب أن يكون بين 8 و72px لضمان وضوح القراءة.");return false;}if(font.color&&!/^#[0-9a-fA-F]{6}$/.test(text(font.color))){setError("لون الخط غير صحيح. استخدم صيغة HEX.");return false;}if(font.weight&&!["normal","bold"].includes(text(font.weight))){setError("اختر سُمك الخط: عادي أو سميك.");return false;}}
+  if(!mandatory&&draft.apply_to_all!==true&&(!Array.isArray(draft.user_ids)||draft.user_ids.length===0)){setError("حدد مستخدمًا واحدًا على الأقل، أو اختر تطبيق السياسة على جميع المستخدمين.");return false;}
   setSaving(true);setError("");setNotice("");
   try{
    if(key==="visual_identity.program_name"||key==="visual_identity.logo"){
