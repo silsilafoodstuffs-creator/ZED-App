@@ -17,6 +17,7 @@ type Employee = { id: string; employee_code: string; full_name: string; branch_i
 type Branch = { id: string; branch_code: string; branch_name: string; is_active: boolean };
 type OrgUnit = { id: string; name_ar: string };
 type ActivityOption = { code: string; name: string; is_active?: boolean; show_in_app?: boolean };
+type AccessItem = { id: string; label: string; subtitle?: string; branch_id?: string; warehouse_id?: string; is_default?: boolean };
 type Rule = { id: string; template_id: string; menu_name: string; submenu_name: string; page_name: string; can_access: boolean; can_add: boolean; can_save: boolean; can_edit: boolean; can_delete: boolean; can_refresh: boolean; can_preview: boolean; can_print: boolean; can_import_excel: boolean; can_export_excel: boolean; can_print_pdf: boolean; show_in_quick_tasks: boolean };
 type Matrix = Omit<Rule, "template_id"> & { user_id: string };
 type RegistrationRequest = { id: string; auth_user_id: string; request_kind: "new_activity" | "join_activity"; request_name: string; requester_email: string; requester_phone: string; requested_activity_code: string | null; requested_activity_name: string | null; requested_user_type_name: string; owner_user_id: string | null; status: "pending_owner" | "pending_admin" | "approved" | "rejected"; created_at: string; owner_approved_at: string | null; admin_approved_at: string | null };
@@ -66,6 +67,7 @@ export default function UsersWorkspace() {
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
   const [masterBusy, setMasterBusy] = useState(false);
   const [hierarchyDrafts, setHierarchyDrafts] = useState<Record<string, { parent_user_id: string; allowed_activity_codes: string[] }>>({});
+  const [accessEditor, setAccessEditor] = useState<{ userId: string; userName: string; kind: "branch" | "project"; items: AccessItem[]; selected: string[]; defaultKey: string } | null>(null);
   const [selected, setSelected] = useState<UserRow | null>(null);
   const [form, setForm] = useState<UserForm>(emptyForm);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -359,6 +361,68 @@ export default function UsersWorkspace() {
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تغيير الحالة."); }
     finally { setMasterBusy(false); }
   };
+  const openUserAccessEditor = async (row: UserRow, kind: "branch" | "project") => {
+    if (!supabase || !companyId || !row.auth_user_id) {
+      setError("يلزم ربط المستخدم بحساب دخول فعلي قبل تخصيص نطاق الفروع أو المشروعات.");
+      return;
+    }
+    setError(""); setMessage("");
+    try {
+      if (kind === "branch") {
+        const [branchResult, warehouseResult, currentResult] = await Promise.all([
+          supabase.from("erp_branches").select("id,branch_name,is_active").eq("company_id",companyId).eq("is_active",true).order("branch_code"),
+          supabase.from("erp_warehouses").select("id,branch_id,warehouse_name,parent_warehouse_id,is_active").eq("company_id",companyId).eq("is_active",true).order("warehouse_name"),
+          supabase.from("erp_user_branch_warehouse_access").select("branch_id,warehouse_id,is_allowed,is_default").eq("company_id",companyId).eq("user_id",row.auth_user_id)
+        ]);
+        if (branchResult.error) throw branchResult.error;
+        if (warehouseResult.error) throw warehouseResult.error;
+        if (currentResult.error) throw currentResult.error;
+        const branches = branchResult.data || [], warehouses = warehouseResult.data || [], current = currentResult.data || [];
+        const items: AccessItem[] = [];
+        for (const branch of branches) {
+          for (const warehouse of warehouses.filter(w => w.branch_id === branch.id)) {
+            items.push({ id: branch.id + "|" + warehouse.id, branch_id: branch.id, warehouse_id: warehouse.id, label: branch.branch_name + " / " + warehouse.warehouse_name, subtitle: warehouse.parent_warehouse_id ? "مخزن فرعي" : "مخزن رئيسي" });
+          }
+        }
+        const selected = current.filter(x=>x.is_allowed).map(x=>x.branch_id+"|"+x.warehouse_id);
+        const defaultRow = current.find(x=>x.is_default);
+        setAccessEditor({ userId: row.auth_user_id, userName: row.name_ar, kind, items, selected, defaultKey: defaultRow ? defaultRow.branch_id+"|"+defaultRow.warehouse_id : "" });
+      } else {
+        const { data, error } = await supabase.rpc("erp_get_user_project_access", { p_company_id: companyId, p_user_id: row.auth_user_id });
+        if (error) throw error;
+        const projects = (data || []) as Array<{project_id:string;project_code:string;project_name:string;project_status:string;is_allowed:boolean}>;
+        const items: AccessItem[] = projects.map(p=>({id:p.project_id,label:p.project_code+" — "+p.project_name,subtitle:"الحالة: "+p.project_status}));
+        setAccessEditor({ userId: row.auth_user_id, userName: row.name_ar, kind, items, selected: projects.filter(p=>p.is_allowed).map(p=>p.project_id), defaultKey: "" });
+      }
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحميل نطاق المستخدم."); }
+  };
+  const saveUserAccessEditor = async () => {
+    if (!supabase || !companyId || !accessEditor) return;
+    if (accessEditor.kind === "branch" && !accessEditor.selected.length) {
+      setError("اختر فرعًا ومخزنًا واحدًا على الأقل قبل الحفظ."); return;
+    }
+    if (accessEditor.kind === "branch" && accessEditor.defaultKey && !accessEditor.selected.includes(accessEditor.defaultKey)) {
+      setError("المخزن الافتراضي يجب أن يكون ضمن المخازن المختارة."); return;
+    }
+    setSaving(true); setError(""); setMessage("");
+    try {
+      if (accessEditor.kind === "branch") {
+        const assignments = accessEditor.selected.map(key => {
+          const item = accessEditor.items.find(x=>x.id===key)!;
+          return { branch_id: item.branch_id, warehouse_id: item.warehouse_id, is_default: key===accessEditor.defaultKey };
+        });
+        const { error } = await supabase.rpc("erp_replace_user_branch_warehouse_access", { p_company_id: companyId, p_user_id: accessEditor.userId, p_assignments: assignments });
+        if (error) throw error;
+      } else {
+        const p_access = accessEditor.selected.map(id=>({project_id:id,is_allowed:true}));
+        const { error } = await supabase.rpc("erp_replace_user_project_access", { p_company_id: companyId, p_user_id: accessEditor.userId, p_access });
+        if (error) throw error;
+      }
+      setMessage(accessEditor.kind==="branch" ? "تم حفظ صلاحيات الفروع والمخازن والمخزن الافتراضي." : "تم حفظ نطاق المشروعات للمستخدم.");
+      setAccessEditor(null);
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ نطاق المستخدم."); }
+    finally { setSaving(false); }
+  };
   const updateTemplateRule = async (row: Rule, key: keyof Matrix, value: boolean) => {
     if (!supabase || !companyId || !row.id) return;
     setSavingPermissionId(row.id + ":" + String(key));
@@ -561,12 +625,22 @@ export default function UsersWorkspace() {
         tab === "types" ? <table><thead><tr><th>م</th><th>الكود</th><th>نوع المستخدم</th><th>الوصف</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>{filteredTypes.map((x, index) => <tr key={x.id}><td>{index + 1}</td><td className="users-code">{x.type_code_display}</td><td><b>{x.name_ar}</b></td><td>{x.description || "—"}</td><td><span className={x.is_active ? "users-status on" : "users-status off"}>{x.is_active ? "نشط" : "موقوف"}</span></td><td><div className="users-row-actions"><button className="users-row-edit" disabled={masterBusy} onClick={() => void renameMasterRecord("types",x)}>تعديل</button><button className="users-row-edit" disabled={masterBusy} onClick={() => void toggleMasterActive("types",x)}>{x.is_active ? "إيقاف" : "تفعيل"}</button></div></td></tr>)}{!loading && !filteredTypes.length && <tr><td colSpan={6} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table> :
         tab === "classes" ? <table><thead><tr><th>م</th><th>الكود</th><th>التصنيف</th><th>نوع المستخدم</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>{filteredClasses.map((x, index) => <tr key={x.id}><td>{index + 1}</td><td className="users-code">{x.classification_code_display}</td><td><b>{x.name_ar}</b></td><td>{typeMap.get(x.user_type_id) || "—"}</td><td><span className={x.is_active ? "users-status on" : "users-status off"}>{x.is_active ? "نشط" : "موقوف"}</span></td><td><div className="users-row-actions"><button className="users-row-edit" disabled={masterBusy} onClick={() => void renameMasterRecord("classes",x)}>تعديل</button><button className="users-row-edit" disabled={masterBusy} onClick={() => void toggleMasterActive("classes",x)}>{x.is_active ? "إيقاف" : "تفعيل"}</button></div></td></tr>)}{!loading && !filteredClasses.length && <tr><td colSpan={6} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table> :
         tab === "templates" ? <div className="users-master-detail"><table><thead><tr><th>م</th><th>الكود</th><th>قالب الصلاحيات</th><th>عدد القواعد</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>{filteredTemplates.map((x, index) => <tr key={x.id} onClick={() => setSelectedTemplateId(x.id)} className={activeTemplate?.id === x.id ? "users-template-selected" : ""}><td>{index + 1}</td><td className="users-code">{x.template_code_display}</td><td><b>{x.name_ar}</b></td><td>{rules.filter(r => r.template_id === x.id).length}</td><td><span className={x.is_active ? "users-status on" : "users-status off"}>{x.is_active ? "نشط" : "موقوف"}</span></td><td><div className="users-row-actions"><button className="users-row-edit" disabled={masterBusy} onClick={e => {e.stopPropagation();void renameMasterRecord("templates",x);}}>تعديل</button><button className="users-row-edit" disabled={masterBusy} onClick={e => {e.stopPropagation();void toggleMasterActive("templates",x);}}>{x.is_active ? "إيقاف" : "تفعيل"}</button></div></td></tr>)}{!loading && !filteredTemplates.length && <tr><td colSpan={6} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table><div className="users-template-rules"><h4>قواعد القالب: {activeTemplate?.name_ar || "اختر قالبًا"}</h4>{activeTemplateRules.length ? <div className="users-table-scroll"><table><thead><tr><th>م</th><th>القائمة</th><th>القائمة الفرعية</th><th>الشاشة</th>{permissionLabels.map(([key,label])=><th key={String(key)}>{label}</th>)}</tr></thead><tbody>{activeTemplateRules.map((rule,index)=><tr key={rule.id}><td>{index+1}</td><td>{rule.menu_name}</td><td>{rule.submenu_name || "—"}</td><td>{rule.page_name}</td>{permissionLabels.map(([key,label])=><td key={String(key)}><input type="checkbox" aria-label={label+" "+rule.page_name} checked={Boolean(rule[key])} disabled={savingPermissionId===rule.id+":"+String(key)} onChange={e=>void updateTemplateRule(rule,key,e.target.checked)}/></td>)}</tr>)}</tbody></table></div> : <div className="users-empty">لا توجد قواعد محفوظة لهذا القالب. لم يتم إنشاء قواعد افتراضية تلقائيًا.</div>}</div></div> :
-        tab === "hierarchy" ? <table><thead><tr><th>م</th><th>كود المستخدم</th><th>اسم المستخدم</th><th>المستخدم الرئيسي</th><th>الأنشطة المسموح بها</th><th>الإجراء</th></tr></thead><tbody>{filteredUsers.map((row,index)=>{const draft=hierarchyDraft(row);const changed=draft.parent_user_id!==(row.parent_user_id||"")||draft.allowed_activity_codes.join("|")!==(row.allowed_activity_codes||[]).join("|");return <tr key={row.id}><td>{index+1}</td><td className="users-code">{row.user_code}</td><td><b>{row.name_ar}</b></td><td><select value={draft.parent_user_id} onChange={e=>setHierarchyDrafts(v=>({...v,[row.id]:{...draft,parent_user_id:e.target.value}}))}><option value="">مستخدم رئيسي</option>{users.filter(x=>x.id!==row.id&&!isHierarchyDescendant(x.id,row.id)).map(x=><option key={x.id} value={x.id}>{x.user_code} — {x.name_ar}</option>)}</select></td><td><select multiple size={Math.min(4,Math.max(2,activityOptions.length))} value={draft.allowed_activity_codes} onChange={e=>setHierarchyDrafts(v=>({...v,[row.id]:{...draft,allowed_activity_codes:Array.from(e.target.selectedOptions).map(o=>o.value)}}))} aria-label={"الأنشطة المسموح بها لـ"+row.name_ar}>{activityOptions.map(a=><option key={a.code} value={a.code}>{a.name}</option>)}</select></td><td><button className="users-row-edit" disabled={!changed||saving} onClick={()=>void saveHierarchyRow(row)}><Save size={13}/> حفظ</button></td></tr>})}{!loading&&!filteredUsers.length&&<tr><td colSpan={6} className="users-empty">لا توجد سجلات مستخدمين.</td></tr>}</tbody></table> : <table><thead><tr><th>م</th><th>المستخدم</th><th>القائمة</th><th>القائمة الفرعية</th><th>الشاشة</th><th>الصلاحيات الممنوحة</th></tr></thead><tbody>{filteredMatrix.map((x, index) => <tr key={x.id}><td>{index + 1}</td><td>{users.find(u => u.id === x.user_id || u.auth_user_id === x.user_id)?.name_ar || "مستخدم"}</td><td>{x.menu_name}</td><td>{x.submenu_name || "—"}</td><td>{x.page_name}</td><td>{permissionLabels.filter(([k]) => Boolean(x[k as keyof Matrix])).map(([, v]) => v).join("، ") || "لا توجد صلاحيات مفعلة"}</td></tr>)}{!loading && !filteredMatrix.length && <tr><td colSpan={6} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table>}
+        tab === "hierarchy" ? <table><thead><tr><th>م</th><th>كود المستخدم</th><th>اسم المستخدم</th><th>المستخدم الرئيسي</th><th>الأنشطة المسموح بها</th><th>الإجراء</th></tr></thead><tbody>{filteredUsers.map((row,index)=>{const draft=hierarchyDraft(row);const changed=draft.parent_user_id!==(row.parent_user_id||"")||draft.allowed_activity_codes.join("|")!==(row.allowed_activity_codes||[]).join("|");return <tr key={row.id}><td>{index+1}</td><td className="users-code">{row.user_code}</td><td><b>{row.name_ar}</b></td><td><select value={draft.parent_user_id} onChange={e=>setHierarchyDrafts(v=>({...v,[row.id]:{...draft,parent_user_id:e.target.value}}))}><option value="">مستخدم رئيسي</option>{users.filter(x=>x.id!==row.id&&!isHierarchyDescendant(x.id,row.id)).map(x=><option key={x.id} value={x.id}>{x.user_code} — {x.name_ar}</option>)}</select></td><td><select multiple size={Math.min(4,Math.max(2,activityOptions.length))} value={draft.allowed_activity_codes} onChange={e=>setHierarchyDrafts(v=>({...v,[row.id]:{...draft,allowed_activity_codes:Array.from(e.target.selectedOptions).map(o=>o.value)}}))} aria-label={"الأنشطة المسموح بها لـ"+row.name_ar}>{activityOptions.map(a=><option key={a.code} value={a.code}>{a.name}</option>)}</select></td><td><div className="users-row-actions"><button className="users-row-edit" disabled={!changed||saving} onClick={()=>void saveHierarchyRow(row)}><Save size={13}/> حفظ</button><button className="users-row-edit" disabled={!row.auth_user_id} onClick={()=>void openUserAccessEditor(row,"branch")}>الفروع والمخازن</button><button className="users-row-edit" disabled={!row.auth_user_id} onClick={()=>void openUserAccessEditor(row,"project")}>المشروعات</button></div></td></tr>})}{!loading&&!filteredUsers.length&&<tr><td colSpan={6} className="users-empty">لا توجد سجلات مستخدمين.</td></tr>}</tbody></table> : <table><thead><tr><th>م</th><th>المستخدم</th><th>القائمة</th><th>القائمة الفرعية</th><th>الشاشة</th><th>الصلاحيات الممنوحة</th></tr></thead><tbody>{filteredMatrix.map((x, index) => <tr key={x.id}><td>{index + 1}</td><td>{users.find(u => u.id === x.user_id || u.auth_user_id === x.user_id)?.name_ar || "مستخدم"}</td><td>{x.menu_name}</td><td>{x.submenu_name || "—"}</td><td>{x.page_name}</td><td>{permissionLabels.filter(([k]) => Boolean(x[k as keyof Matrix])).map(([, v]) => v).join("، ") || "لا توجد صلاحيات مفعلة"}</td></tr>)}{!loading && !filteredMatrix.length && <tr><td colSpan={6} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table>}
         {loading && <div className="users-empty">جارٍ تحميل بيانات المنشأة...</div>}
       </div>
     </section>
     <div className="users-footnote"><LockKeyhole size={16} /><span>سجلات المستخدمين في زد مرتبطة مباشرة بقاعدة سلسلة. حسابات العملاء والموردين الخارجية تظهر ضمن السجلات دون إنشاء عضوية داخلية تلقائيًا؛ أما صلاحيات دخول موظفي المنشأة فتُدار عبر العضوية وملف المستخدم وقالب الصلاحيات. لا يوجد حذف من هذه الشاشة لحماية الحسابات والحركات المرتبطة.</span></div>
 
+    {accessEditor && <div className="users-modal-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setAccessEditor(null);}}>
+      <section className="users-editor-modal" role="dialog" aria-modal="true" aria-labelledby="users-access-title" dir="rtl">
+        <header className="users-editor-head"><div><small>تخصيص نطاق المستخدم</small><h3 id="users-access-title">{accessEditor.kind==="branch"?"الفروع والمخازن":"المشروعات"} — {accessEditor.userName}</h3></div><button className="users-modal-close" onClick={()=>setAccessEditor(null)} aria-label="إغلاق"><X size={18}/></button></header>
+        <div className="users-modal-section"><p>{accessEditor.kind==="branch"?"حدد المخازن المسموح بها واختر مخزنًا افتراضيًا واحدًا.":"حدد المشروعات التي يسمح للمستخدم بالوصول إليها."}</p>
+          <div className="users-access-list">{accessEditor.items.map(item=><div className="users-access-row" key={item.id}><label><input type="checkbox" checked={accessEditor.selected.includes(item.id)} onChange={e=>setAccessEditor(current=>current?{...current,selected:e.target.checked?[...current.selected,item.id]:current.selected.filter(x=>x!==item.id),defaultKey:!e.target.checked&&current.defaultKey===item.id?"":current.defaultKey}:current)}/><span><b>{item.label}</b>{item.subtitle&&<small>{item.subtitle}</small>}</span></label>{accessEditor.kind==="branch"&&<label className="users-default-access"><input type="radio" name="default-warehouse" checked={accessEditor.defaultKey===item.id} disabled={!accessEditor.selected.includes(item.id)} onChange={()=>setAccessEditor(current=>current?{...current,defaultKey:item.id}:current)}/>افتراضي</label>}</div>)}</div>
+          {!accessEditor.items.length&&<div className="users-empty">لا توجد سجلات متاحة لهذا النطاق.</div>}
+        </div>
+        <footer className="users-editor-foot"><button className="users-action primary" disabled={saving||!accessEditor.items.length} onClick={()=>void saveUserAccessEditor()}><Save size={14}/>{saving?"جارٍ الحفظ...":"حفظ التخصيصات"}</button><button className="users-action secondary" onClick={()=>setAccessEditor(null)}>إلغاء</button></footer>
+      </section>
+    </div>}
     {editorOpen && <div className="users-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeEditor(); }}>
       <section className="users-editor-modal" role="dialog" aria-modal="true" aria-labelledby="users-editor-title" dir="rtl">
         <header className="users-editor-head"><div><small>بيانات المستخدم من قاعدة سلسلة المشتركة</small><h3 id="users-editor-title">{isNew ? "إضافة سجل مستخدم" : "بيانات المستخدم"}</h3></div><button className="users-modal-close" aria-label="إغلاق" onClick={closeEditor}><X size={18} /></button></header>
