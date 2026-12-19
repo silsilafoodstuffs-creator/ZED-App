@@ -2556,7 +2556,7 @@ body :where(.zed-bool-check){width:13px!important;height:13px!important;min-widt
    Avoids nested/editor tables and grids that already render their own serial column. */
 :where(
   .foundation-table-wrap,
-  .live-master-table-wrap:not(.zed-geo-master-wrap),
+  .live-master-table-wrap:not(.zed-geo-master-wrap):not(.zed-country-master-wrap),
   .business-table-scroll,
   .li-table-wrap,
   .live-parties-table-wrap,
@@ -2571,7 +2571,7 @@ body :where(.zed-bool-check){width:13px!important;height:13px!important;min-widt
 }
 :where(
   .foundation-table-wrap,
-  .live-master-table-wrap:not(.zed-geo-master-wrap),
+  .live-master-table-wrap:not(.zed-geo-master-wrap):not(.zed-country-master-wrap),
   .business-table-scroll,
   .li-table-wrap,
   .live-parties-table-wrap,
@@ -2596,7 +2596,7 @@ body :where(.zed-bool-check){width:13px!important;height:13px!important;min-widt
 }
 :where(
   .foundation-table-wrap,
-  .live-master-table-wrap:not(.zed-geo-master-wrap),
+  .live-master-table-wrap:not(.zed-geo-master-wrap):not(.zed-country-master-wrap),
   .business-table-scroll,
   .li-table-wrap,
   .live-parties-table-wrap,
@@ -2615,7 +2615,7 @@ body :where(.zed-bool-check){width:13px!important;height:13px!important;min-widt
 }
 :where(
   .foundation-table-wrap,
-  .live-master-table-wrap:not(.zed-geo-master-wrap),
+  .live-master-table-wrap:not(.zed-geo-master-wrap):not(.zed-country-master-wrap),
   .business-table-scroll,
   .li-table-wrap,
   .live-parties-table-wrap,
@@ -2630,7 +2630,7 @@ body :where(.zed-bool-check){width:13px!important;height:13px!important;min-widt
 }
 :where(
   .foundation-table-wrap,
-  .live-master-table-wrap:not(.zed-geo-master-wrap),
+  .live-master-table-wrap:not(.zed-geo-master-wrap):not(.zed-country-master-wrap),
   .business-table-scroll,
   .li-table-wrap,
   .live-parties-table-wrap,
@@ -2657,7 +2657,7 @@ body :where(.zed-bool-check){width:13px!important;height:13px!important;min-widt
 }
 :where(
   .foundation-table-wrap,
-  .live-master-table-wrap:not(.zed-geo-master-wrap),
+  .live-master-table-wrap:not(.zed-geo-master-wrap):not(.zed-country-master-wrap),
   .business-table-scroll,
   .li-table-wrap,
   .live-parties-table-wrap,
@@ -2752,6 +2752,45 @@ body :where(.zed-bool-check){width:13px!important;height:13px!important;min-widt
 :where(.zed-geo-master-wrap,.zed-country-master-wrap) > table > thead > tr > th:nth-child(1),
 :where(.zed-geo-master-wrap,.zed-country-master-wrap) > table > thead > tr > th:nth-child(2) {
   z-index: 30 !important;
+  background: #3e007d !important;
+  color: #fff !important;
+}
+
+
+/* Serial column header must visually match its grid's own header strip. */
+:where(
+  .foundation-table-wrap,
+  .live-master-table-wrap:not(.zed-geo-master-wrap):not(.zed-country-master-wrap),
+  .live-parties-table-wrap
+) > table:not(.invoice-grid-totals) > thead > tr:last-child::before {
+  background: #f7f2fb !important;
+  color: #705a81 !important;
+  border-bottom: 1px solid #dcd1e5;
+}
+:where(
+  .business-table-scroll,
+  .li-table-wrap,
+  .journal-table-scroll,
+  .accounts-table-scroll,
+  .inventory-table-scroll,
+  .live-inventory-table-wrap,
+  .users-table-scroll
+) > table:not(.invoice-grid-totals) > thead > tr:last-child::before {
+  background: #3e007d !important;
+  color: #fff !important;
+  border-bottom: 1px solid #6d3b99;
+}
+.table-wrap > table:not(.invoice-grid-totals) > thead > tr:last-child::before {
+  background: var(--zed-table-header-bg, #3e007d) !important;
+  color: var(--zed-table-header-color, #fff) !important;
+  border-bottom: 1px solid #6d3b99;
+}
+/* Keep manually rendered serial headers in the same band as adjacent headings. */
+.bgw-table thead th:first-child,
+.zed-country-master-wrap thead th:first-child,
+.sales-invoice-lines thead th:first-child,
+.users-permission-grid thead tr:first-child th:first-child,
+.operation-table-scroll > table:not(.invoice-grid-totals) thead th:first-child {
   background: #3e007d !important;
   color: #fff !important;
 }
