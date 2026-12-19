@@ -265,6 +265,67 @@ export default function UsersWorkspace() {
     } finally { setSaving(false); }
   };
 
+  // Apply a newly selected permission template to the ERP user matrix.
+  // Keep the user's existing custom matrix untouched when the assigned template did not change.
+  const applyPermissionTemplateToUser = async (userId: string, templateId: string) => {
+    if (!supabase || !companyId) throw new Error("يلزم الاتصال بقاعدة البيانات.");
+    const { data: source, error: sourceError } = await supabase
+      .from("erp_permission_template_rules")
+      .select("menu_name,submenu_name,page_name,can_access,can_add,can_save,can_edit,can_delete,can_refresh,can_preview,can_print,can_import_excel,can_export_excel,can_print_pdf,show_in_quick_tasks")
+      .eq("company_id", companyId)
+      .eq("template_id", templateId);
+    if (sourceError) throw sourceError;
+    const templateRules = (source || []) as Array<Record<string, any>>;
+    if (!templateRules.length) throw new Error("القالب المحدد لا يحتوي على قواعد محفوظة؛ لم يتم استبدال صلاحيات المستخدم الحالية.");
+
+    const payload = templateRules.map(rule => ({
+      company_id: companyId,
+      user_id: userId,
+      menu_name: rule.menu_name,
+      submenu_name: rule.submenu_name || "",
+      page_name: rule.page_name,
+      can_access: rule.can_access === true,
+      can_add: rule.can_add === true,
+      can_save: rule.can_save === true,
+      can_edit: rule.can_edit === true,
+      can_delete: rule.can_delete === true,
+      can_refresh: rule.can_refresh === true,
+      can_preview: rule.can_preview === true,
+      can_print: rule.can_print === true,
+      can_import_excel: rule.can_import_excel === true,
+      can_export_excel: rule.can_export_excel === true,
+      can_print_pdf: rule.can_print_pdf === true,
+      show_in_quick_tasks: rule.show_in_quick_tasks === true,
+      updated_at: new Date().toISOString()
+    }));
+    const { error: upsertError } = await supabase
+      .from("erp_user_permission_matrix")
+      .upsert(payload, { onConflict: "user_id,menu_name,submenu_name,page_name" });
+    if (upsertError) throw upsertError;
+
+    const sourceKeys = new Set(templateRules.map(rule =>
+      [rule.menu_name, rule.submenu_name || "", rule.page_name].join("|")
+    ));
+    const { data: existing, error: existingError } = await supabase
+      .from("erp_user_permission_matrix")
+      .select("id,menu_name,submenu_name,page_name")
+      .eq("company_id", companyId)
+      .eq("user_id", userId);
+    if (existingError) throw existingError;
+    for (const row of existing || []) {
+      const key = [row.menu_name, row.submenu_name || "", row.page_name].join("|");
+      if (!sourceKeys.has(key)) {
+        const { error: deleteError } = await supabase
+          .from("erp_user_permission_matrix")
+          .delete()
+          .eq("company_id", companyId)
+          .eq("user_id", userId)
+          .eq("id", row.id);
+        if (deleteError) throw deleteError;
+      }
+    }
+  };
+
   const saveUser = async () => {
     if (!supabase || !companyId) { setMessage("يلزم تسجيل الدخول إلى المنشأة للحفظ."); return; }
     if (!form.name_ar.trim() || !form.user_type_id) { setMessage("أدخل اسم المستخدم واختر نوع المستخدم."); return; }
@@ -302,8 +363,13 @@ export default function UsersWorkspace() {
       if (selected?.auth_user_id) {
         const { error: membershipError } = await supabase.from("erp_company_members").upsert({ company_id: companyId, user_id: selected.auth_user_id, member_role: form.member_role, is_active: form.member_active }, { onConflict: "company_id,user_id" });
         if (membershipError) throw membershipError;
+        const previousTemplateId = profileMap.get(selected.auth_user_id)?.permission_template_id || "";
         const { error: profileError } = await supabase.from("erp_company_member_profiles").upsert({ company_id: companyId, user_id: selected.auth_user_id, display_name: form.name_ar.trim(), permission_template_id: form.permission_template_id || null, updated_at: new Date().toISOString() }, { onConflict: "company_id,user_id" });
         if (profileError) throw profileError;
+        if (form.permission_template_id && form.permission_template_id !== previousTemplateId) {
+          await applyPermissionTemplateToUser(selected.id, form.permission_template_id);
+          setMessage("تم حفظ بيانات المستخدم وتطبيق قالب الصلاحيات على مصفوفته الفعلية.");
+        }
       }
       await load();
       setEditorOpen(false);
