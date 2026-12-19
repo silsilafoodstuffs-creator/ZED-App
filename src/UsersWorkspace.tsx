@@ -82,6 +82,7 @@ export default function UsersWorkspace() {
   const [discountInvoice,setDiscountInvoice]=useState("0");
   const [discountMonthly,setDiscountMonthly]=useState("0");
   const [savingDiscount,setSavingDiscount]=useState(false);
+  const [loginDomain,setLoginDomain]=useState("Silsila.com");
   const [registrationRequests,setRegistrationRequests]=useState<RegistrationRequest[]>([]);
   const [requestBusyId,setRequestBusyId]=useState("");
   const currentUserId=sessionStorage.getItem("zed-user-id")||"";
@@ -96,6 +97,8 @@ export default function UsersWorkspace() {
     setError("");
     setPartial("");
     try {
+      const { data: usernamePolicy } = await supabase.from("erp_program_policies").select("policy_value").eq("company_id", companyId).eq("policy_key", "code_policy.primary_username").maybeSingle();
+      try { const cfg = JSON.parse(String(usernamePolicy?.policy_value || "{}")); if (typeof cfg.domain === "string" && /^[A-Za-z0-9.-]+$/.test(cfg.domain)) setLoginDomain(cfg.domain); } catch { /* retain safe default */ }
       const requests = await Promise.all([
         supabase.from("erp_users").select("id,auth_user_id,user_code,name_ar,name_en,username_short,login_username,is_active,user_type_id,classification_id,primary_activity_code,employee_id,parent_user_id,allowed_activity_codes,cashbox_id,has_sub_warehouse,image_data").eq("company_id", companyId).order("user_code"),
         supabase.from("erp_user_types").select("id,type_code,type_code_display,name_ar,description,is_active,show_at_login").eq("company_id", companyId).order("type_code"),
@@ -344,7 +347,7 @@ export default function UsersWorkspace() {
         name_ar: form.name_ar.trim(),
         name_en: form.name_en.trim(),
         username_short: form.username_short.trim(),
-        login_username: selected?.parent_user_id ? `${form.name_en.trim()}.${users.find(u=>u.id===selected.parent_user_id)?.login_username||""}` : (form.name_en.trim() ? `${form.name_en.trim()}@Silsila.com` : null),
+        login_username: selected?.parent_user_id ? `${form.name_en.trim()}.${users.find(u=>u.id===selected.parent_user_id)?.login_username||""}` : (form.name_en.trim() ? `${form.name_en.trim()}@${loginDomain}` : null),
         user_type_id: form.user_type_id,
         classification_id: form.classification_id || null,
         employee_id: form.employee_id || null,
@@ -571,7 +574,7 @@ export default function UsersWorkspace() {
         parent_user_id: draft.parent_user_id || null,
         primary_activity_code: draft.primary_activity_code || null,
         allowed_activity_codes: draft.allowed_activity_codes,
-        login_username: row.name_en?.trim() ? (draft.parent_user_id ? `${row.name_en.trim()}.${users.find(x=>x.id===draft.parent_user_id)?.login_username||""}` : `${row.name_en.trim()}@Silsila.com`) : null,
+        login_username: row.name_en?.trim() ? (draft.parent_user_id ? `${row.name_en.trim()}.${users.find(x=>x.id===draft.parent_user_id)?.login_username||""}` : `${row.name_en.trim()}@${loginDomain}`) : null,
         updated_at: new Date().toISOString()
       }).eq("id", row.id).eq("company_id", companyId).select("id").maybeSingle();
       if (error) throw error;
@@ -768,7 +771,7 @@ export default function UsersWorkspace() {
           <label><span>اسم المستخدم *</span><input value={form.name_ar} disabled={!editingEnabled} onChange={e => updateForm("name_ar", e.target.value)} placeholder="اكتب الاسم بالعربية" /></label>
           <label><span>مسمى المستخدم بالإنجليزية *</span><input value={form.name_en} disabled={!editingEnabled} dir="ltr" onChange={e => updateForm("name_en", e.target.value.replace(/[^A-Za-z0-9._-]/g,""))} placeholder="Silsila" /></label>
           <label><span>مختصر المستخدم الرئيسي</span><input value={form.username_short} disabled={!editingEnabled || Boolean(selected?.parent_user_id)} dir="ltr" onChange={e => updateForm("username_short", e.target.value.replace(/[^A-Za-z0-9]/g,"").toUpperCase())} placeholder="SIL" /></label>
-          <label><span>اسم الدخول الداخلي</span><input value={selected?.login_username || (form.name_en ? `${form.name_en}@Silsila.com` : "يُنشأ تلقائيًا عند الحفظ")} readOnly dir="ltr" /></label>
+          <label><span>اسم الدخول الداخلي</span><input value={selected?.login_username || (form.name_en ? `${form.name_en}@${loginDomain}` : "يُنشأ تلقائيًا عند الحفظ")} readOnly dir="ltr" /></label>
           <label><span>صورة المستخدم</span><input type="file" accept="image/*" disabled={!editingEnabled} onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2*1024*1024){setMessage("حجم الصورة يجب ألا يتجاوز 2 ميجابايت.");return;}const reader=new FileReader();reader.onload=()=>{const value=String(reader.result||"");updateForm("image_data",value.includes(",")?value.split(",")[1]:value);};reader.onerror=()=>setMessage("تعذر قراءة الصورة.");reader.readAsDataURL(file);}} /></label>
           <label><span>نوع المستخدم *</span><select value={form.user_type_id} disabled={!editingEnabled} onChange={e => updateForm("user_type_id", e.target.value)}><option value="">اختر نوع المستخدم</option>{types.map(x => <option key={x.id} value={x.id}>{x.name_ar}</option>)}</select></label>
           <label><span>تصنيف المستخدم</span><select value={form.classification_id} disabled={!editingEnabled || !form.user_type_id} onChange={e => updateForm("classification_id", e.target.value)}><option value="">بدون تصنيف</option>{availableClasses.map(x => <option key={x.id} value={x.id}>{x.name_ar}</option>)}</select></label>
