@@ -332,7 +332,7 @@ export default function ProgramPoliciesWorkspace(){
    const entries=Object.entries(cfg).filter(([,v])=>v!==null&&v!==undefined&&v!=="");
    if(entries.length)return <span className="pp-structured-readonly">{entries.map(([k,v])=><span key={k}><b>{policyFieldLabels[k]||k.replace(/[_\.]/g," ")}</b> {friendlyValue(v)}</span>)}</span>;
   }
-  if(/^(?:function\\s|const\\s|let\\s|var\\s|=>|<\\/?[a-z])/i.test(value.trim()))return "قيمة مخصصة محفوظة";
+  if(/^(?:function\s|const\s|let\s|var\s|=>|<\/?[a-z])/i.test(value.trim()))return "قيمة مخصصة محفوظة";
   return friendlyValue(value.length>120?value.slice(0,117)+"…":value);
  };
  const renderPolicyEditor=(p:Policy,working:Policy)=>{
