@@ -592,8 +592,8 @@ export default function UsersWorkspace() {
     finally { setSavingPermissionId(""); }
   };
   const addTemplateRule = async () => {
-    if (!supabase || !companyId || !activeTemplate) { setError("اختر قالب صلاحيات أولًا."); return; }
-    const activeKeys = new Set(activeTemplateRules.map(rule => [rule.menu_name, rule.submenu_name || "", rule.page_name].join("|")));
+    if (!supabase || !companyId || !selectedTemplateId) { setError("اختر قالب صلاحيات أولًا."); return; }
+    const activeKeys = new Set(rules.filter(rule => rule.template_id === selectedTemplateId).map(rule => [rule.menu_name, rule.submenu_name || "", rule.page_name].join("|")));
     const known = new Map<string, Rule>();
     for (const rule of rules) {
       const key = [rule.menu_name, rule.submenu_name || "", rule.page_name].join("|");
@@ -609,7 +609,7 @@ export default function UsersWorkspace() {
     setSaving(true); setError(""); setMessage("");
     try {
       const payload = {
-        company_id: companyId, template_id: activeTemplate.id,
+        company_id: companyId, template_id: selectedTemplateId,
         menu_name: source.menu_name, submenu_name: source.submenu_name || "", page_name: source.page_name,
         can_access: false, can_add: false, can_save: false, can_edit: false, can_delete: false,
         can_refresh: false, can_preview: false, can_print: false, can_import_excel: false,
