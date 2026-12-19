@@ -33,7 +33,7 @@ export default function CountryMasterWorkspace(){
   if(!missing.length){setError("الدول الأساسية موجودة بالفعل.");return;}
   if(!window.confirm("سيتم إضافة الدول الأساسية الناقصة فقط، دون تعديل أو حذف أي سجل موجود. متابعة؟"))return;
   setSaving(true);setError("");
-  const payload=missing.map(c=>({...c,company_id:companyId,country_display_code:"Con"+c.country_code,iso_numeric_code:c.country_code,name_ar:c.short_ar,is_active:true,show_in_app:true}));
+  const payload=missing.map(c=>({...c,company_id:companyId,country_display_code:"Con"+c.country_code,iso_numeric_code:c.country_code,name_ar:c.short_ar,is_active:true,show_in_app:c.country_code!=="001"}));
   const {error}=await supabase.from("erp_countries").insert(payload);
   if(error)setError("تعذر استكمال الدول الأساسية: "+error.message);
   else await load();
