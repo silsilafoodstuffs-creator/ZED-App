@@ -20,6 +20,7 @@ type ActivityOption = { code: string; name: string; is_active?: boolean; show_in
 type AccessItem = { id: string; label: string; subtitle?: string; branch_id?: string; warehouse_id?: string; is_default?: boolean };
 type Rule = { id: string; template_id: string; menu_name: string; submenu_name: string; page_name: string; can_access: boolean; can_add: boolean; can_save: boolean; can_edit: boolean; can_delete: boolean; can_refresh: boolean; can_preview: boolean; can_print: boolean; can_import_excel: boolean; can_export_excel: boolean; can_print_pdf: boolean; show_in_quick_tasks: boolean };
 type Matrix = Omit<Rule, "template_id"> & { user_id: string };
+type PermissionField = "can_access" | "can_add" | "can_save" | "can_edit" | "can_delete" | "can_refresh" | "can_preview" | "can_print" | "can_import_excel" | "can_export_excel" | "can_print_pdf" | "show_in_quick_tasks";
 type RegistrationRequest = { id: string; auth_user_id: string; request_kind: "new_activity" | "join_activity"; request_name: string; requester_email: string; requester_phone: string; requested_activity_code: string | null; requested_activity_name: string | null; requested_user_type_name: string; owner_user_id: string | null; status: "pending_owner" | "pending_admin" | "approved" | "rejected"; created_at: string; owner_approved_at: string | null; admin_approved_at: string | null };
 type Tab = "types" | "users" | "classes" | "templates" | "permissions" | "registration" | "hierarchy";
 type UserForm = { user_code: string; name_ar: string; user_type_id: string; classification_id: string; employee_id: string; permission_template_id: string; member_role: string; member_active: boolean; is_active: boolean };
@@ -34,7 +35,7 @@ const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: "hierarchy", label: "التسلسل والأنشطة", icon: UserRound }
 ];
 const roleNames: Record<string, string> = { owner: "مالك المنشأة", admin: "مدير النظام", accountant: "محاسب", manager: "مدير", operator: "مشغّل", viewer: "مشاهدة فقط" };
-const permissionLabels: [keyof Matrix, string][] = [
+const permissionLabels: [PermissionField, string][] = [
   ["can_access", "دخول"], ["can_add", "إضافة"], ["can_save", "حفظ"], ["can_edit", "تعديل"], ["can_delete", "حذف"],
   ["can_refresh", "تحديث"], ["can_preview", "معاينة"], ["can_print", "طباعة"], ["can_import_excel", "استيراد Excel"],
   ["can_export_excel", "تصدير Excel"], ["can_print_pdf", "PDF"], ["show_in_quick_tasks", "مهام سريعة"]
@@ -164,7 +165,7 @@ export default function UsersWorkspace() {
     });
     return textMatches && permissionMatches;
   });
-  const saveMatrixPermission = async (row: Matrix, key: keyof Matrix, value: boolean) => {
+  const saveMatrixPermission = async (row: Matrix, key: PermissionField, value: boolean) => {
     if (!supabase || !companyId || !row.id) return;
     setSavingPermissionId(row.id + ":" + String(key));
     setMessage("");
@@ -452,7 +453,7 @@ export default function UsersWorkspace() {
     } catch(e) { setError(e instanceof Error ? e.message : "تعذر تحديث كلمة المرور."); }
     finally { setSaving(false); }
   };
-  const updateTemplateRule = async (row: Rule, key: keyof Matrix, value: boolean) => {
+  const updateTemplateRule = async (row: Rule, key: PermissionField, value: boolean) => {
     if (!supabase || !companyId || !row.id) return;
     setSavingPermissionId(row.id + ":" + String(key));
     try {
