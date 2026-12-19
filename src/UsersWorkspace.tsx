@@ -518,6 +518,9 @@ export default function UsersWorkspace() {
     } else if (tab === "templates") {
       headers = ["الكود", "القالب", "عدد القواعد", "الحالة"];
       rows = filteredTemplates.map(x => [x.template_code_display, x.name_ar, String(rules.filter(r => r.template_id === x.id).length), x.is_active ? "نشط" : "موقوف"]);
+    } else if (tab === "hierarchy") {
+      headers = ["كود المستخدم", "اسم المستخدم", "المستخدم الرئيسي", "الأنشطة المسموح بها"];
+      rows = filteredUsers.map(x => [x.user_code, x.name_ar, users.find(parent => parent.id === x.parent_user_id)?.name_ar || "مستخدم رئيسي", (x.allowed_activity_codes || []).map(code => activityOptions.find(a => a.code === code)?.name || code).join("، ")]);
     } else {
       headers = ["المستخدم", "القائمة", "القائمة الفرعية", "الشاشة", "الصلاحيات"];
       rows = filteredMatrix.map(x => [users.find(u => u.id === x.user_id || u.auth_user_id === x.user_id)?.name_ar || x.user_id, x.menu_name, x.submenu_name, x.page_name, permissionLabels.filter(([k]) => Boolean(x[k as keyof Matrix])).map(([, v]) => v).join("، ")]);
