@@ -32,8 +32,7 @@ const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: "classes", label: "تصنيفات المستخدمين", icon: Tags },
   { id: "templates", label: "قوالب صلاحيات المستخدمين", icon: ShieldCheck },
   { id: "permissions", label: "صلاحيات المستخدمين", icon: KeyRound },
-  { id: "registration", label: "طلبات التسجيل", icon: ClipboardCheck },
-  { id: "hierarchy", label: "التسلسل والأنشطة", icon: UserRound }
+  { id: "registration", label: "طلبات التسجيل", icon: ClipboardCheck }
 ];
 const roleNames: Record<string, string> = { owner: "مالك المنشأة", admin: "مدير النظام", accountant: "محاسب", manager: "مدير", operator: "مشغّل", viewer: "مشاهدة فقط" };
 const permissionLabels: [PermissionField, string][] = [
@@ -608,7 +607,7 @@ export default function UsersWorkspace() {
         <div className="users-actions">
           <button className="users-action secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={14} /> تحديث</button>
           <button className="users-action secondary" onClick={exportCsv}><Download size={14} /> Excel / CSV</button>
-          {tab === "users" && companyId && <button className="users-action primary" onClick={openNew} disabled={!types.length}><Plus size={15} /> إضافة مستخدم</button>}{["types","classes","templates"].includes(tab) && companyId && <button className="users-action primary" onClick={() => void addMasterRecord()} disabled={masterBusy}><Plus size={15} /> إضافة</button>}
+          {tab === "users" && companyId && <button className="users-action primary" onClick={openNew} disabled={!types.length}><Plus size={15} /> إضافة مستخدم</button>}{tab === "users" && <button className="users-action secondary" onClick={() => setTab("hierarchy")}><UserRound size={14}/> التسلسل والأنشطة</button>}{tab === "hierarchy" && <button className="users-action secondary" onClick={() => setTab("users")}><Users size={14}/> العودة للمستخدمين</button>}{["types","classes","templates"].includes(tab) && companyId && <button className="users-action primary" onClick={() => void addMasterRecord()} disabled={masterBusy}><Plus size={15} /> إضافة</button>}
         </div>
       </div>
       <div className="users-filters">
