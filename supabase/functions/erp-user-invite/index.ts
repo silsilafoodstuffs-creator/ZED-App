@@ -85,6 +85,7 @@ Deno.serve(async (req: Request) => {
   if (!erpUser || !erpUser.is_active) return reply(404, { error: "active_erp_user_not_found" }, origin);
 
   let authUserId = erpUser.auth_user_id as string | null;
+  let invited = false;
   if (authUserId) {
     const { data: existingAuth, error: existingAuthError } = await admin.auth.admin.getUserById(authUserId);
     if (existingAuthError || existingAuth.user?.email?.toLowerCase() !== email) {
@@ -110,6 +111,7 @@ Deno.serve(async (req: Request) => {
         return reply(502, { error: "invite_failed", message: error?.message ?? "تعذر إرسال الدعوة." }, origin);
       }
       authUserId = data.user.id;
+      invited = true;
     }
 
     const { data: linked, error: linkError } = await admin
@@ -146,7 +148,7 @@ Deno.serve(async (req: Request) => {
   return reply(200, {
     success: true,
     auth_user_id: authUserId,
-    invited: !existingAuthUserIdPlaceholder(),
+    invited,
     message: "تم ربط سجل المستخدم بحساب الدخول وحفظ عضويته.",
   }, origin);
 });
