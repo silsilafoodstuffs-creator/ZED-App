@@ -2698,3 +2698,60 @@ body :where(.zed-bool-check){width:13px!important;height:13px!important;min-widt
 .live-employee-profile .live-employee-form input[readonly]{background:#f6f2f9;color:#6c5a7b}
 .live-employee-profile .live-employee-code-note{margin-top:10px}
 @media(max-width:560px){.live-employee-profile .live-employee-form{grid-template-columns:1fr}.live-employee-profile-section{padding:10px}}
+
+
+/* Fix: keep every data-grid header cell locked to the same header bar while scrolling. */
+:where(
+  .live-master-table-wrap,
+  .live-business-table,
+  .foundation-table-wrap,
+  .zed-geo-master-wrap,
+  .zed-country-master-wrap,
+  .business-table-scroll,
+  .li-table-wrap,
+  .live-parties-table-wrap,
+  .journal-table-scroll,
+  .accounts-table-scroll,
+  .inventory-table-scroll,
+  .live-inventory-table-wrap,
+  .users-table-scroll,
+  .table-wrap,
+  .module-table-card,
+  .operation-table-card
+) {
+  position: relative;
+  overflow: auto;
+  isolation: isolate;
+  overscroll-behavior: contain;
+}
+:where(
+  .live-master-table-wrap,
+  .live-business-table,
+  .foundation-table-wrap,
+  .zed-geo-master-wrap,
+  .zed-country-master-wrap,
+  .business-table-scroll,
+  .li-table-wrap,
+  .live-parties-table-wrap,
+  .journal-table-scroll,
+  .accounts-table-scroll,
+  .inventory-table-scroll,
+  .live-inventory-table-wrap,
+  .users-table-scroll,
+  .table-wrap,
+  .module-table-card,
+  .operation-table-card
+) > table > thead > tr > th {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 20 !important;
+  background: #f7f2fb !important;
+  background-clip: padding-box;
+  box-shadow: inset 0 -1px 0 #dcd1e5;
+}
+:where(.zed-geo-master-wrap,.zed-country-master-wrap) > table > thead > tr > th:nth-child(1),
+:where(.zed-geo-master-wrap,.zed-country-master-wrap) > table > thead > tr > th:nth-child(2) {
+  z-index: 30 !important;
+  background: #3e007d !important;
+  color: #fff !important;
+}
