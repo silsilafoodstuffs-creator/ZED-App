@@ -24,7 +24,7 @@ type Matrix = Omit<Rule, "template_id"> & { user_id: string };
 type PermissionField = "can_access" | "can_add" | "can_save" | "can_edit" | "can_delete" | "can_refresh" | "can_preview" | "can_print" | "can_import_excel" | "can_export_excel" | "can_print_pdf" | "show_in_quick_tasks";
 type RegistrationRequest = { id: string; auth_user_id: string; request_kind: "new_activity" | "join_activity"; request_name: string; requester_email: string; requester_phone: string; requested_activity_code: string | null; requested_activity_name: string | null; requested_user_type_name: string; owner_user_id: string | null; status: "pending_owner" | "pending_admin" | "approved" | "rejected"; created_at: string; owner_approved_at: string | null; admin_approved_at: string | null };
 type Tab = "types" | "users" | "classes" | "templates" | "permissions" | "registration" | "hierarchy";
-type UserForm = { user_code: string; name_ar: string; user_type_id: string; classification_id: string; employee_id: string; cashbox_id: string; has_sub_warehouse: boolean; image_data: string; permission_template_id: string; member_role: string; member_active: boolean; is_active: boolean };
+type UserForm = { user_code: string; name_ar: string; login_email: string; user_type_id: string; classification_id: string; employee_id: string; cashbox_id: string; has_sub_warehouse: boolean; image_data: string; permission_template_id: string; member_role: string; member_active: boolean; is_active: boolean };
 
 const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: "types", label: "أنواع المستخدمين", icon: UserRoundCog },
@@ -40,7 +40,7 @@ const permissionLabels: [PermissionField, string][] = [
   ["can_refresh", "تحديث"], ["can_preview", "معاينة"], ["can_print", "طباعة"], ["can_import_excel", "استيراد Excel"],
   ["can_export_excel", "تصدير Excel"], ["can_print_pdf", "PDF"], ["show_in_quick_tasks", "مهام سريعة"]
 ];
-const emptyForm: UserForm = { user_code: "", name_ar: "", user_type_id: "", classification_id: "", employee_id: "", cashbox_id: "", has_sub_warehouse: false, image_data: "", permission_template_id: "", member_role: "viewer", member_active: true, is_active: true };
+const emptyForm: UserForm = { user_code: "", name_ar: "", login_email: "", user_type_id: "", classification_id: "", employee_id: "", cashbox_id: "", has_sub_warehouse: false, image_data: "", permission_template_id: "", member_role: "viewer", member_active: true, is_active: true };
 
 export default function UsersWorkspace() {
   const companyId = sessionStorage.getItem("zed-company-id") || "";
@@ -352,13 +352,47 @@ export default function UsersWorkspace() {
         if (insertError) throw insertError;
         if (!data) throw new Error("لم يتم إرجاع سجل المستخدم بعد الإضافة.");
         setUsers(current => [...current, data as UserRow].sort((a, b) => a.user_code.localeCompare(b.user_code)));
-        setMessage("تم إنشاء سجل المستخدم بنجاح. إنشاء بيانات تسجيل الدخول يحتاج إجراء دعوة/مصادقة منفصل.");
+        if (form.login_email.trim()) {
+          const { data: inviteResult, error: inviteError } = await supabase.functions.invoke("erp-user-invite", {
+            body: { company_id: companyId, erp_user_id: data.id, email: form.login_email.trim(), display_name: form.name_ar.trim(), member_role: form.member_role }
+          });
+          if (inviteError) throw new Error("تم إنشاء سجل المستخدم، لكن تعذر إرسال/ربط حساب الدخول: " + inviteError.message);
+          if (!inviteResult?.success) throw new Error(inviteResult?.message || "تم إنشاء السجل لكن تعذر ربط حساب الدخول.");
+          if (form.permission_template_id) {
+            const { error: profileError } = await supabase.from("erp_company_member_profiles").upsert({
+              company_id: companyId, user_id: inviteResult.auth_user_id, display_name: form.name_ar.trim(),
+              permission_template_id: form.permission_template_id, updated_at: new Date().toISOString()
+            }, { onConflict: "company_id,user_id" });
+            if (profileError) throw profileError;
+            await applyPermissionTemplateToUser(data.id, form.permission_template_id);
+          }
+          setMessage(inviteResult.invited ? "تم إنشاء المستخدم وإرسال دعوة الدخول وتطبيق إعداداته." : "تم ربط المستخدم بحساب موجود وتطبيق إعداداته.");
+        } else {
+          setMessage("تم إنشاء سجل المستخدم. يمكنك ربط حساب الدخول لاحقًا بإدخال البريد الإلكتروني.");
+        }
       } else if (selected) {
         const { data, error: updateError } = await supabase.from("erp_users").update(payload).eq("id", selected.id).eq("company_id", companyId).select("id,auth_user_id,user_code,name_ar,is_active,user_type_id,classification_id,primary_activity_code,employee_id,parent_user_id,allowed_activity_codes,cashbox_id,has_sub_warehouse,image_data").maybeSingle();
         if (updateError) throw updateError;
         if (!data) throw new Error("لم يتم تحديث السجل. قد لا تسمح صلاحيات الوصول بالتعديل على هذا المستخدم.");
         setUsers(current => current.map(row => row.id === selected.id ? data as UserRow : row));
-        setMessage("تم حفظ التعديلات بنجاح.");
+        if (!selected.auth_user_id && form.login_email.trim()) {
+          const { data: inviteResult, error: inviteError } = await supabase.functions.invoke("erp-user-invite", {
+            body: { company_id: companyId, erp_user_id: data.id, email: form.login_email.trim(), display_name: form.name_ar.trim(), member_role: form.member_role }
+          });
+          if (inviteError) throw new Error("تم حفظ سجل المستخدم، لكن تعذر إرسال/ربط حساب الدخول: " + inviteError.message);
+          if (!inviteResult?.success) throw new Error(inviteResult?.message || "تم حفظ السجل لكن تعذر ربط حساب الدخول.");
+          if (form.permission_template_id) {
+            const { error: profileError } = await supabase.from("erp_company_member_profiles").upsert({
+              company_id: companyId, user_id: inviteResult.auth_user_id, display_name: form.name_ar.trim(),
+              permission_template_id: form.permission_template_id, updated_at: new Date().toISOString()
+            }, { onConflict: "company_id,user_id" });
+            if (profileError) throw profileError;
+            await applyPermissionTemplateToUser(data.id, form.permission_template_id);
+          }
+          setMessage(inviteResult.invited ? "تم حفظ المستخدم وإرسال دعوة الدخول وتطبيق إعداداته." : "تم ربط المستخدم بحساب موجود وتطبيق إعداداته.");
+        } else {
+          setMessage("تم حفظ التعديلات بنجاح.");
+        }
       }
       if (selected?.auth_user_id) {
         const { error: membershipError } = await supabase.from("erp_company_members").upsert({ company_id: companyId, user_id: selected.auth_user_id, member_role: form.member_role, is_active: form.member_active }, { onConflict: "company_id,user_id" });
@@ -758,15 +792,16 @@ export default function UsersWorkspace() {
         <div className="users-editor-fields">
           <label><span>كود المستخدم</span><input value={form.user_code} readOnly /></label>
           <label><span>اسم المستخدم *</span><input value={form.name_ar} disabled={!editingEnabled} onChange={e => updateForm("name_ar", e.target.value)} placeholder="اكتب الاسم بالعربية" /></label>
+          {(!selected?.auth_user_id) && <label><span>البريد الإلكتروني لحساب الدخول</span><input type="email" value={form.login_email} disabled={!editingEnabled} onChange={e => updateForm("login_email", e.target.value)} placeholder="name@example.com" autoComplete="email" /></label>}
           <label><span>صورة المستخدم</span><input type="file" accept="image/*" disabled={!editingEnabled} onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2*1024*1024){setMessage("حجم الصورة يجب ألا يتجاوز 2 ميجابايت.");return;}const reader=new FileReader();reader.onload=()=>{const value=String(reader.result||"");updateForm("image_data",value.includes(",")?value.split(",")[1]:value);};reader.onerror=()=>setMessage("تعذر قراءة الصورة.");reader.readAsDataURL(file);}} /></label>
           <label><span>نوع المستخدم *</span><select value={form.user_type_id} disabled={!editingEnabled} onChange={e => updateForm("user_type_id", e.target.value)}><option value="">اختر نوع المستخدم</option>{types.map(x => <option key={x.id} value={x.id}>{x.name_ar}</option>)}</select></label>
           <label><span>تصنيف المستخدم</span><select value={form.classification_id} disabled={!editingEnabled || !form.user_type_id} onChange={e => updateForm("classification_id", e.target.value)}><option value="">بدون تصنيف</option>{availableClasses.map(x => <option key={x.id} value={x.id}>{x.name_ar}</option>)}</select></label>
           <label><span>ربط بملف موظف</span><select value={form.employee_id} disabled={!editingEnabled} onChange={e => updateForm("employee_id", e.target.value)}><option value="">بدون ربط بموظف</option>{employees.map(x => <option key={x.id} value={x.id}>{x.employee_code} - {x.full_name}</option>)}</select></label>
           <label><span>الخزنة</span><select value={form.cashbox_id} disabled={!editingEnabled} onChange={e=>updateForm("cashbox_id",e.target.value)}><option value="">بدون خزنة</option>{cashboxes.map(x=><option key={x.id} value={x.id}>{x.cashbox_code} — {x.cashbox_name}</option>)}</select></label>
           <label><span>له مخزن فرعي</span><select value={form.has_sub_warehouse?"true":"false"} disabled={!editingEnabled} onChange={e=>updateForm("has_sub_warehouse",e.target.value==="true")}><option value="false">لا</option><option value="true">نعم</option></select></label>
-          <label><span>دور العضوية</span><select value={form.member_role} disabled={!editingEnabled || !selected?.auth_user_id} onChange={e => updateForm("member_role", e.target.value)}>{Object.entries(roleNames).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+          <label><span>دور العضوية</span><select value={form.member_role} disabled={!editingEnabled || (!selected?.auth_user_id && !isNew && !form.login_email.trim())} onChange={e => updateForm("member_role", e.target.value)}>{Object.entries(roleNames).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
           <label><span>حالة العضوية</span><select value={form.member_active?"true":"false"} disabled={!editingEnabled || !selected?.auth_user_id} onChange={e=>updateForm("member_active",e.target.value==="true")}><option value="true">نشطة</option><option value="false">موقوفة</option></select></label>
-          <label><span>قالب الصلاحيات</span><select value={form.permission_template_id} disabled={!editingEnabled || !selected?.auth_user_id} onChange={e => updateForm("permission_template_id", e.target.value)}><option value="">بدون قالب</option>{templates.filter(x=>x.is_active).map(x=><option key={x.id} value={x.id}>{x.name_ar}</option>)}</select></label>
+          <label><span>قالب الصلاحيات</span><select value={form.permission_template_id} disabled={!editingEnabled || (!selected?.auth_user_id && !isNew && !form.login_email.trim())} onChange={e => updateForm("permission_template_id", e.target.value)}><option value="">بدون قالب</option>{templates.filter(x=>x.is_active).map(x=><option key={x.id} value={x.id}>{x.name_ar}</option>)}</select></label>
           <label><span>الحالة</span><select value={form.is_active ? "true" : "false"} disabled={!editingEnabled} onChange={e => updateForm("is_active", e.target.value === "true")}><option value="true">نشط</option><option value="false">موقوف</option></select></label>
         </div></section>
         {selectedEmployee && <div className="users-selected-employee"><UserRound size={16} /><span><b>{selectedEmployee.full_name}</b> · {selectedEmployee.job_title || "بدون وظيفة"} · {branchMap.get(selectedEmployee.branch_id || "") || "بدون فرع"}</span><Building2 size={15} /></div>}
