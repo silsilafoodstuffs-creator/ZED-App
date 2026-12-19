@@ -61,13 +61,13 @@ const nav = [
   {title:"تقارير",items:[{name:"تقارير المشتريات",icon:FileBarChart}]}
  ]},
  { title:"المخازن",icon:Boxes,sections:[
-  {title:"بيانات أساسية",items:[{name:"المخازن والأصناف",icon:Boxes},{name:"الأصول الثابتة",icon:Building2},{name:"فئات الأصول",icon:Tags},{name:"أرصدة المخزون",icon:Boxes},{name:"إدارة المخازن",icon:Building2},{name:"فئات الأصناف",icon:Tags},{name:"جامع صور الأصناف",icon:Package}]},
-  {title:"حركات",items:[{name:"التحويلات المخزنية",icon:GitBranch},{name:"الجرد المخزني",icon:ClipboardList},{name:"تشغيل إهلاك الأصول",icon:Wallet},{name:"استبعاد الأصول",icon:ReceiptText},{name:"طاقة السيارات",icon:Truck},{name:"إدارة رحلات السيارات",icon:Truck},{name:"أذون التجهيز",icon:ClipboardList},{name:"أذون التسليم",icon:Truck}]},
+  {title:"بيانات أساسية",items:[{name:"المخازن والأصناف",icon:Boxes},{name:"أرصدة المخزون",icon:Boxes},{name:"إدارة المخازن",icon:Building2},{name:"فئات الأصناف",icon:Tags},{name:"جامع صور الأصناف",icon:Package}]},
+  {title:"حركات",items:[{name:"التحويلات المخزنية",icon:GitBranch},{name:"الجرد المخزني",icon:ClipboardList},{name:"طاقة السيارات",icon:Truck},{name:"إدارة رحلات السيارات",icon:Truck},{name:"أذون التجهيز",icon:ClipboardList},{name:"أذون التسليم",icon:Truck}]},
   {title:"تقارير",items:[{name:"تقارير المخازن",icon:FileBarChart}]}
  ]},
  { title:"الإدارة المالية",icon:Wallet,sections:[
   {title:"بيانات أساسية",items:[{name:"دليل الحسابات",icon:Wallet},{name:"الحسابات المالية",icon:Wallet},{name:"مراكز التكلفة",icon:Building2},{name:"الخزينة والبنوك",icon:CreditCard}]},
-  {title:"حركات",items:[{name:"قيود اليومية",icon:ReceiptText},{name:"سندات القبض والصرف",icon:ReceiptText},{name:"أوامر الصرف والتوريد",icon:ClipboardList},{name:"التسويات المالية",icon:Scale},{name:"الأصول الثابتة",icon:Building2}]},
+  {title:"حركات",items:[{name:"قيود اليومية",icon:ReceiptText},{name:"سندات القبض والصرف",icon:ReceiptText},{name:"أوامر الصرف والتوريد",icon:ClipboardList},{name:"التسويات المالية",icon:Scale},{name:"الأصول الثابتة",icon:Building2},{name:"فئات الأصول",icon:Tags},{name:"تشغيل إهلاك الأصول",icon:Wallet},{name:"استبعاد الأصول",icon:ReceiptText}]},
   {title:"تقارير",items:[{name:"التقارير والتحليلات",icon:FileBarChart},{name:"ميزان المراجعة",icon:Scale},{name:"الأستاذ العام",icon:FileBarChart},{name:"قائمة الدخل",icon:FileBarChart},{name:"المركز المالي",icon:FileBarChart}]}
  ]},
  { title:"علاقات العملاء",icon:Users,sections:[{title:"بيانات أساسية",items:[{name:"علاقات العملاء",icon:Users},{name:"تصنيفات العملاء",icon:Tags},{name:"أهداف العملاء",icon:Award}]},{title:"حركات",items:[{name:"الحملات التسويقية",icon:Sparkles},{name:"الزيارات والمتابعات",icon:CalendarDays},{name:"شكاوى وملاحظات العملاء",icon:ClipboardList},{name:"ولاء العملاء",icon:Award}]},{title:"تقارير",items:[{name:"تقارير علاقات العملاء",icon:FileBarChart}]}]},
