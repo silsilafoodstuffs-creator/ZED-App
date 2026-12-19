@@ -571,12 +571,15 @@ export default function UsersWorkspace() {
     const password = window.prompt("أدخل كلمة المرور الجديدة (8 أحرف على الأقل). لا يتم عرض كلمة المرور الحالية.");
     if (password === null) return;
     if (password.length < 8) { setError("كلمة المرور يجب ألا تقل عن 8 أحرف."); return; }
-    if (!window.confirm("سيتم تحديث كلمة المرور عبر إجراء المصادقة الآمن الموجود في سلسلة. هل تريد المتابعة؟")) return;
+    if (!window.confirm("سيتم تحديث كلمة مرور حساب الدخول الفعلية ومزامنة سجل ERP. هل تريد المتابعة؟")) return;
     setSaving(true); setError(""); setMessage("");
     try {
-      const { error } = await supabase.rpc("set_erp_user_password", { p_user_id: row.id, p_password: password });
+      const { data, error } = await supabase.functions.invoke("erp-user-invite", {
+        body: { action: "set_password", company_id: companyId, erp_user_id: row.id, password }
+      });
       if (error) throw error;
-      setMessage("تم إرسال طلب تحديث كلمة المرور إلى الإجراء الآمن.");
+      if (!data?.success) throw new Error(data?.message || "تعذر تحديث كلمة مرور حساب الدخول.");
+      setMessage("تم تحديث كلمة مرور حساب الدخول الفعلية ومزامنة سجل ERP.");
     } catch(e) { setError(e instanceof Error ? e.message : "تعذر تحديث كلمة المرور."); }
     finally { setSaving(false); }
   };
