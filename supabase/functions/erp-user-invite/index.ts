@@ -184,5 +184,3 @@ Deno.serve(async (req: Request) => {
   }, origin);
 });
 
-// This helper intentionally keeps the final response independent of Auth user enumeration details.
-function existingAuthUserIdPlaceholder(): boolean { return false; }
