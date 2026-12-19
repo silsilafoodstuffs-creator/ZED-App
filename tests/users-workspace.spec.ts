@@ -148,7 +148,7 @@ test("new ERP users can be prepared for secure Auth invitation and templates can
   await expect(page.getByLabel("قالب الصلاحيات")).toBeEnabled();
   await expect(page.getByLabel("اسم المستخدم *")).toBeVisible();
   await expect(page.getByText("الاسم الإنجليزي")).toHaveCount(0);
-  await page.getByRole("button", { name: "إغلاق" }).click();
+  await page.locator(".users-modal-close").click();
 
   await page.locator(".users-tabs button").filter({ hasText: "قوالب صلاحيات المستخدمين" }).click();
   const templateRows = page.locator(".users-master-detail > table tbody tr");
