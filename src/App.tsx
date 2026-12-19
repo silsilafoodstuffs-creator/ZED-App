@@ -164,13 +164,16 @@ function AppContent(){
   const companyId=sessionStorage.getItem("zed-company-id")||"";
   if(!authenticated||!companyId||!supabase)return;
   const policyVars:Record<string,string>={
+   "visual_identity.primary_color":"--zed-primary",
+   "visual_identity.secondary_color":"--zed-secondary",
+   "visual_identity.accent_color":"--zed-accent",
    "visual_identity.screen_title_color":"--zed-screen-title-color",
    "visual_identity.table_header_color":"--zed-table-header-bg",
    "visual_identity.table_header_text_color":"--zed-table-header-color",
    "visual_identity.table_row_alt_color":"--zed-table-row-alt",
    "visual_identity.table_row_hover_color":"--zed-table-row-hover"
   };
-  const fontPolicyKeys=["appearance.header_text","appearance.main_heading","appearance.subheading_1","appearance.subheading_2","appearance.subheading_3","appearance.body_text","visual_identity.heading_1"];
+  const fontPolicyKeys=["appearance.header_text","appearance.main_heading","appearance.subheading_1","appearance.subheading_2","appearance.subheading_3","appearance.body_text","visual_identity.heading_1","visual_identity.heading_2","visual_identity.heading_3","visual_identity.heading_4","visual_identity.heading_5"];
   const policyKeys=[...Object.keys(policyVars),"appearance.header_background","appearance.screen_background","visual_identity.background_color",...fontPolicyKeys];
   let cancelled=false;
   void supabase.from("erp_program_policies").select("policy_key,policy_value,is_enabled")
@@ -186,18 +189,26 @@ function AppContent(){
     const identityScreen=enabled.find((row:any)=>row.policy_key==="visual_identity.background_color");
     const screenBackground=identityScreen||legacyScreen;
     if(screenBackground&&hex(screenBackground.policy_value))root.style.setProperty("--zed-screen-bg",screenBackground.policy_value);
-    const applyFontPolicy=(key:string,target:string,min:number,max:number,fallback:number)=>{const row=enabled.find((item:any)=>item.policy_key===key);if(!row)return;const style=parseStyle(row.policy_value);const size=Number(style.size??fallback);if(Number.isFinite(size))root.style.setProperty(target,Math.min(max,Math.max(min,size))+"px");if(["Tajawal","Kufam","Romman"].includes(style.font)){const family="'"+style.font+"',sans-serif";const fontTarget=key==="appearance.header_text"?"--zed-header-font":key==="appearance.main_heading"||key==="visual_identity.heading_1"?"--zed-main-font":key==="appearance.subheading_1"?"--zed-subheading-font":key==="appearance.subheading_2"||key==="appearance.subheading_3"?"--zed-secondary-font":"--zed-policy-font";root.style.setProperty(fontTarget,family);if(key==="appearance.body_text")root.style.setProperty("--zed-policy-font",family);}if(style.bold!==undefined)root.style.setProperty(key==="appearance.main_heading"?"--zed-screen-title-weight":"--zed-policy-weight",style.bold?"900":"600");if(hex(style.color)){if(key==="appearance.header_text")root.style.setProperty("--zed-topbar-text",style.color);else if(key==="appearance.main_heading"||key==="visual_identity.heading_1")root.style.setProperty("--zed-screen-title-color",style.color);else if(key==="appearance.body_text")root.style.setProperty("--zed-body-color",style.color);else root.style.setProperty("--zed-subheading-color",style.color);}};
+    const applyFontPolicy=(key:string,target:string,min:number,max:number,fallback:number)=>{const row=enabled.find((item:any)=>item.policy_key===key);if(!row)return;const style=parseStyle(row.policy_value);const size=Number(style.size??fallback);if(Number.isFinite(size))root.style.setProperty(target,Math.min(max,Math.max(min,size))+"px");if(["Tajawal","Kufam","Romman"].includes(style.font)){const family="'"+style.font+"',sans-serif";const fontTarget=key==="appearance.header_text"?"--zed-header-font":key==="appearance.main_heading"||key==="visual_identity.heading_1"?"--zed-main-font":key==="appearance.subheading_1"?"--zed-subheading-font":key==="appearance.subheading_2"||key==="appearance.subheading_3"?"--zed-secondary-font":"--zed-policy-font";root.style.setProperty(fontTarget,family);if(key==="appearance.body_text")root.style.setProperty("--zed-policy-font",family);}if(style.bold!==undefined)root.style.setProperty(key==="appearance.main_heading"?"--zed-screen-title-weight":"--zed-policy-weight",style.bold?"900":"600");if(hex(style.color)){if(key==="appearance.header_text")root.style.setProperty("--zed-topbar-text",style.color);else if(key==="appearance.main_heading"||key==="visual_identity.heading_1")root.style.setProperty("--zed-screen-title-color",style.color);else if(key==="appearance.body_text"||key==="visual_identity.heading_5")root.style.setProperty("--zed-body-color",style.color);else root.style.setProperty("--zed-subheading-color",style.color);}};
     applyFontPolicy("appearance.header_text","--zed-topbar-size",12,18,14);
     applyFontPolicy("appearance.main_heading","--zed-screen-title-size",20,28,24);
     applyFontPolicy("visual_identity.heading_1","--zed-screen-title-size",20,28,24);
     applyFontPolicy("appearance.subheading_1","--zed-section-title-size",15,22,17);
     applyFontPolicy("appearance.subheading_2","--zed-subheading-size",14,20,15);
     applyFontPolicy("appearance.subheading_3","--zed-subheading-size",13,18,14);
-    applyFontPolicy("appearance.body_text","--zed-body-size",12,18,14);
-    root.style.setProperty("--zed-table-head-size","15px");root.style.setProperty("--zed-table-body-size","14px");
+    applyFontPolicy("appearance.body_text","--zed-body-size",8,18,14);
+    applyFontPolicy("visual_identity.heading_2","--zed-section-title-size",8,22,20);
+    applyFontPolicy("visual_identity.heading_3","--zed-subheading-size",8,20,17);
+    applyFontPolicy("visual_identity.heading_4","--zed-table-head-size",8,18,15);
+    applyFontPolicy("visual_identity.heading_5","--zed-table-body-size",8,16,13);
     enabled.forEach((row:any)=>{
      const cssVar=policyVars[row.policy_key];
-     if(cssVar&&hex(row.policy_value))root.style.setProperty(cssVar,row.policy_value);
+     if(cssVar&&hex(row.policy_value)){
+      root.style.setProperty(cssVar,row.policy_value);
+      if(row.policy_key==="visual_identity.primary_color"){root.style.setProperty("--zed-primary-deep",row.policy_value);root.style.setProperty("--zed-neon-purple",row.policy_value);}
+      if(row.policy_key==="visual_identity.secondary_color")root.style.setProperty("--zed-orange",row.policy_value);
+      if(row.policy_key==="visual_identity.accent_color"){root.style.setProperty("--zed-pink",row.policy_value);root.style.setProperty("--zed-neon-pink",row.policy_value);}
+     }
     });
    });
   return ()=>{cancelled=true;};
