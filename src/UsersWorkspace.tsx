@@ -65,6 +65,8 @@ export default function UsersWorkspace() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingEnabled, setEditingEnabled] = useState(false);
   const [isNew, setIsNew] = useState(false);
+  const [permissionColumnFilters, setPermissionColumnFilters] = useState<Record<string, string>>({});
+  const [savingPermissionId, setSavingPermissionId] = useState("");
   const [discountUserId,setDiscountUserId]=useState("");
   const [discountItem,setDiscountItem]=useState("0");
   const [discountInvoice,setDiscountInvoice]=useState("0");
@@ -141,6 +143,35 @@ export default function UsersWorkspace() {
   const filteredClasses = classes.filter(x => (x.classification_code_display + " " + x.name_ar + " " + (typeMap.get(x.user_type_id) || "")).toLowerCase().includes(query.toLowerCase()));
   const filteredTemplates = templates.filter(x => (x.template_code_display + " " + x.name_ar).toLowerCase().includes(query.toLowerCase()));
   const filteredMatrix = matrix.filter(x => (x.menu_name + " " + x.submenu_name + " " + x.page_name + " " + (users.find(u => u.id === x.user_id || u.auth_user_id === x.user_id)?.name_ar || "")).toLowerCase().includes(query.toLowerCase()));
+  const selectedUserPermissionRows = selected ? matrix.filter(row => row.user_id === selected.id || row.user_id === selected.auth_user_id) : [];
+  const filteredSelectedPermissionRows = selectedUserPermissionRows.filter(row => {
+    const textMatches = [
+      ["menu_name", row.menu_name], ["submenu_name", row.submenu_name], ["page_name", row.page_name]
+    ].every(([key, value]) => !permissionColumnFilters[key as string] || String(value || "").toLowerCase().includes(permissionColumnFilters[key as string].toLowerCase()));
+    const permissionMatches = permissionLabels.every(([key]) => {
+      const filter = permissionColumnFilters[String(key)];
+      return !filter || (filter === "enabled" ? Boolean(row[key]) : !Boolean(row[key]));
+    });
+    return textMatches && permissionMatches;
+  });
+  const saveMatrixPermission = async (row: Matrix, key: keyof Rule, value: boolean) => {
+    if (!supabase || !companyId || !row.id) return;
+    setSavingPermissionId(row.id + ":" + String(key));
+    setMessage("");
+    try {
+      const { data, error } = await supabase.from("erp_user_permission_matrix")
+        .update({ [key]: value, updated_at: new Date().toISOString() })
+        .eq("id", row.id).eq("company_id", companyId)
+        .select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("لم يتم حفظ الصلاحية؛ تحقق من صلاحيات الوصول.");
+      setMatrix(current => current.map(item => item.id === row.id ? { ...item, [key]: value } : item));
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "تعذر حفظ الصلاحية.");
+    } finally {
+      setSavingPermissionId("");
+    }
+  };
 
   const nextUserCode = (typeId: string) => {
     const selectedType = types.find(x => x.id === typeId);
@@ -175,6 +206,8 @@ export default function UsersWorkspace() {
     setIsNew(false);
     setEditingEnabled(false);
     setEditorOpen(true);
+    setPermissionColumnFilters({});
+    setPermissionColumnFilters({});
     setMessage("");
   };
   const closeEditor = () => {
@@ -427,6 +460,35 @@ export default function UsersWorkspace() {
           <label><span>الحالة</span><select value={form.is_active ? "true" : "false"} disabled={!editingEnabled} onChange={e => updateForm("is_active", e.target.value === "true")}><option value="true">نشط</option><option value="false">موقوف</option></select></label>
         </div>
         {selectedEmployee && <div className="users-selected-employee"><UserRound size={16} /><span><b>{selectedEmployee.full_name}</b> · {selectedEmployee.job_title || "بدون وظيفة"} · {branchMap.get(selectedEmployee.branch_id || "") || "بدون فرع"}</span><Building2 size={15} /></div>}
+        {!isNew && selected && <div className="users-modal-sections">
+          <section className="users-modal-section users-user-data-section"><h4><span>١</span> بيانات المستخدم</h4><p>البيانات الأساسية المرتبطة بسجل المستخدم.</p></section>
+          <section className="users-modal-section"><h4><span>٢</span> صلاحيات متنوعة</h4>
+            <div className="users-permission-summary">
+              <div><small>إجمالي الشاشات</small><b>{selectedUserPermissionRows.length}</b></div>
+              <div><small>شاشات مسموح بدخولها</small><b>{selectedUserPermissionRows.filter(row=>row.can_access).length}</b></div>
+              <div><small>صلاحيات التعديل</small><b>{selectedUserPermissionRows.filter(row=>row.can_edit).length}</b></div>
+              <div><small>صلاحيات الحذف</small><b>{selectedUserPermissionRows.filter(row=>row.can_delete).length}</b></div>
+            </div>
+            <div className="users-permission-groups">
+              <span><b>العمليات الأساسية</b> دخول · إضافة · حفظ · تعديل · حذف</span>
+              <span><b>عمليات العرض</b> تحديث · معاينة · مهام سريعة</span>
+              <span><b>الطباعة والتبادل</b> طباعة · PDF · استيراد وتصدير Excel</span>
+            </div>
+          </section>
+          <section className="users-modal-section users-permission-grid-section"><h4><span>٣</span> تفاصيل صلاحيات المستخدم</h4>
+            <p>غيّر كل صلاحية بشكل منفرد؛ يتم حفظ التغيير على سجل الصلاحية مباشرة.</p>
+            <div className="users-permission-grid-scroll"><table className="users-permission-grid"><thead>
+              <tr><th>م</th><th>القائمة</th><th>القائمة الفرعية</th><th>الشاشة</th>{permissionLabels.map(([key,label])=><th key={String(key)}>{label}</th>)}</tr>
+              <tr className="users-permission-search-row"><th><input aria-label="بحث رقم" placeholder="بحث" disabled /></th>
+                {["menu_name","submenu_name","page_name"].map(key=><th key={key}><input aria-label={"بحث "+key} placeholder="بحث..." value={permissionColumnFilters[key]||""} onChange={e=>setPermissionColumnFilters(v=>({...v,[key]:e.target.value}))}/></th>)}
+                {permissionLabels.map(([key,label])=><th key={String(key)}><select aria-label={"تصفية "+label} value={permissionColumnFilters[String(key)]||""} onChange={e=>setPermissionColumnFilters(v=>({...v,[String(key)]:e.target.value}))}><option value="">الكل</option><option value="enabled">مفعلة</option><option value="disabled">معطلة</option></select></th>)}
+              </tr>
+            </thead><tbody>{filteredSelectedPermissionRows.map((row,index)=><tr key={row.id}><td>{index+1}</td><td>{row.menu_name}</td><td>{row.submenu_name||"—"}</td><td>{row.page_name}</td>
+              {permissionLabels.map(([key,label])=><td key={String(key)}><label className="users-permission-check" title={label}><input type="checkbox" checked={Boolean(row[key])} disabled={savingPermissionId===row.id+":"+String(key)} onChange={e=>void saveMatrixPermission(row,key,e.target.checked)}/></label></td>)}
+            </tr>)}{!filteredSelectedPermissionRows.length&&<tr><td colSpan={4+permissionLabels.length} className="users-empty">لا توجد صلاحيات مطابقة لهذا المستخدم.</td></tr>}</tbody></table></div>
+            <small className="users-permission-grid-note">يتم عرض الصلاحيات الموجودة فعليًا للمستخدم فقط؛ لا تُنشأ سجلات صلاحيات أو تغييرات في قاعدة البيانات تلقائيًا.</small>
+          </section>
+        </div>}
         {message && <div className="users-editor-message" role="alert">{message}</div>}
         <footer className="users-editor-foot">
           {!isNew && <button className="users-action secondary" onClick={() => setEditingEnabled(true)} disabled={editingEnabled}><Pencil size={14} /> تعديل</button>}
