@@ -225,7 +225,7 @@ export default function ProgramPoliciesWorkspace(){
   finally{setSaving(false);}
  };
  const displayPolicyCode=(p:Policy)=>{const raw=text(p.policy_code).replace(/[-_ ]/g,"");const m=raw.match(/^pol(\d{3})$/i);return m?"Pol"+m[1]:text(p.policy_code)||"—";};
- const cleanPolicyName=(value:any)=>text(value).replace(/\\s*\\([^)]*يرث[^)]*\\)/g,"").replace(/\\s*[-–—:،]?\\s*يرث\\b.*$/i,"").replace(/\\s{2,}/g," ").replace(/[\\s،:؛-]+$/g,"").trim();
+ const cleanPolicyName=(value:any)=>text(value).replace(/\s*\\([^)]*يرث[^)]*\\)/g,"").replace(/\s*[-–—:،]?\s*يرث\\b.*$/i,"").replace(/\s{2,}/g," ").replace(/[\s،:؛-]+$/g,"").trim();
  const fieldLabel=(p:Policy)=>cleanPolicyName(p.name_ar)||p.policy_key||"سياسة بدون اسم";
  const codeDetails=(p:Policy)=>{
   const key=text(p.policy_key),cfg=parseObject(p.policy_value)||{};
