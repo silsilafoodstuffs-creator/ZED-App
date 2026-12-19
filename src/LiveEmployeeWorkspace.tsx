@@ -71,7 +71,7 @@ export default function LiveEmployeeWorkspace(){
   setSelected(null);setForm(next);setInitial(next);setError("");setDrawerOpen(true);
  };
  const openEdit=(row:Employee)=>{
-  const next:Form={fullName:row.full_name,nationalId:row.national_id||"",branchId:row.branch_id||"",departmentId:row.department_id||"",jobId:row.job_id||"",locationId:row.work_location_id||"",phone:row.phone||"",hireDate:row.hire_date||"",status:row.employment_status||"active",baseSalary:String(row.base_salary||0),nationalId:""};
+  const next:Form={fullName:row.full_name,nationalId:row.national_id||"",branchId:row.branch_id||"",departmentId:row.department_id||"",jobId:row.job_id||"",locationId:row.work_location_id||"",phone:row.phone||"",hireDate:row.hire_date||"",status:row.employment_status||"active",baseSalary:String(row.base_salary||0)};
   setSelected(row);setForm(next);setInitial(next);setError("");setDrawerOpen(true);
  };
  const save=async():Promise<boolean>=>{
