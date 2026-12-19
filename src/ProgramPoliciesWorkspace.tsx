@@ -325,7 +325,7 @@ export default function ProgramPoliciesWorkspace(){
   if(["choice","theme","language"].includes(kind))return <select className="pp-row-value-editor" value={text(working.policy_value)} onChange={e=>setDraft(x=>({...x,policy_value:e.target.value}))}>{optionsFor(p).map(v=><option key={v} value={v}>{v}</option>)}</select>;
   if(kind==="boolean")return <label className="pp-row-scope"><input type="checkbox" checked={["true","1","yes","نعم"].includes(text(working.policy_value).toLowerCase())} onChange={e=>setDraft(x=>({...x,policy_value:e.target.checked?"true":"false"}))}/> مفعّل</label>;
   if(key==="visual_identity.program_name")return <input className="pp-row-value-editor" value={text(working.policy_value)} onChange={e=>setDraft(x=>({...x,policy_value:e.target.value}))}/>;
-  return {renderPolicyEditor(p,working)};
+  return <input className="pp-row-value-editor" type="text" aria-label={"قيمة "+fieldLabel(p)} value={text(working.policy_value)} onChange={e=>setDraft(x=>({...x,policy_value:e.target.value}))} disabled={isLocked(p)}/>;
  };
  const setJson=(key:string,value:any)=>setDraft((old:Policy)=>{const obj=parseObject(old.policy_value)||{};return {...old,policy_value:JSON.stringify({...obj,[key]:value})};});
  const s:Record<string,any>={};
@@ -354,7 +354,7 @@ export default function ProgramPoliciesWorkspace(){
 {editing?codePolicy(p)&&details&&!["customer_code","item_code"].includes(text(p.policy_key))?<div className="pp-inline-code pp-row-code-editor" dir="rtl">
 <div className="pp-inline-code-row"><input aria-label="البادئة" dir="ltr" maxLength={5} value={text(cfg.prefix)} disabled={isLocked(p)} onChange={e=>setDraft(x=>({...x,policy_value:JSON.stringify({...cfg,prefix:e.target.value.toUpperCase()})}))}/><b>+</b><select aria-label="يرث الأرقام من" value={opts.some(o=>o.v===inherit)?inherit:"none"} disabled={isLocked(p)} onChange={e=>{const opt=opts.find(o=>o.v===e.target.value)||opts[0];setDraft(x=>({...x,policy_value:JSON.stringify({...cfg,inherit_from:opt.v,parent_digits:opt.n<0?Number(cfg.parent_digits??0):opt.n})}));}}>{opts.map(o=><option key={o.v} value={o.v}>{o.l}</option>)}</select><b>+</b><input aria-label="أرقام التسلسل" type="number" min="1" max="12" value={Number(cfg.digits??3)} disabled={isLocked(p)} onChange={e=>setDraft(x=>({...x,policy_value:JSON.stringify({...cfg,digits:Math.max(1,Math.min(12,Number(e.target.value)||1))})}))}/></div>
 </div>
-:<input className="pp-row-value-editor" type="text" aria-label={"قيمة "+fieldLabel(p)} value={text(working.policy_value)} onChange={e=>setDraft(x=>({...x,policy_value:e.target.value}))} disabled={isLocked(p)}/>
+:renderPolicyEditor(p,working)
 :details&&codePolicy(p)&&!["customer_code","item_code"].includes(text(p.policy_key))?(()=>{const c=parseObject(p.policy_value)||{};return <div className="pp-inline-code pp-inline-code-readonly"><div className="pp-inline-code-row"><span dir="ltr">{text(c.prefix)||"—"}</span><b>+</b><span>{text(c.inherit_from)||"بدون توريث"}</span><b>+</b><span>{Number(c.digits??3)} أرقام تسلسل</span></div></div>})():details?details.structure:displayPolicyValue(p)}
 </td>
 
