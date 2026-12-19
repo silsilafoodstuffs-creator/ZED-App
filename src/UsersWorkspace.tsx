@@ -21,7 +21,7 @@ type Rule = { id: string; template_id: string; menu_name: string; submenu_name: 
 type Matrix = Omit<Rule, "template_id"> & { user_id: string };
 type RegistrationRequest = { id: string; auth_user_id: string; request_kind: "new_activity" | "join_activity"; request_name: string; requester_email: string; requester_phone: string; requested_activity_code: string | null; requested_activity_name: string | null; requested_user_type_name: string; owner_user_id: string | null; status: "pending_owner" | "pending_admin" | "approved" | "rejected"; created_at: string; owner_approved_at: string | null; admin_approved_at: string | null };
 type Tab = "types" | "users" | "classes" | "templates" | "permissions" | "registration" | "hierarchy";
-type UserForm = { user_code: string; name_ar: string; user_type_id: string; classification_id: string; employee_id: string; is_active: boolean };
+type UserForm = { user_code: string; name_ar: string; user_type_id: string; classification_id: string; employee_id: string; permission_template_id: string; is_active: boolean };
 
 const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: "types", label: "أنواع المستخدمين", icon: UserRoundCog },
@@ -38,7 +38,7 @@ const permissionLabels: [keyof Matrix, string][] = [
   ["can_refresh", "تحديث"], ["can_preview", "معاينة"], ["can_print", "طباعة"], ["can_import_excel", "استيراد Excel"],
   ["can_export_excel", "تصدير Excel"], ["can_print_pdf", "PDF"], ["show_in_quick_tasks", "مهام سريعة"]
 ];
-const emptyForm: UserForm = { user_code: "", name_ar: "", user_type_id: "", classification_id: "", employee_id: "", is_active: true };
+const emptyForm: UserForm = { user_code: "", name_ar: "", user_type_id: "", classification_id: "", employee_id: "", permission_template_id: "", is_active: true };
 
 export default function UsersWorkspace() {
   const companyId = sessionStorage.getItem("zed-company-id") || "";
@@ -209,6 +209,7 @@ export default function UsersWorkspace() {
       user_type_id: row.user_type_id || "",
       classification_id: row.classification_id || "",
       employee_id: row.employee_id || "",
+      permission_template_id: profileMap.get(row.auth_user_id || "")?.permission_template_id || "",
       is_active: row.is_active
     });
     setIsNew(false);
@@ -282,6 +283,10 @@ export default function UsersWorkspace() {
         if (!data) throw new Error("لم يتم تحديث السجل. قد لا تسمح صلاحيات الوصول بالتعديل على هذا المستخدم.");
         setUsers(current => current.map(row => row.id === selected.id ? data as UserRow : row));
         setMessage("تم حفظ التعديلات بنجاح.");
+      }
+      if (selected?.auth_user_id) {
+        const { error: profileError } = await supabase.from("erp_company_member_profiles").upsert({ company_id: companyId, user_id: selected.auth_user_id, display_name: form.name_ar.trim(), permission_template_id: form.permission_template_id || null, updated_at: new Date().toISOString() }, { onConflict: "company_id,user_id" });
+        if (profileError) throw profileError;
       }
       await load();
       setEditorOpen(false);
@@ -566,6 +571,7 @@ export default function UsersWorkspace() {
           <label><span>نوع المستخدم *</span><select value={form.user_type_id} disabled={!editingEnabled} onChange={e => updateForm("user_type_id", e.target.value)}><option value="">اختر نوع المستخدم</option>{types.map(x => <option key={x.id} value={x.id}>{x.name_ar}</option>)}</select></label>
           <label><span>تصنيف المستخدم</span><select value={form.classification_id} disabled={!editingEnabled || !form.user_type_id} onChange={e => updateForm("classification_id", e.target.value)}><option value="">بدون تصنيف</option>{availableClasses.map(x => <option key={x.id} value={x.id}>{x.name_ar}</option>)}</select></label>
           <label><span>ربط بملف موظف</span><select value={form.employee_id} disabled={!editingEnabled} onChange={e => updateForm("employee_id", e.target.value)}><option value="">بدون ربط بموظف</option>{employees.map(x => <option key={x.id} value={x.id}>{x.employee_code} - {x.full_name}</option>)}</select></label>
+          <label><span>قالب الصلاحيات</span><select value={form.permission_template_id} disabled={!editingEnabled || !selected?.auth_user_id} onChange={e => updateForm("permission_template_id", e.target.value)}><option value="">بدون قالب</option>{templates.filter(x=>x.is_active).map(x=><option key={x.id} value={x.id}>{x.name_ar}</option>)}</select></label>
           <label><span>الحالة</span><select value={form.is_active ? "true" : "false"} disabled={!editingEnabled} onChange={e => updateForm("is_active", e.target.value === "true")}><option value="true">نشط</option><option value="false">موقوف</option></select></label>
         </div></section>
         {selectedEmployee && <div className="users-selected-employee"><UserRound size={16} /><span><b>{selectedEmployee.full_name}</b> · {selectedEmployee.job_title || "بدون وظيفة"} · {branchMap.get(selectedEmployee.branch_id || "") || "بدون فرع"}</span><Building2 size={15} /></div>}
