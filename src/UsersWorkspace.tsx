@@ -332,7 +332,7 @@ export default function UsersWorkspace() {
     if (!supabase || !companyId) { setMessage("يلزم تسجيل الدخول إلى المنشأة للحفظ."); return; }
     if (!form.name_ar.trim() || !form.user_type_id) { setMessage("أدخل اسم المستخدم واختر نوع المستخدم."); return; }
     if (form.name_en.trim() && !/^[A-Za-z][A-Za-z0-9._-]*$/.test(form.name_en.trim())) { setMessage("مسمى المستخدم بالإنجليزية يجب أن يبدأ بحرف إنجليزي ويحتوي على حروف أو أرقام أو نقطة أو شرطة فقط."); return; }
-    if (!form.parent_user_id && form.name_en.trim() && !form.username_short.trim()) { setMessage("أدخل المختصر الإنجليزي للمستخدم الرئيسي لاستخدامه مع المستخدمين الفرعيين."); return; }
+    if (!selected?.parent_user_id && form.name_en.trim() && !form.username_short.trim()) { setMessage("أدخل المختصر الإنجليزي للمستخدم الرئيسي لاستخدامه مع المستخدمين الفرعيين."); return; }
     if (form.classification_id && !classes.some(c => c.id === form.classification_id && c.user_type_id === form.user_type_id)) { setMessage("التصنيف المختار لا يتبع نوع المستخدم المحدد."); return; }
     if (!form.user_code || (isNew && users.some(u => u.user_code === form.user_code))) { setMessage("تعذر توليد كود مستخدم فريد. حدّث البيانات وحاول مرة أخرى."); return; }
     if (!window.confirm("تحذير قبل الحفظ: سيتم اعتماد التعديلات على سجل المستخدم في قاعدة بيانات المنشأة المشتركة بين سلسلة وزد. هل تريد الاستمرار؟")) return;
@@ -344,7 +344,7 @@ export default function UsersWorkspace() {
         name_ar: form.name_ar.trim(),
         name_en: form.name_en.trim(),
         username_short: form.username_short.trim(),
-        login_username: form.parent_user_id ? `${form.name_en.trim()}.${users.find(u=>u.id===form.parent_user_id)?.login_username||""}` : (form.name_en.trim() ? `${form.name_en.trim()}@Silsila.com` : null),
+        login_username: selected?.parent_user_id ? `${form.name_en.trim()}.${users.find(u=>u.id===selected.parent_user_id)?.login_username||""}` : (form.name_en.trim() ? `${form.name_en.trim()}@Silsila.com` : null),
         user_type_id: form.user_type_id,
         classification_id: form.classification_id || null,
         employee_id: form.employee_id || null,
@@ -571,6 +571,7 @@ export default function UsersWorkspace() {
         parent_user_id: draft.parent_user_id || null,
         primary_activity_code: draft.primary_activity_code || null,
         allowed_activity_codes: draft.allowed_activity_codes,
+        login_username: row.name_en?.trim() ? (draft.parent_user_id ? `${row.name_en.trim()}.${users.find(x=>x.id===draft.parent_user_id)?.login_username||""}` : `${row.name_en.trim()}@Silsila.com`) : null,
         updated_at: new Date().toISOString()
       }).eq("id", row.id).eq("company_id", companyId).select("id").maybeSingle();
       if (error) throw error;
