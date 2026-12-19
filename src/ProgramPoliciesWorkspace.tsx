@@ -44,8 +44,10 @@ const governancePolicies=[
 const codePolicy=(p:Policy)=>p.category==="تكويدية"||String(p.policy_key||"").startsWith("code_")||String(p.policy_key||"").startsWith("geo_code.")||String(p.policy_key||"").startsWith("category_code.")||String(p.policy_key||"").startsWith("item_code");
 const text=(v:any)=>v==null?"":String(v);
 const insertPolicyWithUniqueCode=async(companyId:string,buildPayload:(code:string)=>any)=>{
+ if(!supabase)throw new Error("اتصال قاعدة البيانات غير مهيأ.");
+ const client=supabase;
  for(let attempt=0;attempt<8;attempt++){
-  const {data:codeRows,error:codeError}=await supabase.from("erp_program_policies").select("policy_code").eq("company_id",companyId);
+  const {data:codeRows,error:codeError}=await client.from("erp_program_policies").select("policy_code").eq("company_id",companyId);
   if(codeError)throw codeError;
   const used=new Set((codeRows||[]).map((row:any)=>text(row.policy_code)));
   let maxCode=(codeRows||[]).reduce((max:number,row:any)=>{const match=text(row.policy_code).match(/^Pol[-_ ]?(\d+)$/i);return match?Math.max(max,Number(match[1])):max;},0);
@@ -53,10 +55,10 @@ const insertPolicyWithUniqueCode=async(companyId:string,buildPayload:(code:strin
   while(used.has(candidate)){nextCode++;candidate="Pol"+String(nextCode).padStart(3,"0");}
   if(nextCode>999999)throw new Error("تعذر تخصيص كود سياسة جديد؛ تجاوز عدد الأكواد المتاحة.");
   const payload=buildPayload(candidate);
-  const {data:inserted,error:insertError}=await supabase.from("erp_program_policies").insert(payload).select("*").single();
+  const {data:inserted,error:insertError}=await client.from("erp_program_policies").insert(payload).select("*").single();
   if(!insertError)return inserted;
   if(insertError.code!=="23505"&&!String(insertError.message||"").includes("erp_program_policies_company_policy_code_uidx"))throw insertError;
-  const {data:existing,error:existingError}=await supabase.from("erp_program_policies").select("*").eq("company_id",companyId).eq("policy_key",payload.policy_key).maybeSingle();
+  const {data:existing,error:existingError}=await client.from("erp_program_policies").select("*").eq("company_id",companyId).eq("policy_key",payload.policy_key).maybeSingle();
   if(existingError)throw existingError;
   if(existing)return existing;
  }
@@ -215,6 +217,7 @@ export default function ProgramPoliciesWorkspace(){
   if(!canEdit){setError("لا تملك صلاحية تعديل السياسات.");return false;}
   if(isLocked(selected)){setError("سياسة التكويد محمية حاليًا لضمان عدم تغيير الأكواد الصادرة. لم يتم تعديل أي قيمة.");return false;}
   const key=text(selected.policy_key),value=text(draft.policy_value);
+  const mandatory=draft.is_mandatory===true;
   if(key==="visual_identity.program_name"&&!programName.trim()){setError("اسم المشروع مطلوب.");return false;}
   const selectedKind=valueKind(selected);
   if(selectedKind==="color"&&!/^#[0-9a-fA-F]{6}$/.test(value)){setError("قيمة اللون غير صحيحة. استخدم صيغة HEX مثل #FFA015.");return false;}
@@ -261,7 +264,6 @@ export default function ProgramPoliciesWorkspace(){
      if(registryError)throw registryError;
     }
    }
-   const mandatory=draft.is_mandatory===true;
    const {data,error}=await supabase.from("erp_program_policies").update({policy_value:key==="visual_identity.program_name"?programName.trim():key==="visual_identity.logo"?(logoBase64?"تم تحديد الشعار":""):value,is_mandatory:mandatory,is_enabled:mandatory?true:draft.is_enabled===true,apply_to_all:mandatory?true:draft.apply_to_all===true,user_ids:mandatory?[]:(Array.isArray(draft.user_ids)?draft.user_ids:[]),updated_at:new Date().toISOString()}).eq("id",selected.id).eq("company_id",companyId).select("id").single();
    if(error)throw error;if(!data)throw new Error("لم يؤكد النظام حفظ السياسة.");
    setNotice("تم حفظ السياسة بنجاح في قاعدة البيانات المشتركة.");
