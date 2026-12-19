@@ -263,7 +263,7 @@ export default function UsersWorkspace() {
         updated_at: new Date().toISOString()
       };
       if (isNew) {
-        const { data, error: insertError } = await supabase.from("erp_users").insert({ ...payload, company_id: companyId, name_en: "" }).select("id,auth_user_id,user_code,name_ar,is_active,user_type_id,classification_id,primary_activity_code,employee_id").single();
+        const { data, error: insertError } = await supabase.from("erp_users").insert({ ...payload, company_id: companyId }).select("id,auth_user_id,user_code,name_ar,is_active,user_type_id,classification_id,primary_activity_code,employee_id").single();
         if (insertError) throw insertError;
         if (!data) throw new Error("لم يتم إرجاع سجل المستخدم بعد الإضافة.");
         setUsers(current => [...current, data as UserRow].sort((a, b) => a.user_code.localeCompare(b.user_code)));
@@ -404,13 +404,13 @@ export default function UsersWorkspace() {
         </div>
       </section>}
       <div className="users-table-scroll">
-        {tab === "registration" ? <table className="users-data-grid"><thead><tr><th>تاريخ الطلب</th><th>اسم مقدم الطلب</th><th>البريد الإلكتروني</th><th>الهاتف</th><th>نوع الطلب</th><th>النشاط</th><th>نوع المستخدم</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>
-          {registrationRequests.filter(row => [row.request_name,row.requester_email,row.requester_phone,row.requested_user_type_name,row.requested_activity_name||"",row.requested_activity_code||""].join(" ").toLowerCase().includes(query.toLowerCase())).map(row => {
+        {tab === "registration" ? <table className="users-data-grid"><thead><tr><th>م</th><th>تاريخ الطلب</th><th>اسم مقدم الطلب</th><th>البريد الإلكتروني</th><th>الهاتف</th><th>نوع الطلب</th><th>النشاط</th><th>نوع المستخدم</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>
+          {registrationRequests.filter(row => [row.request_name,row.requester_email,row.requester_phone,row.requested_user_type_name,row.requested_activity_name||"",row.requested_activity_code||""].join(" ").toLowerCase().includes(query.toLowerCase())).map((row, index) => {
             const ownerCanDecide = row.status === "pending_owner" && row.owner_user_id === currentUserId;
             const adminCanDecide = row.status === "pending_admin" && isPlatformAdmin;
             const adminCanReject = isPlatformAdmin && (row.status === "pending_owner" || row.status === "pending_admin");
             return <tr key={row.id}>
-              <td>{new Date(row.created_at).toLocaleDateString("ar-EG")}</td>
+              <td>{index + 1}</td><td>{new Date(row.created_at).toLocaleDateString("ar-EG")}</td>
               <td><b>{row.request_name}</b></td><td>{row.requester_email}</td><td>{row.requester_phone}</td>
               <td>{row.request_kind === "new_activity" ? "تسجيل نشاط جديد" : "الانضمام إلى نشاط"}</td>
               <td>{row.requested_activity_name || activityName(row.requested_activity_code)}</td>
@@ -423,26 +423,26 @@ export default function UsersWorkspace() {
               </div></td>
             </tr>;
           })}
-          {!loading && !registrationRequests.length && <tr><td colSpan={9} className="users-empty">لا توجد طلبات تسجيل حالية.</td></tr>}
-        </tbody></table> : tab === "users" ? <table className="users-data-grid"><thead><tr><th>الكود</th><th>اسم المستخدم</th><th>نوع المستخدم</th><th>التصنيف</th><th>الموظف</th><th>الفرع</th><th>الإدارة</th><th>القسم</th><th>الوظيفة</th><th>دور العضوية</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>
-          {filteredUsers.map(row => {
+          {!loading && !registrationRequests.length && <tr><td colSpan={10} className="users-empty">لا توجد طلبات تسجيل حالية.</td></tr>}
+        </tbody></table> : tab === "users" ? <table className="users-data-grid"><thead><tr><th>م</th><th>الكود</th><th>اسم المستخدم</th><th>نوع المستخدم</th><th>التصنيف</th><th>الموظف</th><th>الفرع</th><th>الإدارة</th><th>القسم</th><th>الوظيفة</th><th>دور العضوية</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>
+          {filteredUsers.map((row, index) => {
             const employee = employeeMap.get(row.employee_id || "");
             const profile = profileMap.get(row.auth_user_id || "");
             const member = memberMap.get(row.auth_user_id || "");
             const branchId = profile?.branch_id || employee?.branch_id || "";
             return <tr key={row.id} onDoubleClick={() => openEdit(row)} onKeyDown={event => { if (event.key === "Enter") openEdit(row); }} tabIndex={0} title="دبل كليك لعرض وتعديل المستخدم">
-              <td className="users-code">{row.user_code}</td><td><b>{row.name_ar}</b></td><td>{typeMap.get(row.user_type_id || "") || "—"}</td><td>{classMap.get(row.classification_id || "") || "—"}</td>
+              <td>{index + 1}</td><td className="users-code">{row.user_code}</td><td><b>{row.name_ar}</b></td><td>{typeMap.get(row.user_type_id || "") || "—"}</td><td>{classMap.get(row.classification_id || "") || "—"}</td>
               <td>{employee?.full_name || "—"}</td><td>{branchMap.get(branchId) || "—"}</td><td>{departmentMap.get(employee?.administration_id || "") || "—"}</td><td>{departmentMap.get(employee?.department_id || "") || employee?.department_name || "—"}</td><td>{jobMap.get(employee?.job_id || "") || employee?.job_title || profile?.job_title || "—"}</td>
               <td>{member ? roleNames[member.member_role] || member.member_role : row.auth_user_id ? "حساب خارجي" : "غير مرتبط"}</td><td><span className={row.is_active && member?.is_active !== false ? "users-status on" : "users-status off"}>{!row.is_active ? "موقوف" : member ? (member.is_active ? "نشط" : "عضوية موقوفة") : row.auth_user_id ? "حساب خارجي" : "غير مرتبط"}</span></td>
               <td><div className="users-row-actions"><button className="users-row-edit" title="تعديل المستخدم" aria-label={"تعديل " + row.name_ar} onClick={() => openEdit(row)}><Pencil size={14} /><span>تعديل</span></button><button className="users-row-edit" title="إيقاف المستخدم دون حذف ارتباطاته" aria-label={"إيقاف " + row.name_ar} disabled={!row.is_active || saving} onClick={() => void deactivateUser(row)}><X size={14} /><span>إيقاف</span></button></div></td>
             </tr>;
           })}
-          {!loading && !filteredUsers.length && <tr><td colSpan={12} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}
+          {!loading && !filteredUsers.length && <tr><td colSpan={13} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}
         </tbody></table> :
-        tab === "types" ? <table><thead><tr><th>الكود</th><th>نوع المستخدم</th><th>الوصف</th><th>الحالة</th></tr></thead><tbody>{filteredTypes.map(x => <tr key={x.id}><td className="users-code">{x.type_code_display}</td><td><b>{x.name_ar}</b></td><td>{x.description || "—"}</td><td>{x.is_active ? "نشط" : "موقوف"}</td></tr>)}{!loading && !filteredTypes.length && <tr><td colSpan={4} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table> :
-        tab === "classes" ? <table><thead><tr><th>الكود</th><th>التصنيف</th><th>نوع المستخدم</th><th>الحالة</th></tr></thead><tbody>{filteredClasses.map(x => <tr key={x.id}><td className="users-code">{x.classification_code_display}</td><td><b>{x.name_ar}</b></td><td>{typeMap.get(x.user_type_id) || "—"}</td><td>{x.is_active ? "نشط" : "موقوف"}</td></tr>)}{!loading && !filteredClasses.length && <tr><td colSpan={4} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table> :
-        tab === "templates" ? <table><thead><tr><th>الكود</th><th>قالب الصلاحيات</th><th>عدد القواعد</th><th>الحالة</th></tr></thead><tbody>{filteredTemplates.map(x => <tr key={x.id}><td className="users-code">{x.template_code_display}</td><td><b>{x.name_ar}</b></td><td>{rules.filter(r => r.template_id === x.id).length}</td><td>{x.is_active ? "نشط" : "موقوف"}</td></tr>)}{!loading && !filteredTemplates.length && <tr><td colSpan={4} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table> :
-        <table><thead><tr><th>المستخدم</th><th>القائمة</th><th>القائمة الفرعية</th><th>الشاشة</th><th>الصلاحيات الممنوحة</th></tr></thead><tbody>{filteredMatrix.map(x => <tr key={x.id}><td>{users.find(u => u.id === x.user_id || u.auth_user_id === x.user_id)?.name_ar || "مستخدم"}</td><td>{x.menu_name}</td><td>{x.submenu_name || "—"}</td><td>{x.page_name}</td><td>{permissionLabels.filter(([k]) => Boolean(x[k as keyof Matrix])).map(([, v]) => v).join("، ") || "لا توجد صلاحيات مفعلة"}</td></tr>)}{!loading && !filteredMatrix.length && <tr><td colSpan={5} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table>}
+        tab === "types" ? <table><thead><tr><th>م</th><th>الكود</th><th>نوع المستخدم</th><th>الوصف</th><th>الحالة</th></tr></thead><tbody>{filteredTypes.map((x, index) => <tr key={x.id}><td>{index + 1}</td><td className="users-code">{x.type_code_display}</td><td><b>{x.name_ar}</b></td><td>{x.description || "—"}</td><td>{x.is_active ? "نشط" : "موقوف"}</td></tr>)}{!loading && !filteredTypes.length && <tr><td colSpan={5} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table> :
+        tab === "classes" ? <table><thead><tr><th>م</th><th>الكود</th><th>التصنيف</th><th>نوع المستخدم</th><th>الحالة</th></tr></thead><tbody>{filteredClasses.map((x, index) => <tr key={x.id}><td>{index + 1}</td><td className="users-code">{x.classification_code_display}</td><td><b>{x.name_ar}</b></td><td>{typeMap.get(x.user_type_id) || "—"}</td><td>{x.is_active ? "نشط" : "موقوف"}</td></tr>)}{!loading && !filteredClasses.length && <tr><td colSpan={5} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table> :
+        tab === "templates" ? <table><thead><tr><th>م</th><th>الكود</th><th>قالب الصلاحيات</th><th>عدد القواعد</th><th>الحالة</th></tr></thead><tbody>{filteredTemplates.map((x, index) => <tr key={x.id}><td>{index + 1}</td><td className="users-code">{x.template_code_display}</td><td><b>{x.name_ar}</b></td><td>{rules.filter(r => r.template_id === x.id).length}</td><td>{x.is_active ? "نشط" : "موقوف"}</td></tr>)}{!loading && !filteredTemplates.length && <tr><td colSpan={5} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table> :
+        <table><thead><tr><th>م</th><th>المستخدم</th><th>القائمة</th><th>القائمة الفرعية</th><th>الشاشة</th><th>الصلاحيات الممنوحة</th></tr></thead><tbody>{filteredMatrix.map((x, index) => <tr key={x.id}><td>{index + 1}</td><td>{users.find(u => u.id === x.user_id || u.auth_user_id === x.user_id)?.name_ar || "مستخدم"}</td><td>{x.menu_name}</td><td>{x.submenu_name || "—"}</td><td>{x.page_name}</td><td>{permissionLabels.filter(([k]) => Boolean(x[k as keyof Matrix])).map(([, v]) => v).join("، ") || "لا توجد صلاحيات مفعلة"}</td></tr>)}{!loading && !filteredMatrix.length && <tr><td colSpan={6} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table>}
         {loading && <div className="users-empty">جارٍ تحميل بيانات المنشأة...</div>}
       </div>
     </section>
