@@ -86,7 +86,7 @@ export default function ProgramPoliciesWorkspace(){
     {key:"governance_migrated.purchase_match",name:"مطابقة الشراء والاستلام والفاتورة",category:"شرائية"}
    ];
    const missing=reclassified.filter((p:any)=>!policyRows.some((r:any)=>text(r.policy_key)===p.key||((text(r.name_ar)===p.name)&&text(r.category)===p.category)));
-   if(missing.length){
+   if(missing.length&&["owner","مالك","admin","ادمن","مدير النظام","مدير"].includes(role.trim().toLowerCase())){
     try{
      let nextCode=policyRows.reduce((max:number,p:any)=>{const m=text(p.policy_code).match(/^Pol[-_ ]?(\\d{3})$/i);return m?Math.max(max,Number(m[1])):max;},0);
      const inserts=missing.map((p:any)=>({company_id:companyId,policy_code:"Pol"+String(++nextCode).padStart(3,"0"),policy_key:p.key,category:p.category,name_ar:p.name,policy_value:"",is_enabled:true,is_mandatory:false,apply_to_all:true,user_ids:[]}));
