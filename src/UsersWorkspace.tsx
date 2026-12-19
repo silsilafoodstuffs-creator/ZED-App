@@ -65,6 +65,7 @@ export default function UsersWorkspace() {
   const [activityOptions, setActivityOptions] = useState<ActivityOption[]>([]);
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
   const [masterBusy, setMasterBusy] = useState(false);
+  const [hierarchyDrafts, setHierarchyDrafts] = useState<Record<string, { parent_user_id: string; allowed_activity_codes: string[] }>>({});
   const [selected, setSelected] = useState<UserRow | null>(null);
   const [form, setForm] = useState<UserForm>(emptyForm);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -292,6 +293,104 @@ export default function UsersWorkspace() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const addMasterRecord = async () => {
+    if (!supabase || !companyId || masterBusy) return;
+    setMasterBusy(true); setMessage(""); setError("");
+    try {
+      if (tab === "types") {
+        const name = window.prompt("اسم نوع المستخدم بالعربية");
+        if (!name?.trim()) return;
+        const { error } = await supabase.from("erp_user_types").insert({ company_id: companyId, name_ar: name.trim(), description: "", is_active: true, show_at_login: false });
+        if (error) throw error;
+      } else if (tab === "classes") {
+        const activeTypes = types.filter(x => x.is_active);
+        if (!activeTypes.length) throw new Error("أنشئ نوع مستخدم نشطًا أولًا.");
+        const typeChoice = window.prompt("اكتب رقم نوع المستخدم:\n" + activeTypes.map((x,i) => (i+1)+". "+x.name_ar).join("\n"));
+        if (!typeChoice) return;
+        const type = activeTypes[Number(typeChoice)-1];
+        if (!type) throw new Error("اختيار نوع المستخدم غير صحيح.");
+        const name = window.prompt("اسم التصنيف بالعربية");
+        if (!name?.trim()) return;
+        const { error } = await supabase.from("erp_user_classifications").insert({ company_id: companyId, user_type_id: type.id, name_ar: name.trim(), is_active: true, show_in_app: true });
+        if (error) throw error;
+      } else if (tab === "templates") {
+        const name = window.prompt("اسم قالب الصلاحيات بالعربية");
+        if (!name?.trim()) return;
+        const { error } = await supabase.from("erp_permission_templates").insert({ company_id: companyId, name_ar: name.trim(), is_active: true });
+        if (error) throw error;
+      }
+      await load(); setMessage("تمت إضافة السجل وتحديث البيانات.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذرت إضافة السجل."); }
+    finally { setMasterBusy(false); }
+  };
+  const renameMasterRecord = async (kind: "types" | "classes" | "templates", row: TypeRow | ClassRow | TemplateRow) => {
+    if (!supabase || !companyId || masterBusy) return;
+    const currentName = row.name_ar;
+    const name = window.prompt("الاسم العربي", currentName);
+    if (!name?.trim() || name.trim() === currentName) return;
+    const table = kind === "types" ? "erp_user_types" : kind === "classes" ? "erp_user_classifications" : "erp_permission_templates";
+    setMasterBusy(true); setError(""); setMessage("");
+    try {
+      const { data, error } = await supabase.from(table).update({ name_ar: name.trim(), updated_at: new Date().toISOString() }).eq("id", row.id).eq("company_id", companyId).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("لم يتم تعديل السجل؛ راجع صلاحيات الوصول.");
+      await load(); setMessage("تم تعديل الاسم العربي.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تعديل السجل."); }
+    finally { setMasterBusy(false); }
+  };
+  const toggleMasterActive = async (kind: "types" | "classes" | "templates", row: TypeRow | ClassRow | TemplateRow) => {
+    if (!supabase || !companyId || masterBusy) return;
+    const action = row.is_active ? "إيقاف" : "تفعيل";
+    if (!window.confirm(`هل تريد ${action} «${row.name_ar}»؟ سيظل السجل محفوظًا دون حذف.`)) return;
+    const table = kind === "types" ? "erp_user_types" : kind === "classes" ? "erp_user_classifications" : "erp_permission_templates";
+    setMasterBusy(true); setError(""); setMessage("");
+    try {
+      const { data, error } = await supabase.from(table).update({ is_active: !row.is_active, updated_at: new Date().toISOString() }).eq("id", row.id).eq("company_id", companyId).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("لم يتم تغيير الحالة؛ راجع صلاحيات الوصول.");
+      await load(); setMessage(`تم ${action} السجل دون حذفه.`);
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر تغيير الحالة."); }
+    finally { setMasterBusy(false); }
+  };
+  const updateTemplateRule = async (row: Rule, key: keyof Rule, value: boolean) => {
+    if (!supabase || !companyId || !row.id) return;
+    setSavingPermissionId(row.id + ":" + String(key));
+    try {
+      const { data, error } = await supabase.from("erp_permission_template_rules").update({ [key]: value, updated_at: new Date().toISOString() }).eq("id", row.id).eq("company_id", companyId).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("لم يتم حفظ قاعدة القالب.");
+      setRules(current => current.map(item => item.id === row.id ? { ...item, [key]: value } : item));
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ قاعدة القالب."); }
+    finally { setSavingPermissionId(""); }
+  };
+  const hierarchyDraft = (row: UserRow) => hierarchyDrafts[row.id] || { parent_user_id: row.parent_user_id || "", allowed_activity_codes: row.allowed_activity_codes || [] };
+  const isHierarchyDescendant = (candidateId: string, userId: string): boolean => {
+    const children = users.filter(x => x.parent_user_id === userId);
+    return children.some(child => child.id === candidateId || isHierarchyDescendant(candidateId, child.id));
+  };
+  const saveHierarchyRow = async (row: UserRow) => {
+    if (!supabase || !companyId) return;
+    const draft = hierarchyDraft(row);
+    if (draft.parent_user_id === row.id || (draft.parent_user_id && isHierarchyDescendant(draft.parent_user_id, row.id))) {
+      setError("لا يمكن ربط المستخدم بنفسه أو بأحد مستخدميه الفرعيين.");
+      return;
+    }
+    setSaving(true); setError(""); setMessage("");
+    try {
+      const { data, error } = await supabase.from("erp_users").update({
+        parent_user_id: draft.parent_user_id || null,
+        allowed_activity_codes: draft.allowed_activity_codes,
+        updated_at: new Date().toISOString()
+      }).eq("id", row.id).eq("company_id", companyId).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("لم يتم حفظ التسلسل والأنشطة؛ تحقق من الصلاحيات.");
+      setUsers(current => current.map(item => item.id === row.id ? { ...item, parent_user_id: draft.parent_user_id || null, allowed_activity_codes: draft.allowed_activity_codes } : item));
+      setHierarchyDrafts(current => { const next = { ...current }; delete next[row.id]; return next; });
+      setMessage("تم حفظ المستخدم الرئيسي والأنشطة المسموح بها.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ التسلسل والأنشطة."); }
+    finally { setSaving(false); }
   };
 
   const exportCsv = () => {
