@@ -259,7 +259,7 @@ export default function ProgramPoliciesWorkspace(){
   const key=text(p.policy_key).toLowerCase(),name=cleanPolicyName(p.name_ar);
   const has=(...terms:string[])=>terms.some(term=>key.includes(term)||name.includes(term));
   const make=(items:Array<[string,string,number]>)=>[{v:"none",l:"بدون مستوي",n:0},{v:"previous",l:"مستوي سابق",n:-1},...items.map(([v,l,n])=>({v,l,n}))];
-  const geo=[["country","دولة",3],["governorate","محافظة",5],["district","حي او مركز",7],["village","منطقة او قرية",9]] as Array<[string,string,number]>;
+  const geo=[["activity","نشاط",2],["country","دولة",5],["governorate","محافظة",7],["district","حي او مركز",9],["village","منطقة او قرية",11]] as Array<[string,string,number]>;
   const general=[["activity","نشاط",2],["company","شركة",4],["administration","ادارة",6],["department","قسم",8],...geo] as Array<[string,string,number]>;
   if(key.startsWith("geo_code.")||has("البيانات الجغرافية","كود الدولة","كود المحافظة","كود الحي","كود المنطقة","المحافظات","مراكز وأحياء","مناطق وقرى"))return make(geo);
   if(key==="customer_code"||has("customer","العملاء","عميل"))return make([["activity","نشاط",2],["classification","تصنيف",4],["country","دولة",7],["governorate","محافظة",9],["district","حي او مركز",11],["village","منطقة او قرية",13]]);
