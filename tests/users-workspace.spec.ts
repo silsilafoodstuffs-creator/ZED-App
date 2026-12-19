@@ -155,6 +155,7 @@ test("new ERP users can be prepared for secure Auth invitation and templates can
   const templateRows = page.locator(".users-master-detail > table tbody tr");
   if (await templateRows.count()) {
     await templateRows.first().click();
-    await expect(page.getByRole("button", { name: "إضافة شاشة للقالب" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "إضافة شاشة", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "إضافة كل الشاشات الناقصة", exact: true })).toBeVisible();
   }
 });
