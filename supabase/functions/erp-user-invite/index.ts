@@ -49,14 +49,11 @@ Deno.serve(async (req: Request) => {
     return reply(400, { error: "invalid_json" }, origin);
   }
 
+  const action = String(body.action ?? "invite").trim();
   const companyId = String(body.company_id ?? "").trim();
   const erpUserId = String(body.erp_user_id ?? "").trim();
-  const email = String(body.email ?? "").trim().toLowerCase();
-  const displayName = String(body.display_name ?? "").trim().slice(0, 120);
-  const memberRole = String(body.member_role ?? "viewer").trim();
-  const allowedRoles = new Set(["admin", "accountant", "manager", "operator", "viewer"]);
-  if (!companyId || !erpUserId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !displayName || !allowedRoles.has(memberRole)) {
-    return reply(400, { error: "invalid_input", message: "تحقق من الشركة والمستخدم والبريد والدور." }, origin);
+  if (!companyId || !erpUserId || !["invite", "set_password"].includes(action)) {
+    return reply(400, { error: "invalid_input", message: "تحقق من الشركة والمستخدم ونوع العملية." }, origin);
   }
 
   const admin = createClient(supabaseUrl, serviceKey, {
@@ -71,7 +68,8 @@ Deno.serve(async (req: Request) => {
     .eq("is_active", true)
     .maybeSingle();
   if (membershipError) return reply(503, { error: "membership_check_failed" }, origin);
-  if (!callerMembership || !["owner", "admin"].includes(callerMembership.member_role)) {
+  const allowedCallerRoles = action === "set_password" ? ["owner", "admin", "manager"] : ["owner", "admin"];
+  if (!callerMembership || !allowedCallerRoles.includes(callerMembership.member_role)) {
     return reply(403, { error: "insufficient_company_role" }, origin);
   }
 
@@ -83,6 +81,30 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
   if (erpUserError) return reply(503, { error: "erp_user_lookup_failed" }, origin);
   if (!erpUser || !erpUser.is_active) return reply(404, { error: "active_erp_user_not_found" }, origin);
+
+  if (action === "set_password") {
+    const password = String(body.password ?? "");
+    if (!erpUser.auth_user_id) return reply(409, { error: "auth_account_not_linked", message: "اربط حساب الدخول بالمستخدم أولًا." }, origin);
+    if (password.length < 8 || password.length > 128) return reply(400, { error: "invalid_password", message: "كلمة المرور يجب أن تكون بين 8 و128 حرفًا." }, origin);
+    const { error: authPasswordError } = await admin.auth.admin.updateUserById(erpUser.auth_user_id, { password });
+    if (authPasswordError) return reply(502, { error: "auth_password_update_failed", message: authPasswordError.message }, origin);
+    const { error: legacyPasswordError } = await callerClient.rpc("set_erp_user_password", {
+      p_user_id: erpUserId,
+      p_password: password,
+    });
+    if (legacyPasswordError) {
+      return reply(500, { error: "legacy_password_sync_failed", message: "تم تحديث كلمة مرور حساب الدخول، لكن تعذرت مزامنة كلمة المرور في سجل ERP: " + legacyPasswordError.message }, origin);
+    }
+    return reply(200, { success: true, message: "تم تحديث كلمة مرور حساب الدخول ومزامنة سجل ERP." }, origin);
+  }
+
+  const email = String(body.email ?? "").trim().toLowerCase();
+  const displayName = String(body.display_name ?? "").trim().slice(0, 120);
+  const memberRole = String(body.member_role ?? "viewer").trim();
+  const allowedRoles = new Set(["admin", "accountant", "manager", "operator", "viewer"]);
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !displayName || !allowedRoles.has(memberRole)) {
+    return reply(400, { error: "invalid_input", message: "تحقق من البريد الإلكتروني واسم المستخدم ودور العضوية." }, origin);
+  }
 
   let authUserId = erpUser.auth_user_id as string | null;
   let invited = false;
