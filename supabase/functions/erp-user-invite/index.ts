@@ -77,7 +77,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: erpUser, error: erpUserError } = await admin
     .from("erp_users")
-    .select("id,auth_user_id,is_active")
+    .select("id,auth_user_id,is_active,user_type_id,name_ar")
     .eq("id", erpUserId)
     .eq("company_id", companyId)
     .maybeSingle();
@@ -134,6 +134,15 @@ Deno.serve(async (req: Request) => {
       is_active: true,
     }, { onConflict: "company_id,user_id" });
   if (memberUpsertError) return reply(500, { error: "membership_save_failed", message: "تم ربط الحساب لكن تعذر حفظ عضوية المنشأة." }, origin);
+
+  // The existing membership-sync trigger may normalize the ERP user type from member_role.
+  // Restore the type and display name selected on the ERP user record after that trigger runs.
+  const { error: restoreUserError } = await admin
+    .from("erp_users")
+    .update({ user_type_id: erpUser.user_type_id, name_ar: displayName, updated_at: new Date().toISOString() })
+    .eq("id", erpUserId)
+    .eq("company_id", companyId);
+  if (restoreUserError) return reply(500, { error: "erp_user_restore_failed", message: "تم حفظ العضوية لكن تعذر استكمال بيانات سجل المستخدم." }, origin);
 
   const { error: profileError } = await admin
     .from("erp_company_member_profiles")
