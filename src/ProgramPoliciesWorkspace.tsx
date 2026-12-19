@@ -77,19 +77,19 @@ export default function ProgramPoliciesWorkspace(){
    }
    let policyRows=(data||[]).filter((p:any)=>!hiddenKeys.has(text(p.policy_key)));
    const reclassified=[
-    {key:"governance_migrated.session",name:"الجلسات واستعادة الوصول",category:"برمجية"},
-    {key:"governance_migrated.pricing",name:"أولوية الأسعار والعروض والخصومات",category:"بيعية"},
-    {key:"governance_migrated.credit",name:"البيع الآجل وحدود الائتمان",category:"بيعية"},
-    {key:"governance_migrated.stock_reservation",name:"حجز المخزون وإتاحته",category:"مخزنية"},
-    {key:"governance_migrated.stocktake",name:"الجرد وفروق الجرد",category:"مخزنية"},
-    {key:"governance_migrated.settlement",name:"المقاصة والتسويات المالية",category:"محاسبية"},
-    {key:"governance_migrated.purchase_match",name:"مطابقة الشراء والاستلام والفاتورة",category:"شرائية"}
+    {key:"governance_migrated.session",name:"الجلسات واستعادة الوصول",name_en:"Sessions and access recovery",category:"برمجية"},
+    {key:"governance_migrated.pricing",name:"أولوية الأسعار والعروض والخصومات",name_en:"Pricing, offers, and discounts priority",category:"بيعية"},
+    {key:"governance_migrated.credit",name:"البيع الآجل وحدود الائتمان",name_en:"Credit sales and credit limits",category:"بيعية"},
+    {key:"governance_migrated.stock_reservation",name:"حجز المخزون وإتاحته",name_en:"Stock reservation and availability",category:"مخزنية"},
+    {key:"governance_migrated.stocktake",name:"الجرد وفروق الجرد",name_en:"Stocktaking and stock variances",category:"مخزنية"},
+    {key:"governance_migrated.settlement",name:"المقاصة والتسويات المالية",name_en:"Financial offsetting and settlements",category:"محاسبية"},
+    {key:"governance_migrated.purchase_match",name:"مطابقة الشراء والاستلام والفاتورة",name_en:"Purchase, receipt, and invoice matching",category:"شرائية"}
    ];
    const missing=reclassified.filter((p:any)=>!policyRows.some((r:any)=>text(r.policy_key)===p.key||((text(r.name_ar)===p.name)&&text(r.category)===p.category)));
    if(missing.length&&["owner","مالك","admin","ادمن","مدير النظام","مدير"].includes(role.trim().toLowerCase())){
     try{
      let nextCode=policyRows.reduce((max:number,p:any)=>{const m=text(p.policy_code).match(/^Pol[-_ ]?(\\d{3})$/i);return m?Math.max(max,Number(m[1])):max;},0);
-     const inserts=missing.map((p:any)=>({company_id:companyId,policy_code:"Pol"+String(++nextCode).padStart(3,"0"),policy_key:p.key,category:p.category,name_ar:p.name,policy_value:"",is_enabled:true,is_mandatory:false,apply_to_all:true,user_ids:[]}));
+     const inserts=missing.map((p:any)=>({company_id:companyId,policy_code:"Pol"+String(++nextCode).padStart(3,"0"),policy_key:p.key,category:p.category,name_ar:p.name,name_en:p.name_en||("Policy "+p.key),policy_value:"",is_enabled:true,is_mandatory:false,apply_to_all:true,user_ids:[]}));
      const {data:inserted,error:insertError}=await supabase.from("erp_program_policies").insert(inserts).select("*");
      if(insertError)throw insertError;
      policyRows=[...policyRows,...(inserted||inserts)];
@@ -239,7 +239,7 @@ export default function ProgramPoliciesWorkspace(){
   const code="Pol"+String(maxCode+1).padStart(3,"0"),key="custom_policy."+code.toLowerCase();
   setSaving(true);setError("");
   try{
-   const {error:insertError}=await supabase.from("erp_program_policies").insert({company_id:companyId,policy_code:code,policy_key:key,category:newPolicyCategory,name_ar:newPolicyName.trim(),policy_value:"",is_enabled:true,is_mandatory:false,apply_to_all:true,user_ids:[]});
+   const {error:insertError}=await supabase.from("erp_program_policies").insert({company_id:companyId,policy_code:code,policy_key:key,category:newPolicyCategory,name_ar:newPolicyName.trim(),name_en:"Custom policy "+code,policy_value:"",is_enabled:true,is_mandatory:false,apply_to_all:true,user_ids:[]});
    if(insertError)throw insertError;
    setNotice("تمت إضافة السياسة "+code+" بنجاح.");setAddOpen(false);setNewPolicyName("");await load();
   }catch(e:any){setError("تعذر إضافة السياسة: "+(e?.message||String(e)));}
