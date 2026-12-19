@@ -103,7 +103,7 @@ const defs:Record<string,ModuleDef> = {
   ref("employee_id","الموظف","erp_employees","full_name",true),choice("leave_type","نوع الإجازة",["annual","casual","sick","unpaid","maternity","other"],true),date("starts_on","بداية الإجازة",true),date("ends_on","نهاية الإجازة",true),num("requested_days","عدد الأيام",true,"0.5"),area("reason","سبب الإجازة")
  ],columns:["employee_id","leave_type","starts_on","ends_on","requested_days","status","reason"],noDelete:true,note:"طلبات الإجازات مرتبطة بملف الموظف، ويُتخذ قرار الموافقة أو الرفض أو الإلغاء عبر إجراء قاعدة البيانات المخصص."},
  "الورديات":{title:"تعريف الورديات وقواعد الحضور",table:"erp_hr_shifts",fields:[
-  text("shift_code","كود الوردية",true),text("shift_name","اسم الوردية",true),{...text("start_time","بداية الوردية",true),type:"text"},{...text("end_time","نهاية الوردية",true),type:"text"},bool("is_active","نشطة"),area("attendance_rules","قواعد الحضور بصيغة JSON")
+  text("shift_code","كود الوردية",true),text("shift_name","اسم الوردية",true),{...text("start_time","بداية الوردية",true),type:"text"},{...text("end_time","نهاية الوردية",true),type:"text"},bool("is_active","نشطة")
  ],columns:["shift_code","shift_name","start_time","end_time","crosses_midnight","is_active"],note:"إدارة تعريف الورديات وقواعد الحضور. أوقات البداية والنهاية تحفظ وفق نوع TIME في قاعدة البيانات."},
  "توزيع الورديات":{title:"توزيع الورديات على الموظفين",table:"erp_hr_shift_assignments",fields:[
   ref("shift_id","الوردية","erp_hr_shifts","shift_name",true),ref("employee_id","الموظف","erp_employees","full_name",true),date("effective_from","ساري من",true),date("effective_to","ساري حتى"),text("department_code","كود القسم"),ref("branch_id","الفرع","erp_branches","branch_name")
