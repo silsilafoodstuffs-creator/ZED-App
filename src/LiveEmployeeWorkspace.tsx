@@ -3,7 +3,7 @@ import {BriefcaseBusiness,Plus,RefreshCw,Search,UserRound,Users} from "lucide-re
 import {supabase} from "./supabase";
 import EditDrawer from "./EditDrawer";
 
-type Employee={id:string;employee_code:string;full_name:string;phone:string|null;job_title:string|null;department_name:string|null;hire_date:string|null;employment_status:string;is_active:boolean;base_salary:number;branch_id:string|null;department_id:string|null;job_id:string|null;work_location_id:string|null};
+type Employee={id:string;employee_code:string;full_name:string;national_id:string|null;phone:string|null;job_title:string|null;department_name:string|null;hire_date:string|null;employment_status:string;is_active:boolean;base_salary:number;branch_id:string|null;department_id:string|null;job_id:string|null;work_location_id:string|null};
 type Branch={id:string;branch_code:string;branch_name:string};
 type Department={id:string;department_code:string;name_ar:string};
 type Job={id:string;job_code:string;name_ar:string;department_id:string|null};
@@ -45,7 +45,7 @@ export default function LiveEmployeeWorkspace(){
   if(!live||!supabase){setLoading(false);return;}
   setLoading(true);setError("");
   const [e,b,d,j,l]=await Promise.all([
-   supabase.from("erp_employees").select("id,employee_code,full_name,phone,job_title,department_name,hire_date,employment_status,is_active,base_salary,branch_id,department_id,job_id,work_location_id").eq("company_id",companyId).order("employee_code").range(0,1999),
+   supabase.from("erp_employees").select("id,employee_code,full_name,national_id,phone,job_title,department_name,hire_date,employment_status,is_active,base_salary,branch_id,department_id,job_id,work_location_id").eq("company_id",companyId).order("employee_code").range(0,1999),
    supabase.from("erp_branches").select("id,branch_code,branch_name").eq("company_id",companyId).eq("is_active",true).order("branch_code"),
    supabase.from("erp_hr_departments").select("id,department_code,name_ar").eq("company_id",companyId).eq("is_active",true).order("department_code"),
    supabase.from("erp_hr_jobs").select("id,job_code,name_ar,department_id").eq("company_id",companyId).eq("is_active",true).order("job_code"),
@@ -71,7 +71,7 @@ export default function LiveEmployeeWorkspace(){
   setSelected(null);setForm(next);setInitial(next);setError("");setDrawerOpen(true);
  };
  const openEdit=(row:Employee)=>{
-  const next:Form={fullName:row.full_name,branchId:row.branch_id||"",departmentId:row.department_id||"",jobId:row.job_id||"",locationId:row.work_location_id||"",phone:row.phone||"",hireDate:row.hire_date||"",status:row.employment_status||"active",baseSalary:String(row.base_salary||0),nationalId:""};
+  const next:Form={fullName:row.full_name,nationalId:row.national_id||"",branchId:row.branch_id||"",departmentId:row.department_id||"",jobId:row.job_id||"",locationId:row.work_location_id||"",phone:row.phone||"",hireDate:row.hire_date||"",status:row.employment_status||"active",baseSalary:String(row.base_salary||0),nationalId:""};
   setSelected(row);setForm(next);setInitial(next);setError("");setDrawerOpen(true);
  };
  const save=async():Promise<boolean>=>{
@@ -102,26 +102,42 @@ export default function LiveEmployeeWorkspace(){
   }catch(e){setSaving(false);setError("تعذر حفظ ملف الموظف: "+(e instanceof Error?e.message:String(e)));return false;}
  };
  return <section className="live-employee" dir="rtl">
-  <div className="live-employee-head"><div className="live-employee-icon"><Users size={23}/></div><div><small>الموارد البشرية · البيانات الرئيسية</small><h2>ملفات الموظفين</h2><p>بيانات العاملين مرتبطة بالفرع والإدارة والوظيفة وموقع العمل في قاعدة زد.</p></div><span>{live?"بيانات مباشرة":"معاينة فقط"}</span></div>
+  <div className="live-employee-head"><div className="live-employee-icon"><Users size={23}/></div><div><small>الموارد البشرية · البيانات الرئيسية</small><h2>بيانات الموظفين</h2><p>بيانات العاملين مرتبطة بالفرع والإدارة والوظيفة وموقع العمل في قاعدة زد.</p></div><span>{live?"بيانات مباشرة":"معاينة فقط"}</span></div>
   {error&&!drawerOpen&&<div className="live-employee-error">{error}</div>}{message&&<div className="live-employee-message">{message}</div>}
   {!live&&<div className="live-employee-alert">سجّل الدخول إلى منشأتك لعرض ملفات الموظفين الحقيقية.</div>}
   {live&&<div className="live-employee-panel">
    <div className="live-employee-toolbar"><div><b><BriefcaseBusiness size={16}/> سجل العاملين</b><small>{filtered.length} موظفًا ضمن السجلات المحمّلة</small></div><div><label><Search size={14}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="بحث بالكود أو الاسم أو الإدارة"/></label><button onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> تحديث</button><button className="primary" onClick={openNew} disabled={!canCreate||!branches.length}><Plus size={14}/> موظف جديد</button></div></div>
-   <div className="live-employee-table-wrap"><table><thead><tr className="column-filter-row">{["كود الموظف","اسم الموظف","الفرع","الإدارة","الوظيفة","تاريخ التعيين","الراتب الأساسي","حالة التوظيف","الحالة"].map((label,n)=><th key={label}><input aria-label={"بحث "+label} placeholder={"بحث "+label} value={columnFilters[String(n)]||""} onChange={e=>setColumnFilters(v=>({...v,[String(n)]:e.target.value}))}/></th>)}<th><span className="filter-disabled">—</span></th></tr><tr><th>كود الموظف</th><th>اسم الموظف</th><th>الفرع</th><th>الإدارة</th><th>الوظيفة</th><th>تاريخ التعيين</th><th>الراتب الأساسي</th><th>حالة التوظيف</th><th>نشط أو لا</th><th>الإجراء</th></tr></thead><tbody>{loading?<tr><td colSpan={10}>جارٍ تحميل ملفات الموظفين...</td></tr>:filtered.map(e=><tr key={e.id}><td>{e.employee_code}</td><td><b>{e.full_name}</b></td><td>{branchMap.get(e.branch_id||"")?.branch_name||"—"}</td><td>{e.department_name||departmentMap.get(e.department_id||"")?.name_ar||"—"}</td><td>{e.job_title||jobMap.get(e.job_id||"")?.name_ar||"—"}</td><td>{e.hire_date||"—"}</td><td>{money(Number(e.base_salary))} ج.م</td><td><span className={e.is_active?"active":"inactive"}>{statusLabel(e.employment_status)}</span></td><td><input className="zed-bool-check" type="checkbox" checked={e.is_active===true} disabled readOnly aria-label={e.is_active===true?"نشط":"لا"}/></td><td><button onClick={()=>openEdit(e)} disabled={!canManage}>تعديل</button></td></tr>)}{!loading&&!filtered.length&&<tr><td colSpan={10}>لا توجد ملفات موظفين مطابقة.</td></tr>}</tbody></table></div>
+   <div className="live-employee-table-wrap"><table><thead><tr className="column-filter-row">{["كود الموظف","اسم الموظف","الفرع","الإدارة","الوظيفة","تاريخ التعيين","الراتب الأساسي","حالة التوظيف","الحالة"].map((label,n)=><th key={label}><input aria-label={"بحث "+label} placeholder={"بحث "+label} value={columnFilters[String(n)]||""} onChange={e=>setColumnFilters(v=>({...v,[String(n)]:e.target.value}))}/></th>)}<th><span className="filter-disabled">—</span></th></tr><tr><th>كود الموظف</th><th>اسم الموظف</th><th>الفرع</th><th>الإدارة</th><th>الوظيفة</th><th>تاريخ التعيين</th><th>الراتب الأساسي</th><th>حالة التوظيف</th><th>نشط أو لا</th><th>الإجراء</th></tr></thead><tbody>{loading?<tr><td colSpan={10}>جارٍ تحميل ملفات الموظفين...</td></tr>:filtered.map(e=><tr key={e.id}><td>{e.employee_code}</td><td><button className="live-employee-name-link" onClick={()=>openEdit(e)} disabled={!canManage} title="عرض بيانات الموظف وتعديلها"><b>{e.full_name}</b></button></td><td>{branchMap.get(e.branch_id||"")?.branch_name||"—"}</td><td>{e.department_name||departmentMap.get(e.department_id||"")?.name_ar||"—"}</td><td>{e.job_title||jobMap.get(e.job_id||"")?.name_ar||"—"}</td><td>{e.hire_date||"—"}</td><td>{money(Number(e.base_salary))} ج.م</td><td><span className={e.is_active?"active":"inactive"}>{statusLabel(e.employment_status)}</span></td><td><input className="zed-bool-check" type="checkbox" checked={e.is_active===true} disabled readOnly aria-label={e.is_active===true?"نشط":"لا"}/></td><td><button onClick={()=>openEdit(e)} disabled={!canManage}>عرض / تعديل</button></td></tr>)}{!loading&&!filtered.length&&<tr><td colSpan={10}>لا توجد ملفات موظفين مطابقة.</td></tr>}</tbody></table></div>
   </div>}
-  {drawerOpen&&<EditDrawer canEdit={canManage}  initialMode={selected?"view":"edit"} title={selected?"ملف موظف":"إضافة موظف جديد"} dirty={dirty} saving={saving} error={error} onSave={save} onSaveError={()=>setSaving(false)} onDiscard={()=>{setForm(initial);setError("");}} onClose={()=>{setDrawerOpen(false);setSelected(null);}}>
-   <div className="live-employee-form">
-    <label>اسم الموظف<input value={form.fullName} onChange={e=>setForm(v=>({...v,fullName:e.target.value}))} maxLength={200}/></label>
-    <label>الفرع<select value={form.branchId} onChange={e=>setForm(v=>({...v,branchId:e.target.value}))}><option value="">اختر الفرع</option>{branches.map(b=><option key={b.id} value={b.id}>{b.branch_code} — {b.branch_name}</option>)}</select></label>
-    <label>الإدارة / القسم<select value={form.departmentId} onChange={e=>setForm(v=>({...v,departmentId:e.target.value,jobId:""}))}><option value="">اختر الإدارة</option>{departments.map(d=><option key={d.id} value={d.id}>{d.department_code} — {d.name_ar}</option>)}</select></label>
-    <label>الوظيفة<select value={form.jobId} onChange={e=>setForm(v=>({...v,jobId:e.target.value}))}><option value="">اختر الوظيفة</option>{availableJobs.map(j=><option key={j.id} value={j.id}>{j.job_code} — {j.name_ar}</option>)}</select></label>
-    <label>موقع العمل<select value={form.locationId} onChange={e=>setForm(v=>({...v,locationId:e.target.value}))}><option value="">غير محدد</option>{locations.map(l=><option key={l.id} value={l.id}>{l.location_code} — {l.name_ar}</option>)}</select></label>
-    <label>رقم الهاتف<input value={form.phone} onChange={e=>setForm(v=>({...v,phone:e.target.value}))} maxLength={40}/></label>
-    <label>تاريخ التعيين<input type="date" value={form.hireDate} max={today()} onChange={e=>setForm(v=>({...v,hireDate:e.target.value}))}/></label>
-    <label>الراتب الأساسي (ج.م)<input type="number" min="0" step="0.01" value={form.baseSalary} onChange={e=>setForm(v=>({...v,baseSalary:e.target.value}))}/></label>
-    <label>حالة الموظف<select value={form.status} onChange={e=>setForm(v=>({...v,status:e.target.value}))}><option value="active">نشط</option><option value="on_leave">إجازة</option><option value="suspended">موقوف</option><option value="terminated">منتهي الخدمة</option></select></label>
-    <label>الرقم القومي (14 رقمًا)<input value={form.nationalId} onChange={e=>setForm(v=>({...v,nationalId:e.target.value.replace(/\D/g,"").slice(0,14)}))} inputMode="numeric" maxLength={14} placeholder={selected?"اتركه فارغًا دون تغيير الرقم الحالي":"قد تشترط سياسة المنشأة إدخاله"}/></label>
-    <div className="live-employee-code-note">كود الموظف يُنشأ تلقائيًا من سياسة التكويد المركزية ولا يُكتب يدويًا.</div>
+  {drawerOpen&&<EditDrawer canEdit={canManage}  initialMode={selected?"view":"edit"} title={selected?"بيانات الموظف":"إضافة موظف جديد"} dirty={dirty} saving={saving} error={error} onSave={save} onSaveError={()=>setSaving(false)} onDiscard={()=>{setForm(initial);setError("");}} onClose={()=>{setDrawerOpen(false);setSelected(null);}}>
+   <div className="live-employee-profile">
+    <section className="live-employee-profile-section">
+     <h3><span>١</span> البيانات الأساسية</h3>
+     <div className="live-employee-form">
+      <label>كود الموظف<input value={selected?.employee_code||"يُنشأ تلقائيًا"} readOnly /></label>
+      <label>اسم الموظف *<input value={form.fullName} onChange={e=>setForm(v=>({...v,fullName:e.target.value}))} maxLength={200}/></label>
+      <label>الرقم القومي (14 رقمًا)<input value={form.nationalId} onChange={e=>setForm(v=>({...v,nationalId:e.target.value.replace(/\D/g,"").slice(0,14)}))} inputMode="numeric" maxLength={14} placeholder={selected?"اتركه فارغًا دون تغيير الرقم الحالي":"قد تشترط سياسة المنشأة إدخاله"}/></label>
+      <label>رقم الهاتف<input value={form.phone} onChange={e=>setForm(v=>({...v,phone:e.target.value}))} maxLength={40}/></label>
+     </div>
+    </section>
+    <section className="live-employee-profile-section">
+     <h3><span>٢</span> البيانات الوظيفية والتنظيمية</h3>
+     <div className="live-employee-form">
+      <label>الفرع *<select value={form.branchId} onChange={e=>setForm(v=>({...v,branchId:e.target.value}))}><option value="">اختر الفرع</option>{branches.map(b=><option key={b.id} value={b.id}>{b.branch_code} — {b.branch_name}</option>)}</select></label>
+      <label>الإدارة / القسم<select value={form.departmentId} onChange={e=>setForm(v=>({...v,departmentId:e.target.value,jobId:""}))}><option value="">اختر الإدارة</option>{departments.map(d=><option key={d.id} value={d.id}>{d.department_code} — {d.name_ar}</option>)}</select></label>
+      <label>الوظيفة<select value={form.jobId} onChange={e=>setForm(v=>({...v,jobId:e.target.value}))}><option value="">اختر الوظيفة</option>{availableJobs.map(j=><option key={j.id} value={j.id}>{j.job_code} — {j.name_ar}</option>)}</select></label>
+      <label>موقع العمل<select value={form.locationId} onChange={e=>setForm(v=>({...v,locationId:e.target.value}))}><option value="">غير محدد</option>{locations.map(l=><option key={l.id} value={l.id}>{l.location_code} — {l.name_ar}</option>)}</select></label>
+      <label>تاريخ التعيين<input type="date" value={form.hireDate} max={today()} onChange={e=>setForm(v=>({...v,hireDate:e.target.value}))}/></label>
+     </div>
+    </section>
+    <section className="live-employee-profile-section">
+     <h3><span>٣</span> البيانات المالية والحالة الوظيفية</h3>
+     <div className="live-employee-form">
+      <label>الراتب الأساسي (ج.م)<input type="number" min="0" step="0.01" value={form.baseSalary} onChange={e=>setForm(v=>({...v,baseSalary:e.target.value}))}/></label>
+      <label>حالة الموظف<select value={form.status} onChange={e=>setForm(v=>({...v,status:e.target.value}))}><option value="active">نشط</option><option value="on_leave">إجازة</option><option value="suspended">موقوف</option><option value="terminated">منتهي الخدمة</option></select></label>
+     </div>
+     <div className="live-employee-code-note">كود الموظف يُنشأ تلقائيًا من سياسة التكويد المركزية ولا يُكتب يدويًا. لا تظهر هنا إلا البيانات المتاحة فعليًا في سجل الموظف الحالي.</div>
+    </section>
    </div>
   </EditDrawer>}
  </section>;
