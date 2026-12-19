@@ -6,7 +6,7 @@ import "./UsersWorkspace.css";
 type UserRow = {
   id: string; auth_user_id: string | null; user_code: string; name_ar: string; is_active: boolean;
   user_type_id: string | null; classification_id: string | null; primary_activity_code: string | null;
-  employee_id: string | null;
+  employee_id: string | null; parent_user_id?: string | null; allowed_activity_codes?: string[];
 };
 type TypeRow = { id: string; type_code: number; type_code_display: string; name_ar: string; description: string; is_active: boolean };
 type ClassRow = { id: string; classification_code_display: string; name_ar: string; user_type_id: string; is_active: boolean };
@@ -16,10 +16,11 @@ type Profile = { user_id: string; display_name: string; job_title: string | null
 type Employee = { id: string; employee_code: string; full_name: string; branch_id: string | null; job_title: string | null; department_name: string | null; administration_id: string | null; department_id: string | null; job_id: string | null; is_active: boolean };
 type Branch = { id: string; branch_code: string; branch_name: string; is_active: boolean };
 type OrgUnit = { id: string; name_ar: string };
+type ActivityOption = { code: string; name: string; is_active?: boolean; show_in_app?: boolean };
 type Rule = { id: string; template_id: string; menu_name: string; submenu_name: string; page_name: string; can_access: boolean; can_add: boolean; can_save: boolean; can_edit: boolean; can_delete: boolean; can_refresh: boolean; can_preview: boolean; can_print: boolean; can_import_excel: boolean; can_export_excel: boolean; can_print_pdf: boolean; show_in_quick_tasks: boolean };
 type Matrix = Omit<Rule, "template_id"> & { user_id: string };
 type RegistrationRequest = { id: string; auth_user_id: string; request_kind: "new_activity" | "join_activity"; request_name: string; requester_email: string; requester_phone: string; requested_activity_code: string | null; requested_activity_name: string | null; requested_user_type_name: string; owner_user_id: string | null; status: "pending_owner" | "pending_admin" | "approved" | "rejected"; created_at: string; owner_approved_at: string | null; admin_approved_at: string | null };
-type Tab = "types" | "users" | "classes" | "templates" | "permissions" | "registration";
+type Tab = "types" | "users" | "classes" | "templates" | "permissions" | "registration" | "hierarchy";
 type UserForm = { user_code: string; name_ar: string; user_type_id: string; classification_id: string; employee_id: string; is_active: boolean };
 
 const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
@@ -28,7 +29,8 @@ const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: "classes", label: "تصنيفات المستخدمين", icon: Tags },
   { id: "templates", label: "قوالب صلاحيات المستخدمين", icon: ShieldCheck },
   { id: "permissions", label: "صلاحيات المستخدمين", icon: KeyRound },
-  { id: "registration", label: "طلبات التسجيل", icon: ClipboardCheck }
+  { id: "registration", label: "طلبات التسجيل", icon: ClipboardCheck },
+  { id: "hierarchy", label: "التسلسل والأنشطة", icon: UserRound }
 ];
 const roleNames: Record<string, string> = { owner: "مالك المنشأة", admin: "مدير النظام", accountant: "محاسب", manager: "مدير", operator: "مشغّل", viewer: "مشاهدة فقط" };
 const permissionLabels: [keyof Matrix, string][] = [
@@ -60,6 +62,9 @@ export default function UsersWorkspace() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [departments, setDepartments] = useState<OrgUnit[]>([]);
   const [jobs, setJobs] = useState<OrgUnit[]>([]);
+  const [activityOptions, setActivityOptions] = useState<ActivityOption[]>([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState("");
+  const [masterBusy, setMasterBusy] = useState(false);
   const [selected, setSelected] = useState<UserRow | null>(null);
   const [form, setForm] = useState<UserForm>(emptyForm);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -87,7 +92,7 @@ export default function UsersWorkspace() {
     setPartial("");
     try {
       const requests = await Promise.all([
-        supabase.from("erp_users").select("id,auth_user_id,user_code,name_ar,is_active,user_type_id,classification_id,primary_activity_code,employee_id").eq("company_id", companyId).order("user_code"),
+        supabase.from("erp_users").select("id,auth_user_id,user_code,name_ar,is_active,user_type_id,classification_id,primary_activity_code,employee_id,parent_user_id,allowed_activity_codes").eq("company_id", companyId).order("user_code"),
         supabase.from("erp_user_types").select("id,type_code,type_code_display,name_ar,description,is_active").eq("company_id", companyId).order("type_code"),
         supabase.from("erp_user_classifications").select("id,classification_code_display,name_ar,user_type_id,is_active").eq("company_id", companyId).order("classification_code"),
         supabase.from("erp_permission_templates").select("id,template_code_display,name_ar,is_active").eq("company_id", companyId).order("template_code"),
@@ -99,9 +104,10 @@ export default function UsersWorkspace() {
         supabase.from("erp_branches").select("id,branch_code,branch_name,is_active").eq("company_id", companyId).eq("is_active", true).order("branch_code"),
         supabase.from("erp_hr_departments").select("id,name_ar,parent_id").eq("company_id", companyId).eq("is_active", true).order("department_code"),
         supabase.from("erp_hr_jobs").select("id,name_ar").eq("company_id", companyId).eq("is_active", true).order("job_code"),
-        supabase.from("erp_registration_requests").select("id,auth_user_id,request_kind,request_name,requester_email,requester_phone,requested_activity_code,requested_activity_name,requested_user_type_name,owner_user_id,status,created_at,owner_approved_at,admin_approved_at").order("created_at", { ascending: false })
+        supabase.from("erp_registration_requests").select("id,auth_user_id,request_kind,request_name,requester_email,requester_phone,requested_activity_code,requested_activity_name,requested_user_type_name,owner_user_id,status,created_at,owner_approved_at,admin_approved_at").order("created_at", { ascending: false }),
+        supabase.from("activity_types").select("code,name,is_active,show_in_app").eq("is_active", true).order("code")
       ] as const);
-      const labels = ["المستخدمون", "أنواع المستخدمين", "التصنيفات", "قوالب الصلاحيات", "العضويات", "ملفات الأعضاء", "قواعد القوالب", "مصفوفة الصلاحيات", "الموظفون", "الفروع", "الإدارات والأقسام", "الوظائف", "طلبات التسجيل"];
+      const labels = ["المستخدمون", "أنواع المستخدمين", "التصنيفات", "قوالب الصلاحيات", "العضويات", "ملفات الأعضاء", "قواعد القوالب", "مصفوفة الصلاحيات", "الموظفون", "الفروع", "الإدارات والأقسام", "الوظائف", "طلبات التسجيل", "الأنشطة"];
       const failures = requests.map((r, i) => r.error ? labels[i] + ": " + r.error.message : "").filter(Boolean);
       setUsers((requests[0].data || []) as UserRow[]);
       const discountMembers=(requests[0].data||[] as any[]).filter((u:any)=>u.auth_user_id);if(!discountUserId&&discountMembers.length)setDiscountUserId(discountMembers[0].auth_user_id);
@@ -117,6 +123,7 @@ export default function UsersWorkspace() {
       setDepartments((requests[10].data || []) as OrgUnit[]);
       setJobs((requests[11].data || []) as OrgUnit[]);
       setRegistrationRequests((requests[12].data || []) as RegistrationRequest[]);
+      setActivityOptions((requests[13].data || []) as ActivityOption[]);
       if (failures.length === labels.length) setError("تعذر قراءة سجلات المستخدمين. تحقق من عضوية المنشأة وسياسات الوصول.");
       else if (failures.length) setPartial("تعذر تحميل بعض البيانات المرتبطة: " + failures.join(" · "));
       setUpdated(new Date().toLocaleString("ar-EG"));
@@ -359,6 +366,8 @@ export default function UsersWorkspace() {
   const activeUsers = users.filter(x => x.is_active).length;
   const heading = tabs.find(x => x.id === tab)?.label || "المستخدمين";
   const selectedEmployee = employees.find(x => x.id === form.employee_id);
+  const activeTemplate = templates.find(x => x.id === selectedTemplateId) || templates[0] || null;
+  const activeTemplateRules = activeTemplate ? rules.filter(rule => rule.template_id === activeTemplate.id) : [];
   const availableClasses = classes.filter(x => x.user_type_id === form.user_type_id);
 
   return <div className="users-center" dir="rtl">
