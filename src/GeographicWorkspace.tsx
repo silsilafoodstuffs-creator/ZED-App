@@ -11,7 +11,7 @@ const tabs:{id:TabId;label:string;level?:string}[]=[
  {id:"tree",label:"تقسيم جغرافي",level:"الكل"},
 ];
 export default function GeographicWorkspace(){
- const [active,setActive]=useState<TabId>("tree");
+ const [active,setActive]=useState<TabId>("countries");
  const selected=tabs.find(tab=>tab.id===active)!;
  return <section dir="rtl" style={{display:"grid",gap:12}}>
   <nav aria-label="أقسام البيانات الجغرافية" role="tablist" style={{display:"flex",gap:8,flexWrap:"wrap",padding:"10px",background:"#fff",border:"1px solid #e8e1ee",borderRadius:12}}>
