@@ -4,7 +4,7 @@ import { supabase } from "./supabase";
 import "./UsersWorkspace.css";
 
 type UserRow = {
-  id: string; auth_user_id: string | null; user_code: string; name_ar: string; is_active: boolean;
+  id: string; auth_user_id: string | null; user_code: string; name_ar: string; name_en?: string; username_short?: string | null; login_username?: string | null; is_active: boolean;
   user_type_id: string | null; classification_id: string | null; primary_activity_code: string | null;
   employee_id: string | null; parent_user_id?: string | null; allowed_activity_codes?: string[]; cashbox_id?: string | null; has_sub_warehouse?: boolean; image_data?: string | null;
 };
@@ -24,7 +24,7 @@ type Matrix = Omit<Rule, "template_id"> & { user_id: string };
 type PermissionField = "can_access" | "can_add" | "can_save" | "can_edit" | "can_delete" | "can_refresh" | "can_preview" | "can_print" | "can_import_excel" | "can_export_excel" | "can_print_pdf" | "show_in_quick_tasks";
 type RegistrationRequest = { id: string; auth_user_id: string; request_kind: "new_activity" | "join_activity"; request_name: string; requester_email: string; requester_phone: string; requested_activity_code: string | null; requested_activity_name: string | null; requested_user_type_name: string; owner_user_id: string | null; status: "pending_owner" | "pending_admin" | "approved" | "rejected"; created_at: string; owner_approved_at: string | null; admin_approved_at: string | null };
 type Tab = "types" | "users" | "classes" | "templates" | "permissions" | "registration" | "hierarchy";
-type UserForm = { user_code: string; name_ar: string; user_type_id: string; classification_id: string; employee_id: string; cashbox_id: string; has_sub_warehouse: boolean; image_data: string; permission_template_id: string; member_role: string; member_active: boolean; is_active: boolean };
+type UserForm = { user_code: string; name_ar: string; name_en: string; username_short: string; user_type_id: string; classification_id: string; employee_id: string; cashbox_id: string; has_sub_warehouse: boolean; image_data: string; permission_template_id: string; member_role: string; member_active: boolean; is_active: boolean };
 
 const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: "types", label: "أنواع المستخدمين", icon: UserRoundCog },
@@ -40,7 +40,7 @@ const permissionLabels: [PermissionField, string][] = [
   ["can_refresh", "تحديث"], ["can_preview", "معاينة"], ["can_print", "طباعة"], ["can_import_excel", "استيراد Excel"],
   ["can_export_excel", "تصدير Excel"], ["can_print_pdf", "PDF"], ["show_in_quick_tasks", "مهام سريعة"]
 ];
-const emptyForm: UserForm = { user_code: "", name_ar: "", user_type_id: "", classification_id: "", employee_id: "", cashbox_id: "", has_sub_warehouse: false, image_data: "", permission_template_id: "", member_role: "viewer", member_active: true, is_active: true };
+const emptyForm: UserForm = { user_code: "", name_ar: "", name_en: "", username_short: "", user_type_id: "", classification_id: "", employee_id: "", cashbox_id: "", has_sub_warehouse: false, image_data: "", permission_template_id: "", member_role: "viewer", member_active: true, is_active: true };
 
 export default function UsersWorkspace() {
   const companyId = sessionStorage.getItem("zed-company-id") || "";
@@ -97,7 +97,7 @@ export default function UsersWorkspace() {
     setPartial("");
     try {
       const requests = await Promise.all([
-        supabase.from("erp_users").select("id,auth_user_id,user_code,name_ar,is_active,user_type_id,classification_id,primary_activity_code,employee_id,parent_user_id,allowed_activity_codes,cashbox_id,has_sub_warehouse,image_data").eq("company_id", companyId).order("user_code"),
+        supabase.from("erp_users").select("id,auth_user_id,user_code,name_ar,name_en,username_short,login_username,is_active,user_type_id,classification_id,primary_activity_code,employee_id,parent_user_id,allowed_activity_codes,cashbox_id,has_sub_warehouse,image_data").eq("company_id", companyId).order("user_code"),
         supabase.from("erp_user_types").select("id,type_code,type_code_display,name_ar,description,is_active,show_at_login").eq("company_id", companyId).order("type_code"),
         supabase.from("erp_user_classifications").select("id,classification_code_display,name_ar,user_type_id,is_active,show_in_app").eq("company_id", companyId).order("classification_code"),
         supabase.from("erp_permission_templates").select("id,template_code_display,name_ar,is_active").eq("company_id", companyId).order("template_code"),
@@ -213,6 +213,8 @@ export default function UsersWorkspace() {
     setForm({
       user_code: row.user_code,
       name_ar: row.name_ar,
+      name_en: row.name_en || "",
+      username_short: row.username_short || "",
       user_type_id: row.user_type_id || "",
       classification_id: row.classification_id || "",
       employee_id: row.employee_id || "",
@@ -329,6 +331,8 @@ export default function UsersWorkspace() {
   const saveUser = async () => {
     if (!supabase || !companyId) { setMessage("يلزم تسجيل الدخول إلى المنشأة للحفظ."); return; }
     if (!form.name_ar.trim() || !form.user_type_id) { setMessage("أدخل اسم المستخدم واختر نوع المستخدم."); return; }
+    if (form.name_en.trim() && !/^[A-Za-z][A-Za-z0-9._-]*$/.test(form.name_en.trim())) { setMessage("مسمى المستخدم بالإنجليزية يجب أن يبدأ بحرف إنجليزي ويحتوي على حروف أو أرقام أو نقطة أو شرطة فقط."); return; }
+    if (!form.parent_user_id && form.name_en.trim() && !form.username_short.trim()) { setMessage("أدخل المختصر الإنجليزي للمستخدم الرئيسي لاستخدامه مع المستخدمين الفرعيين."); return; }
     if (form.classification_id && !classes.some(c => c.id === form.classification_id && c.user_type_id === form.user_type_id)) { setMessage("التصنيف المختار لا يتبع نوع المستخدم المحدد."); return; }
     if (!form.user_code || (isNew && users.some(u => u.user_code === form.user_code))) { setMessage("تعذر توليد كود مستخدم فريد. حدّث البيانات وحاول مرة أخرى."); return; }
     if (!window.confirm("تحذير قبل الحفظ: سيتم اعتماد التعديلات على سجل المستخدم في قاعدة بيانات المنشأة المشتركة بين سلسلة وزد. هل تريد الاستمرار؟")) return;
@@ -338,6 +342,9 @@ export default function UsersWorkspace() {
       const payload = {
         user_code: form.user_code,
         name_ar: form.name_ar.trim(),
+        name_en: form.name_en.trim(),
+        username_short: form.username_short.trim(),
+        login_username: form.parent_user_id ? `${form.name_en.trim()}.${users.find(u=>u.id===form.parent_user_id)?.login_username||""}` : (form.name_en.trim() ? `${form.name_en.trim()}@Silsila.com` : null),
         user_type_id: form.user_type_id,
         classification_id: form.classification_id || null,
         employee_id: form.employee_id || null,
@@ -348,7 +355,7 @@ export default function UsersWorkspace() {
         updated_at: new Date().toISOString()
       };
       if (isNew) {
-        const { data, error: insertError } = await supabase.from("erp_users").insert({ ...payload, company_id: companyId }).select("id,auth_user_id,user_code,name_ar,is_active,user_type_id,classification_id,primary_activity_code,employee_id,parent_user_id,allowed_activity_codes,cashbox_id,has_sub_warehouse,image_data").single();
+        const { data, error: insertError } = await supabase.from("erp_users").insert({ ...payload, company_id: companyId }).select("id,auth_user_id,user_code,name_ar,name_en,username_short,login_username,is_active,user_type_id,classification_id,primary_activity_code,employee_id,parent_user_id,allowed_activity_codes,cashbox_id,has_sub_warehouse,image_data").single();
         if (insertError) throw insertError;
         if (!data) throw new Error("لم يتم إرجاع سجل المستخدم بعد الإضافة.");
         setUsers(current => [...current, data as UserRow].sort((a, b) => a.user_code.localeCompare(b.user_code)));
@@ -717,20 +724,20 @@ export default function UsersWorkspace() {
             </tr>;
           })}
           {!loading && !registrationRequests.length && <tr><td colSpan={10} className="users-empty">لا توجد طلبات تسجيل حالية.</td></tr>}
-        </tbody></table> : tab === "users" ? <table className="users-data-grid"><thead><tr><th>م</th><th>الكود</th><th>اسم المستخدم</th><th>نوع المستخدم</th><th>التصنيف</th><th>الموظف</th><th>الفرع</th><th>الخزنة</th><th>الإدارة</th><th>القسم</th><th>الوظيفة</th><th>دور العضوية</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>
+        </tbody></table> : tab === "users" ? <table className="users-data-grid"><thead><tr><th>م</th><th>الكود</th><th>اسم المستخدم</th><th>اسم الدخول</th><th>نوع المستخدم</th><th>التصنيف</th><th>الموظف</th><th>الفرع</th><th>الخزنة</th><th>الإدارة</th><th>القسم</th><th>الوظيفة</th><th>دور العضوية</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>
           {filteredUsers.map((row, index) => {
             const employee = employeeMap.get(row.employee_id || "");
             const profile = profileMap.get(row.auth_user_id || "");
             const member = memberMap.get(row.auth_user_id || "");
             const branchId = profile?.branch_id || employee?.branch_id || "";
             return <tr key={row.id} onDoubleClick={() => openEdit(row)} onKeyDown={event => { if (event.key === "Enter") openEdit(row); }} tabIndex={0} title="دبل كليك لعرض وتعديل المستخدم">
-              <td>{index + 1}</td><td className="users-code">{row.user_code}</td><td><b>{row.name_ar}</b></td><td>{typeMap.get(row.user_type_id || "") || "—"}</td><td>{classMap.get(row.classification_id || "") || "—"}</td>
+              <td>{index + 1}</td><td className="users-code">{row.user_code}</td><td><b>{row.name_ar}</b></td><td className="users-code" dir="ltr">{row.login_username||"—"}</td><td>{typeMap.get(row.user_type_id || "") || "—"}</td><td>{classMap.get(row.classification_id || "") || "—"}</td>
               <td>{employee?.full_name || "—"}</td><td>{branchMap.get(branchId) || "—"}</td><td>{cashboxMap.get(row.cashbox_id || "") || "—"}</td><td>{departmentMap.get(employee?.administration_id || "") || "—"}</td><td>{departmentMap.get(employee?.department_id || "") || employee?.department_name || "—"}</td><td>{jobMap.get(employee?.job_id || "") || employee?.job_title || profile?.job_title || "—"}</td>
               <td>{member ? roleNames[member.member_role] || member.member_role : row.auth_user_id ? "حساب خارجي" : "غير مرتبط"}</td><td><span className={row.is_active && member?.is_active !== false ? "users-status on" : "users-status off"}>{!row.is_active ? "موقوف" : member ? (member.is_active ? "نشط" : "عضوية موقوفة") : row.auth_user_id ? "حساب خارجي" : "غير مرتبط"}</span></td>
               <td><div className="users-row-actions"><button className="users-row-edit" title="تعديل المستخدم" aria-label={"تعديل " + row.name_ar} onClick={() => openEdit(row)}><Pencil size={14} /><span>تعديل</span></button><button className="users-row-edit" title="تحديث كلمة المرور عبر إجراء المصادقة" disabled={saving} onClick={() => void setUserPassword(row)}><KeyRound size={14}/><span>كلمة المرور</span></button><button className="users-row-edit" title="إيقاف المستخدم دون حذف ارتباطاته" aria-label={"إيقاف " + row.name_ar} disabled={!row.is_active || saving} onClick={() => void deactivateUser(row)}><X size={14} /><span>إيقاف</span></button></div></td>
             </tr>;
           })}
-          {!loading && !filteredUsers.length && <tr><td colSpan={14} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}
+          {!loading && !filteredUsers.length && <tr><td colSpan={15} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}
         </tbody></table> :
         tab === "types" ? <table><thead><tr><th>م</th><th>الكود</th><th>نوع المستخدم</th><th>الوصف</th><th>يظهر عند الدخول</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>{filteredTypes.map((x, index) => <tr key={x.id}><td>{index + 1}</td><td className="users-code">{x.type_code_display}</td><td><b>{x.name_ar}</b></td><td>{x.description || "—"}</td><td><input type="checkbox" checked={Boolean(x.show_at_login)} disabled={masterBusy} onChange={() => void toggleMasterFlag("erp_user_types",x,"show_at_login")}/></td><td><span className={x.is_active ? "users-status on" : "users-status off"}>{x.is_active ? "نشط" : "موقوف"}</span></td><td><div className="users-row-actions"><button className="users-row-edit" disabled={masterBusy} onClick={() => void renameMasterRecord("types",x)}>تعديل</button><button className="users-row-edit" disabled={masterBusy} onClick={() => void toggleMasterActive("types",x)}>{x.is_active ? "إيقاف" : "تفعيل"}</button></div></td></tr>)}{!loading && !filteredTypes.length && <tr><td colSpan={7} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table> :
         tab === "classes" ? <table><thead><tr><th>م</th><th>الكود</th><th>التصنيف</th><th>نوع المستخدم</th><th>يظهر في التطبيق</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>{filteredClasses.map((x, index) => <tr key={x.id}><td>{index + 1}</td><td className="users-code">{x.classification_code_display}</td><td><b>{x.name_ar}</b></td><td>{typeMap.get(x.user_type_id) || "—"}</td><td><input type="checkbox" checked={Boolean(x.show_in_app)} disabled={masterBusy} onChange={() => void toggleMasterFlag("erp_user_classifications",x,"show_in_app")}/></td><td><span className={x.is_active ? "users-status on" : "users-status off"}>{x.is_active ? "نشط" : "موقوف"}</span></td><td><div className="users-row-actions"><button className="users-row-edit" disabled={masterBusy} onClick={() => void renameMasterRecord("classes",x)}>تعديل</button><button className="users-row-edit" disabled={masterBusy} onClick={() => void toggleMasterActive("classes",x)}>{x.is_active ? "إيقاف" : "تفعيل"}</button></div></td></tr>)}{!loading && !filteredClasses.length && <tr><td colSpan={7} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table> :
@@ -758,6 +765,9 @@ export default function UsersWorkspace() {
         <div className="users-editor-fields">
           <label><span>كود المستخدم</span><input value={form.user_code} readOnly /></label>
           <label><span>اسم المستخدم *</span><input value={form.name_ar} disabled={!editingEnabled} onChange={e => updateForm("name_ar", e.target.value)} placeholder="اكتب الاسم بالعربية" /></label>
+          <label><span>مسمى المستخدم بالإنجليزية *</span><input value={form.name_en} disabled={!editingEnabled} dir="ltr" onChange={e => updateForm("name_en", e.target.value.replace(/[^A-Za-z0-9._-]/g,""))} placeholder="Silsila" /></label>
+          <label><span>مختصر المستخدم الرئيسي</span><input value={form.username_short} disabled={!editingEnabled || Boolean(selected?.parent_user_id)} dir="ltr" onChange={e => updateForm("username_short", e.target.value.replace(/[^A-Za-z0-9]/g,"").toUpperCase())} placeholder="SIL" /></label>
+          <label><span>اسم الدخول الداخلي</span><input value={selected?.login_username || (form.name_en ? `${form.name_en}@Silsila.com` : "يُنشأ تلقائيًا عند الحفظ")} readOnly dir="ltr" /></label>
           <label><span>صورة المستخدم</span><input type="file" accept="image/*" disabled={!editingEnabled} onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2*1024*1024){setMessage("حجم الصورة يجب ألا يتجاوز 2 ميجابايت.");return;}const reader=new FileReader();reader.onload=()=>{const value=String(reader.result||"");updateForm("image_data",value.includes(",")?value.split(",")[1]:value);};reader.onerror=()=>setMessage("تعذر قراءة الصورة.");reader.readAsDataURL(file);}} /></label>
           <label><span>نوع المستخدم *</span><select value={form.user_type_id} disabled={!editingEnabled} onChange={e => updateForm("user_type_id", e.target.value)}><option value="">اختر نوع المستخدم</option>{types.map(x => <option key={x.id} value={x.id}>{x.name_ar}</option>)}</select></label>
           <label><span>تصنيف المستخدم</span><select value={form.classification_id} disabled={!editingEnabled || !form.user_type_id} onChange={e => updateForm("classification_id", e.target.value)}><option value="">بدون تصنيف</option>{availableClasses.map(x => <option key={x.id} value={x.id}>{x.name_ar}</option>)}</select></label>
