@@ -326,7 +326,7 @@ export default function ProgramPoliciesWorkspace(){
   const value=text(p.policy_value),kind=valueKind(p),cfg=parseObject(value);
   if(!value)return "—";
   if(kind==="color")return <span className="pp-color-readonly"><i style={{background:/^#[0-9a-fA-F]{6}$/.test(value)?value:"#fff"}}/><b dir="ltr">{value}</b></span>;
-  if(kind==="fontStyle"&&cfg)return <span className="pp-font-readonly"><b style={{fontFamily:text(cfg.font)||"Tajawal",fontWeight:text(cfg.weight||cfg.font_weight)==="bold"||cfg.bold===true?800:400,color:/^#[0-9a-fA-F]{6}$/.test(text(cfg.color))?cfg.color:"#3E007D"}}>{text(cfg.font)||"Tajawal"}</b><span>{Number(cfg.size??cfg.font_size??14)}px · {friendlyValue(cfg.weight||cfg.font_weight||(cfg.bold===true?"bold":"normal"))}</span><i style={{background:/^#[0-9a-fA-F]{6}$/.test(text(cfg.color))?cfg.color:"#3E007D"}}/></span>;
+  if(kind==="fontStyle"){const font=cfg||{font:["Tajawal","Kufam","Romman"].includes(value)?value:"Tajawal"};return <span className="pp-font-readonly"><b style={{fontFamily:text(font.font)||"Tajawal",fontWeight:text(font.weight||font.font_weight)==="bold"||font.bold===true?800:400,color:/^#[0-9a-fA-F]{6}$/.test(text(font.color))?font.color:"#3E007D"}}>{text(font.font)||"Tajawal"}</b><span>{Number(font.size??font.font_size??14)}px · {friendlyValue(font.weight||font.font_weight||(font.bold===true?"bold":"normal"))}</span><i style={{background:/^#[0-9a-fA-F]{6}$/.test(text(font.color))?font.color:"#3E007D"}}/></span>;}
   if(kind==="boolean")return ["true","1","yes","نعم"].includes(value.toLowerCase())?"مفعّل":"غير مفعّل";
   if(cfg){
    const entries=Object.entries(cfg).filter(([,v])=>v!==null&&v!==undefined&&v!=="");
