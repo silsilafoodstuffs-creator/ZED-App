@@ -150,6 +150,7 @@ export default function UsersWorkspace() {
   const profileMap = useMemo(() => new Map(profiles.map(x => [x.user_id, x])), [profiles]);
   const employeeMap = useMemo(() => new Map(employees.map(x => [x.id, x])), [employees]);
   const branchMap = useMemo(() => new Map(branches.map(x => [x.id, x.branch_name])), [branches]);
+  const cashboxMap = useMemo(() => new Map(cashboxes.map(x => [x.id, x.cashbox_name])), [cashboxes]);
   const departmentMap = useMemo(() => new Map(departments.map(x => [x.id, x.name_ar])), [departments]);
   const jobMap = useMemo(() => new Map(jobs.map(x => [x.id, x.name_ar])), [jobs]);
 
@@ -511,12 +512,12 @@ export default function UsersWorkspace() {
     let headers: string[] = [];
     let rows: string[][] = [];
     if (tab === "users") {
-      headers = ["الكود", "اسم المستخدم", "نوع المستخدم", "التصنيف", "الموظف", "الفرع", "الوظيفة", "دور العضوية", "الحالة"];
+      headers = ["الكود", "اسم المستخدم", "نوع المستخدم", "التصنيف", "الموظف", "الفرع", "الخزنة", "الوظيفة", "دور العضوية", "الحالة"];
       rows = filteredUsers.map(x => {
         const employee = employeeMap.get(x.employee_id || "");
         const profile = profileMap.get(x.auth_user_id || "");
         const member = memberMap.get(x.auth_user_id || "");
-        return [x.user_code, x.name_ar, typeMap.get(x.user_type_id || "") || "", classMap.get(x.classification_id || "") || "", employee?.full_name || "", branchMap.get(profile?.branch_id || employee?.branch_id || "") || "", employee?.job_title || profile?.job_title || "", member ? roleNames[member.member_role] || member.member_role : "", x.is_active && member?.is_active !== false ? "نشط" : "موقوف"];
+        return [x.user_code, x.name_ar, typeMap.get(x.user_type_id || "") || "", classMap.get(x.classification_id || "") || "", employee?.full_name || "", branchMap.get(profile?.branch_id || employee?.branch_id || "") || "", cashboxMap.get(x.cashbox_id || "") || "", employee?.job_title || profile?.job_title || "", member ? roleNames[member.member_role] || member.member_role : "", x.is_active && member?.is_active !== false ? "نشط" : "موقوف"];
       });
     } else if (tab === "types") {
       headers = ["الكود", "نوع المستخدم", "الوصف", "الحالة"];
@@ -649,7 +650,7 @@ export default function UsersWorkspace() {
             </tr>;
           })}
           {!loading && !registrationRequests.length && <tr><td colSpan={10} className="users-empty">لا توجد طلبات تسجيل حالية.</td></tr>}
-        </tbody></table> : tab === "users" ? <table className="users-data-grid"><thead><tr><th>م</th><th>الكود</th><th>اسم المستخدم</th><th>نوع المستخدم</th><th>التصنيف</th><th>الموظف</th><th>الفرع</th><th>الإدارة</th><th>القسم</th><th>الوظيفة</th><th>دور العضوية</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>
+        </tbody></table> : tab === "users" ? <table className="users-data-grid"><thead><tr><th>م</th><th>الكود</th><th>اسم المستخدم</th><th>نوع المستخدم</th><th>التصنيف</th><th>الموظف</th><th>الفرع</th><th>الخزنة</th><th>الإدارة</th><th>القسم</th><th>الوظيفة</th><th>دور العضوية</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>
           {filteredUsers.map((row, index) => {
             const employee = employeeMap.get(row.employee_id || "");
             const profile = profileMap.get(row.auth_user_id || "");
@@ -657,12 +658,12 @@ export default function UsersWorkspace() {
             const branchId = profile?.branch_id || employee?.branch_id || "";
             return <tr key={row.id} onDoubleClick={() => openEdit(row)} onKeyDown={event => { if (event.key === "Enter") openEdit(row); }} tabIndex={0} title="دبل كليك لعرض وتعديل المستخدم">
               <td>{index + 1}</td><td className="users-code">{row.user_code}</td><td><b>{row.name_ar}</b></td><td>{typeMap.get(row.user_type_id || "") || "—"}</td><td>{classMap.get(row.classification_id || "") || "—"}</td>
-              <td>{employee?.full_name || "—"}</td><td>{branchMap.get(branchId) || "—"}</td><td>{departmentMap.get(employee?.administration_id || "") || "—"}</td><td>{departmentMap.get(employee?.department_id || "") || employee?.department_name || "—"}</td><td>{jobMap.get(employee?.job_id || "") || employee?.job_title || profile?.job_title || "—"}</td>
+              <td>{employee?.full_name || "—"}</td><td>{branchMap.get(branchId) || "—"}</td><td>{cashboxMap.get(row.cashbox_id || "") || "—"}</td><td>{departmentMap.get(employee?.administration_id || "") || "—"}</td><td>{departmentMap.get(employee?.department_id || "") || employee?.department_name || "—"}</td><td>{jobMap.get(employee?.job_id || "") || employee?.job_title || profile?.job_title || "—"}</td>
               <td>{member ? roleNames[member.member_role] || member.member_role : row.auth_user_id ? "حساب خارجي" : "غير مرتبط"}</td><td><span className={row.is_active && member?.is_active !== false ? "users-status on" : "users-status off"}>{!row.is_active ? "موقوف" : member ? (member.is_active ? "نشط" : "عضوية موقوفة") : row.auth_user_id ? "حساب خارجي" : "غير مرتبط"}</span></td>
               <td><div className="users-row-actions"><button className="users-row-edit" title="تعديل المستخدم" aria-label={"تعديل " + row.name_ar} onClick={() => openEdit(row)}><Pencil size={14} /><span>تعديل</span></button><button className="users-row-edit" title="تحديث كلمة المرور عبر إجراء المصادقة" disabled={saving} onClick={() => void setUserPassword(row)}><KeyRound size={14}/><span>كلمة المرور</span></button><button className="users-row-edit" title="إيقاف المستخدم دون حذف ارتباطاته" aria-label={"إيقاف " + row.name_ar} disabled={!row.is_active || saving} onClick={() => void deactivateUser(row)}><X size={14} /><span>إيقاف</span></button></div></td>
             </tr>;
           })}
-          {!loading && !filteredUsers.length && <tr><td colSpan={13} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}
+          {!loading && !filteredUsers.length && <tr><td colSpan={14} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}
         </tbody></table> :
         tab === "types" ? <table><thead><tr><th>م</th><th>الكود</th><th>نوع المستخدم</th><th>الوصف</th><th>يظهر عند الدخول</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>{filteredTypes.map((x, index) => <tr key={x.id}><td>{index + 1}</td><td className="users-code">{x.type_code_display}</td><td><b>{x.name_ar}</b></td><td>{x.description || "—"}</td><td><input type="checkbox" checked={Boolean(x.show_at_login)} disabled={masterBusy} onChange={() => void toggleMasterFlag("erp_user_types",x,"show_at_login")}/></td><td><span className={x.is_active ? "users-status on" : "users-status off"}>{x.is_active ? "نشط" : "موقوف"}</span></td><td><div className="users-row-actions"><button className="users-row-edit" disabled={masterBusy} onClick={() => void renameMasterRecord("types",x)}>تعديل</button><button className="users-row-edit" disabled={masterBusy} onClick={() => void toggleMasterActive("types",x)}>{x.is_active ? "إيقاف" : "تفعيل"}</button></div></td></tr>)}{!loading && !filteredTypes.length && <tr><td colSpan={7} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table> :
         tab === "classes" ? <table><thead><tr><th>م</th><th>الكود</th><th>التصنيف</th><th>نوع المستخدم</th><th>يظهر في التطبيق</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>{filteredClasses.map((x, index) => <tr key={x.id}><td>{index + 1}</td><td className="users-code">{x.classification_code_display}</td><td><b>{x.name_ar}</b></td><td>{typeMap.get(x.user_type_id) || "—"}</td><td><input type="checkbox" checked={Boolean(x.show_in_app)} disabled={masterBusy} onChange={() => void toggleMasterFlag("erp_user_classifications",x,"show_in_app")}/></td><td><span className={x.is_active ? "users-status on" : "users-status off"}>{x.is_active ? "نشط" : "موقوف"}</span></td><td><div className="users-row-actions"><button className="users-row-edit" disabled={masterBusy} onClick={() => void renameMasterRecord("classes",x)}>تعديل</button><button className="users-row-edit" disabled={masterBusy} onClick={() => void toggleMasterActive("classes",x)}>{x.is_active ? "إيقاف" : "تفعيل"}</button></div></td></tr>)}{!loading && !filteredClasses.length && <tr><td colSpan={7} className="users-empty">لا توجد سجلات مطابقة.</td></tr>}</tbody></table> :
