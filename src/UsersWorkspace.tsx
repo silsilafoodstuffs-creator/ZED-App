@@ -359,7 +359,7 @@ export default function UsersWorkspace() {
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تغيير الحالة."); }
     finally { setMasterBusy(false); }
   };
-  const updateTemplateRule = async (row: Rule, key: keyof Rule, value: boolean) => {
+  const updateTemplateRule = async (row: Rule, key: keyof Matrix, value: boolean) => {
     if (!supabase || !companyId || !row.id) return;
     setSavingPermissionId(row.id + ":" + String(key));
     try {
@@ -372,8 +372,14 @@ export default function UsersWorkspace() {
   };
   const hierarchyDraft = (row: UserRow) => hierarchyDrafts[row.id] || { parent_user_id: row.parent_user_id || "", allowed_activity_codes: row.allowed_activity_codes || [] };
   const isHierarchyDescendant = (candidateId: string, userId: string): boolean => {
-    const children = users.filter(x => x.parent_user_id === userId);
-    return children.some(child => child.id === candidateId || isHierarchyDescendant(candidateId, child.id));
+    const visited = new Set<string>();
+    const visit = (currentId: string): boolean => {
+      if (visited.has(currentId)) return false;
+      visited.add(currentId);
+      const children = users.filter(x => x.parent_user_id === currentId);
+      return children.some(child => child.id === candidateId || visit(child.id));
+    };
+    return visit(userId);
   };
   const saveHierarchyRow = async (row: UserRow) => {
     if (!supabase || !companyId) return;
