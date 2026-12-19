@@ -213,6 +213,7 @@ export default function UsersWorkspace() {
     setForm({
       user_code: row.user_code,
       name_ar: row.name_ar,
+      login_email: "",
       user_type_id: row.user_type_id || "",
       classification_id: row.classification_id || "",
       employee_id: row.employee_id || "",
