@@ -31,7 +31,7 @@ const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: "registration", label: "طلبات التسجيل", icon: ClipboardCheck }
 ];
 const roleNames: Record<string, string> = { owner: "مالك المنشأة", admin: "مدير النظام", accountant: "محاسب", manager: "مدير", operator: "مشغّل", viewer: "مشاهدة فقط" };
-const permissionLabels: [keyof Rule, string][] = [
+const permissionLabels: [keyof Matrix, string][] = [
   ["can_access", "دخول"], ["can_add", "إضافة"], ["can_save", "حفظ"], ["can_edit", "تعديل"], ["can_delete", "حذف"],
   ["can_refresh", "تحديث"], ["can_preview", "معاينة"], ["can_print", "طباعة"], ["can_import_excel", "استيراد Excel"],
   ["can_export_excel", "تصدير Excel"], ["can_print_pdf", "PDF"], ["show_in_quick_tasks", "مهام سريعة"]
@@ -154,7 +154,7 @@ export default function UsersWorkspace() {
     });
     return textMatches && permissionMatches;
   });
-  const saveMatrixPermission = async (row: Matrix, key: keyof Rule, value: boolean) => {
+  const saveMatrixPermission = async (row: Matrix, key: keyof Matrix, value: boolean) => {
     if (!supabase || !companyId || !row.id) return;
     setSavingPermissionId(row.id + ":" + String(key));
     setMessage("");
