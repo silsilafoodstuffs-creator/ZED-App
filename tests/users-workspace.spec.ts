@@ -132,3 +132,28 @@ test("activity owner approval is required before the admin approval step", async
   await expect(page.locator(".users-table-scroll")).toContainText("بانتظار الإدارة");
   await expect(page.getByRole("button", { name: "موافقة صاحب النشاط" })).toHaveCount(0);
 });
+
+
+test("new ERP users can be prepared for secure Auth invitation and templates can add missing screens", async ({ page }) => {
+  await loginAsAdmin(page);
+  const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
+  if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
+  const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
+  if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
+  await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
+
+  await page.getByRole("button", { name: "إضافة مستخدم" }).click();
+  await expect(page.getByLabel("البريد الإلكتروني لحساب الدخول")).toBeVisible();
+  await expect(page.getByLabel("دور العضوية")).toBeEnabled();
+  await expect(page.getByLabel("قالب الصلاحيات")).toBeEnabled();
+  await expect(page.getByLabel("اسم المستخدم *")).toBeVisible();
+  await expect(page.getByText("الاسم الإنجليزي")).toHaveCount(0);
+  await page.getByRole("button", { name: "إغلاق" }).click();
+
+  await page.locator(".users-tabs button").filter({ hasText: "قوالب صلاحيات المستخدمين" }).click();
+  const templateRows = page.locator(".users-master-detail > table tbody tr");
+  if (await templateRows.count()) {
+    await templateRows.first().click();
+    await expect(page.getByRole("button", { name: "إضافة شاشة للقالب" })).toBeVisible();
+  }
+});
