@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import ExcelJS from "exceljs";
 import { Users, UserRoundCog, Tags, ShieldCheck, KeyRound, Search, Download, RefreshCw, LockKeyhole, Database, Pencil, Plus, Save, X, UserRound, Building2, ClipboardCheck, Check, Ban } from "lucide-react";
 import { supabase } from "./supabase";
 import "./UsersWorkspace.css";
@@ -690,6 +691,131 @@ export default function UsersWorkspace() {
     finally { setSaving(false); }
   };
 
+  const importInputRef = useRef<HTMLInputElement | null>(null);
+
+  const exportExcel = async () => {
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = "ZED ERP";
+    workbook.created = new Date();
+    const sheet = workbook.addWorksheet("بيانات المستخدمين", { views: [{ rightToLeft: true }] });
+    let headers: string[] = [];
+    let rows: Array<Array<string | number | boolean>> = [];
+    if (tab === "users") {
+      headers = ["الكود", "اسم المستخدم", "نوع المستخدم", "التصنيف", "الموظف", "الفرع", "الخزنة", "الوظيفة", "دور العضوية", "الحالة"];
+      rows = filteredUsers.map(x => {
+        const employee = employeeMap.get(x.employee_id || "");
+        const profile = profileMap.get(x.auth_user_id || "");
+        const member = memberMap.get(x.auth_user_id || "");
+        return [x.user_code, x.name_ar, typeMap.get(x.user_type_id || "") || "", classMap.get(x.classification_id || "") || "", employee?.full_name || "", branchMap.get(profile?.branch_id || employee?.branch_id || "") || "", cashboxMap.get(x.cashbox_id || "") || "", employee?.job_title || profile?.job_title || "", member ? roleNames[member.member_role] || member.member_role : "", x.is_active && member?.is_active !== false ? "نشط" : "موقوف"];
+      });
+    } else if (tab === "types") {
+      headers = ["الكود", "نوع المستخدم", "الوصف", "الحالة", "يظهر عند الدخول"];
+      rows = filteredTypes.map(x => [x.type_code_display, x.name_ar, x.description || "", x.is_active ? "نشط" : "موقوف", x.show_at_login ? "نعم" : "لا"]);
+    } else if (tab === "classes") {
+      headers = ["الكود", "التصنيف", "نوع المستخدم", "الحالة", "يظهر في التطبيق"];
+      rows = filteredClasses.map(x => [x.classification_code_display, x.name_ar, typeMap.get(x.user_type_id) || "", x.is_active ? "نشط" : "موقوف", x.show_in_app ? "نعم" : "لا"]);
+    } else if (tab === "templates") {
+      headers = ["الكود", "القالب", "عدد القواعد", "الحالة"];
+      rows = filteredTemplates.map(x => [x.template_code_display, x.name_ar, rules.filter(r => r.template_id === x.id).length, x.is_active ? "نشط" : "موقوف"]);
+    } else if (tab === "hierarchy") {
+      headers = ["كود المستخدم", "اسم المستخدم", "المستخدم الرئيسي", "النشاط الرئيسي", "الأنشطة المسموح بها"];
+      rows = filteredUsers.map(x => [x.user_code, x.name_ar, users.find(parent => parent.id === x.parent_user_id)?.name_ar || "مستخدم رئيسي", x.primary_activity_code || "", (x.allowed_activity_codes || []).map(code => activityOptions.find(a => a.code === code)?.name || code).join("، ")]);
+    } else if (tab === "registration") {
+      headers = ["نوع الطلب", "اسم الطلب", "البريد", "الهاتف", "النشاط", "الحالة", "تاريخ الطلب"];
+      rows = registrationRequests.map(x => [x.request_kind === "new_activity" ? "نشاط جديد" : "انضمام لنشاط", x.request_name, x.requester_email, x.requester_phone, x.requested_activity_name || x.requested_activity_code || "", registrationStatus(x.status), x.created_at]);
+    } else {
+      headers = ["المستخدم", "القائمة", "القائمة الفرعية", "الشاشة", "الصلاحيات"];
+      rows = filteredMatrix.map(x => [users.find(u => u.id === x.user_id || u.auth_user_id === x.user_id)?.name_ar || x.user_id, x.menu_name, x.submenu_name, x.page_name, permissionLabels.filter(([k]) => Boolean(x[k as keyof Matrix])).map(([, v]) => v).join("، ")]);
+    }
+    sheet.addRow(headers);
+    rows.forEach(row => sheet.addRow(row));
+    sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+    sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF3E007D" } };
+    sheet.views = [{ rightToLeft: true, state: "frozen", ySplit: 1 }];
+    sheet.columns.forEach(column => { column.width = Math.min(36, Math.max(14, ...sheet.getColumn(column.number).values.map(value => String(value ?? "").length + 2))); });
+    const buffer = await workbook.xlsx.writeBuffer();
+    const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = "zed-users-" + tab + ".xlsx"; link.click();
+    URL.revokeObjectURL(url);
+    setMessage("تم تصدير ملف Excel.");
+  };
+
+  const importExcel = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !supabase || !companyId) return;
+    if (!["types", "users", "classes", "templates"].includes(tab)) {
+      setError("استيراد Excel متاح لأنواع المستخدمين والمستخدمين والتصنيفات والقوالب فقط.");
+      return;
+    }
+    if (!window.confirm("سيتم استيراد سجلات جديدة إلى قاعدة بيانات المنشأة المشتركة. لن يتم إنشاء حسابات دخول أو تعديل سجلات موجودة. هل تريد المتابعة؟")) return;
+    setSaving(true); setError(""); setMessage("");
+    let imported = 0, skipped = 0;
+    try {
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(await file.arrayBuffer());
+      const sheet = workbook.worksheets.find(item => item.rowCount > 0);
+      if (!sheet || sheet.rowCount < 2) throw new Error("الملف لا يحتوي على صفوف بيانات.");
+      const headerRow = sheet.getRow(1);
+      const headers = new Map<string, number>();
+      headerRow.eachCell((cell, col) => headers.set(String(cell.text || "").trim(), col));
+      const read = (row: ExcelJS.Row, ...names: string[]) => {
+        for (const name of names) { const col = headers.get(name); if (col) return String(row.getCell(col).text || "").trim(); }
+        return "";
+      };
+      const activeValue = (value: string) => !["لا", "غير نشط", "موقوف", "0", "false"].includes(value.trim().toLowerCase());
+      const nextCodes = new Map<string, number>();
+      for (let rowNo = 2; rowNo <= sheet.rowCount; rowNo++) {
+        const row = sheet.getRow(rowNo);
+        if (!row.hasValues) continue;
+        const name = read(row, "اسم المستخدم", "نوع المستخدم", "التصنيف", "القالب", "الاسم العربي", "الاسم");
+        if (!name) { skipped++; continue; }
+        if (tab === "types") {
+          const { error } = await supabase.from("erp_user_types").insert({ company_id: companyId, name_ar: name, description: read(row, "الوصف"), is_active: activeValue(read(row, "الحالة")), show_at_login: read(row, "يظهر عند الدخول") === "نعم" });
+          if (error) throw error;
+        } else if (tab === "classes") {
+          const typeName = read(row, "نوع المستخدم");
+          const type = types.find(item => item.name_ar === typeName);
+          if (!type) { skipped++; continue; }
+          const { error } = await supabase.from("erp_user_classifications").insert({ company_id: companyId, user_type_id: type.id, name_ar: name, is_active: activeValue(read(row, "الحالة")), show_in_app: activeValue(read(row, "يظهر في التطبيق")) });
+          if (error) throw error;
+        } else if (tab === "templates") {
+          const { error } = await supabase.from("erp_permission_templates").insert({ company_id: companyId, name_ar: name, is_active: activeValue(read(row, "الحالة")) });
+          if (error) throw error;
+        } else {
+          const typeName = read(row, "نوع المستخدم");
+          const type = types.find(item => item.name_ar === typeName);
+          if (!type) { skipped++; continue; }
+          const className = read(row, "التصنيف");
+          const classification = classes.find(item => item.user_type_id === type.id && item.name_ar === className);
+          const prefix = "Usr" + String(type.type_code).padStart(2, "0");
+          const currentMax = users.reduce((max, item) => {
+            if (!item.user_code.startsWith(prefix)) return max;
+            const n = Number(item.user_code.slice(prefix.length));
+            return Number.isFinite(n) ? Math.max(max, n) : max;
+          }, nextCodes.get(type.id) || 0);
+          const suppliedCode = read(row, "الكود", "كود المستخدم");
+          const code = suppliedCode || prefix + String(currentMax + 1).padStart(5, "0");
+          nextCodes.set(type.id, Math.max(currentMax + 1, Number(code.slice(prefix.length)) || 0));
+          const { error } = await supabase.from("erp_users").insert({ company_id: companyId, user_code: code, name_ar: name, user_type_id: type.id, classification_id: classification?.id || null, is_active: activeValue(read(row, "الحالة")) });
+          if (error) throw error;
+        }
+        imported++;
+      }
+      await load();
+      setMessage("اكتمل استيراد " + imported + " سجل. تم تخطي " + skipped + " صف لعدم اكتمال البيانات أو عدم تطابق نوع المستخدم.");
+    } catch (e) {
+      setError((e instanceof Error ? e.message : "تعذر استيراد الملف.") + " تم استيراد " + imported + " سجل قبل التوقف.");
+      await load();
+    } finally { setSaving(false); }
+  };
+
+  const printUsers = () => {
+    setMessage("استخدم نافذة الطباعة لاختيار الطابعة أو الحفظ بصيغة PDF.");
+    window.print();
+  };
+
   const exportCsv = () => {
     let headers: string[] = [];
     let rows: string[][] = [];
@@ -789,7 +915,7 @@ export default function UsersWorkspace() {
         <div><h3>{heading}</h3><span>{tab === "users" ? "انقر مرتين على أي صف لعرض بيانات المستخدم أو استخدم زر تعديل." : tab === "types" ? "أنواع الحسابات الفعلية المسجلة في قاعدة البيانات." : tab === "classes" ? "كل تصنيف مرتبط بنوع المستخدم الأصلي." : tab === "templates" ? "قوالب الصلاحيات وعدد قواعد كل قالب." : tab === "registration" ? "طلبات الانضمام إلى الأنشطة الجديدة والقائمة، واعتمادات صاحب النشاط والإدارة." : tab === "hierarchy" ? "إدارة المستخدم الرئيسي والمستخدمين الفرعيين والأنشطة المسموح بها لكل مستخدم." : "الصلاحيات المخزنة فعليًا لكل مستخدم وشاشة."}</span></div>
         <div className="users-actions">
           <button className="users-action secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={14} /> تحديث</button>
-          <button className="users-action secondary" onClick={exportCsv}><Download size={14} /> Excel / CSV</button>
+          <button className="users-action secondary" onClick={() => void exportExcel()}><Download size={14} /> تصدير Excel</button><button className="users-action secondary" onClick={exportCsv}><Download size={14} /> CSV</button><button className="users-action secondary" onClick={printUsers}><Download size={14} /> طباعة / PDF</button><button className="users-action secondary" onClick={() => importInputRef.current?.click()} disabled={saving || loading}><Plus size={14} /> استيراد Excel</button><input ref={importInputRef} type="file" accept=".xlsx,.xls" onChange={event => void importExcel(event)} hidden />
           {tab === "users" && companyId && <button className="users-action primary" onClick={openNew} disabled={!types.length}><Plus size={15} /> إضافة مستخدم</button>}{tab === "users" && <button className="users-action secondary" onClick={() => setTab("hierarchy")}><UserRound size={14}/> التسلسل والأنشطة</button>}{tab === "hierarchy" && <button className="users-action secondary" onClick={() => setTab("users")}><Users size={14}/> العودة للمستخدمين</button>}{["types","classes","templates"].includes(tab) && companyId && <button className="users-action primary" onClick={() => void addMasterRecord()} disabled={masterBusy}><Plus size={15} /> إضافة</button>}
         </div>
       </div>
