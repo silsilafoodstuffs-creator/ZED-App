@@ -283,6 +283,8 @@ export default function UsersWorkspace() {
   };
   const openEdit = (row: UserRow) => {
     setSelected(row);
+    setChildNameAr(""); setChildNameEn(""); setChildPassword(""); setChildPasswordConfirm(""); setChildPermissionOpen(false);
+    setChildPermissionKeys(matrix.filter(rule=>rule.user_id===row.id&&rule.can_access).map(rule=>[rule.menu_name,rule.submenu_name||"",rule.page_name].join("|")));
     setForm({
       user_code: row.user_code,
       name_ar: row.name_ar,
