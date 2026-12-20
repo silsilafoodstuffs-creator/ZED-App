@@ -732,7 +732,7 @@ export default function UsersWorkspace() {
     sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
     sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF3E007D" } };
     sheet.views = [{ rightToLeft: true, state: "frozen", ySplit: 1 }];
-    sheet.columns.forEach(column => { column.width = Math.min(36, Math.max(14, ...sheet.getColumn(column.number).values.map(value => String(value ?? "").length + 2))); });
+    sheet.columns.forEach(column => { column.width = Math.min(36, Math.max(14, ...sheet.getColumn(column.number ?? 1).values.map(value => String(value ?? "").length + 2))); });
     const buffer = await workbook.xlsx.writeBuffer();
     const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const link = document.createElement("a");
