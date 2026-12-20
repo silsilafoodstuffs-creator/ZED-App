@@ -198,6 +198,41 @@ export default function UsersWorkspace() {
     }
   };
 
+  const addUserPermissionScreens = async (addAll = false) => {
+    if (!supabase || !companyId || !selected) return;
+    const existingKeys = new Set(matrix.filter(row => row.user_id === selected.id).map(row => [row.menu_name, row.submenu_name || "", row.page_name].join("|")));
+    const uniqueRules = new Map<string, Rule>();
+    for (const rule of rules) {
+      const key = [rule.menu_name, rule.submenu_name || "", rule.page_name].join("|");
+      if (!existingKeys.has(key) && !uniqueRules.has(key)) uniqueRules.set(key, rule);
+    }
+    const candidates = [...uniqueRules.values()];
+    if (!candidates.length) { setMessage("لا توجد شاشات ناقصة في القوالب المحفوظة لإضافتها لهذا المستخدم."); return; }
+    let chosen = candidates;
+    if (!addAll) {
+      const answer = window.prompt("اختر رقم الشاشة المطلوب إضافتها إلى المستخدم «" + selected.name_ar + "»:\\n" + candidates.map((rule,index)=>(index+1)+". "+[rule.menu_name,rule.submenu_name,rule.page_name].filter(Boolean).join(" › ")).join("\\n"));
+      if (answer === null) return;
+      const index = Number(answer) - 1;
+      if (!Number.isInteger(index) || !candidates[index]) { setError("رقم الشاشة غير صحيح."); return; }
+      chosen = [candidates[index]];
+    } else if (!window.confirm("سيتم إضافة " + candidates.length + " شاشة بصلاحيات معطلة افتراضيًا. هل تريد المتابعة؟")) return;
+    setSaving(true); setError(""); setMessage("");
+    try {
+      const payload = chosen.map(rule => ({
+        company_id: companyId, user_id: selected.id, menu_name: rule.menu_name,
+        submenu_name: rule.submenu_name || "", page_name: rule.page_name,
+        can_access: false, can_add: false, can_save: false, can_edit: false, can_delete: false,
+        can_refresh: false, can_preview: false, can_print: false, can_import_excel: false,
+        can_export_excel: false, can_print_pdf: false, show_in_quick_tasks: false
+      }));
+      const { data, error } = await supabase.from("erp_user_permission_matrix").insert(payload).select("*");
+      if (error) throw error;
+      setMatrix(current => [...current, ...((data || []) as Matrix[])]);
+      setMessage("تمت إضافة " + (data || []).length + " شاشة إلى مصفوفة المستخدم بصلاحيات معطلة.");
+    } catch (e) { setError(e instanceof Error ? e.message : "تعذرت إضافة الشاشات إلى المستخدم."); }
+    finally { setSaving(false); }
+  };
+
   const nextUserCode = (typeId: string) => {
     const selectedType = types.find(x => x.id === typeId);
     if (!selectedType) return "";
@@ -1155,7 +1190,7 @@ export default function UsersWorkspace() {
               <span><b>الطباعة والتبادل</b> طباعة · PDF · استيراد وتصدير Excel</span>
             </div>
           </section>
-          <section className="users-modal-section users-permission-grid-section"><h4><span>٣</span> تفاصيل صلاحيات المستخدم</h4>
+          <section className="users-modal-section users-permission-grid-section"><div className="users-row-actions users-permission-grid-heading"><h4><span>٣</span> تفاصيل صلاحيات المستخدم</h4><button type="button" className="users-row-edit" disabled={saving||!selected} onClick={()=>void addUserPermissionScreens()}>إضافة شاشة</button><button type="button" className="users-row-edit" disabled={saving||!selected} onClick={()=>void addUserPermissionScreens(true)}>إضافة كل الشاشات الناقصة</button></div>
             <p>غيّر كل صلاحية بشكل منفرد؛ يتم حفظ التغيير على سجل الصلاحية مباشرة.</p>
             <div className="users-permission-grid-scroll"><table className="users-permission-grid"><thead>
               <tr><th>م</th><th>القائمة</th><th>القائمة الفرعية</th><th>الشاشة</th>{permissionLabels.map(([key,label])=><th key={String(key)}>{label}</th>)}</tr>
