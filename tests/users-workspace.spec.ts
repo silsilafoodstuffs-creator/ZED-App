@@ -1,3 +1,4 @@
+import ExcelJS from "exceljs";
 import { loginAsAdmin } from "./helpers/auth";
 import { test, expect } from "@playwright/test";
 
@@ -302,4 +303,75 @@ test("user hierarchy supports tree and table modes with explicit expand and coll
   await expect(table).toHaveAttribute("aria-pressed", "true");
   await tree.click();
   await expect(tree).toHaveAttribute("aria-pressed", "true");
+});
+
+
+test("users workspace imports a valid XLSX workbook without creating Auth accounts", async ({ page }) => {
+  await loginAsAdmin(page);
+  const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
+  if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
+  const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
+  if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
+  await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
+
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("المستخدمون");
+  sheet.addRow(["اسم المستخدم", "نوع المستخدم", "التصنيف", "الحالة"]);
+  sheet.addRow(["مستخدم استيراد اختباري", "مورد", "", "نشط"]);
+  const buffer = await workbook.xlsx.writeBuffer();
+  let inserted: any = null;
+  await page.route("**/rest/v1/erp_users*", async route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    inserted = route.request().postDataJSON();
+    await route.fulfill({ status: 201, headers: { "access-control-allow-origin": "*", "content-range": "*/0" }, body: "" });
+  });
+  page.once("dialog", dialog => void dialog.accept());
+  await page.locator('input[type="file"][accept=".xlsx"]').setInputFiles({
+    name: "users-import-test.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: Buffer.from(buffer)
+  });
+  await expect(page.locator(".users-feedback")).toContainText("اكتمل استيراد 1 سجل");
+  expect(inserted).toMatchObject({
+    company_id: "47278c99-7743-4dd4-9ce6-d11f28e02504",
+    name_ar: "مستخدم استيراد اختباري",
+    user_type_id: "fe33721a-3aa3-42f9-84f5-64013a47f943",
+    is_active: true
+  });
+  expect(JSON.stringify(inserted)).not.toContain("auth_user_id");
+});
+
+test("user type image can be uploaded and removed with company-scoped updates", async ({ page }) => {
+  await loginAsAdmin(page);
+  const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
+  if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
+  const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
+  if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
+  await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
+  await page.locator(".users-tabs button").filter({ hasText: "أنواع المستخدمين" }).click();
+
+  const writes: any[] = [];
+  await page.route("**/rest/v1/erp_user_types*", async route => {
+    if (route.request().method() !== "PATCH") return route.fallback();
+    const payload = route.request().postDataJSON();
+    writes.push(payload);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*", "content-range": "0-0/1" },
+      body: JSON.stringify([{ id: "e42afa79-69fe-4d83-a7f0-ea1e3e0019f5" }])
+    });
+  });
+  const row = page.locator("tbody tr").filter({ hasText: "ادمن" }).first();
+  await row.locator('input[type="file"][accept="image/*"]').first().setInputFiles({
+    name: "type-image.png",
+    mimeType: "image/png",
+    buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0])
+  });
+  await expect(page.locator(".users-feedback")).toContainText("تم تحديث صورة نوع المستخدم");
+  expect(writes[0].image_data).toBe("iVBORw0KGgoAAAAA");
+  await row.getByRole("button", { name: "إزالة", exact: true }).click();
+  await expect(page.locator(".users-feedback")).toContainText("تمت إزالة صورة نوع المستخدم");
+  expect(writes[1].image_data).toBeNull();
+  expect(writes).toHaveLength(2);
 });
