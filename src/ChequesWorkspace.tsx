@@ -79,7 +79,7 @@ export default function ChequesWorkspace(){
  };
  const saveSettlement=async()=>{
   if(!supabase||!settling)return;
-  if(!settlementDate||!counterAccount){setError("حدد تاريخ التسوية والحساب المقابل.");return;}
+  if(!settlementDate||(settlementResult!=="returned"&&!counterAccount)){setError("حدد تاريخ التسوية والحساب المقابل.");return;}
   if(settlementResult==="cashed_from_cashbox"&&(!settlementCashbox||settlementMethod!=="cashbox")){setError("حدد الخزينة النقدية التي تم الصرف منها.");return;}
   if(settlementResult==="returned"&&!window.confirm("تأكيد تسجيل الشيك كمرتد؟"))return;
   setBusy(true);setError("");setMessage("");
