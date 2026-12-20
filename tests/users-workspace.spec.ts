@@ -313,7 +313,7 @@ test("users workspace imports a valid XLSX workbook without creating Auth accoun
   const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
   if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
   await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
-  await page.locator(".users-tabs button").filter({ hasText: /^المستخدمين(?:\\s|$)/ }).click();
+  await page.locator(".users-tabs button").filter({ hasText: /^المستخدمين$/ }).click();
 
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("المستخدمون");
