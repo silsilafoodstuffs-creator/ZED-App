@@ -7,14 +7,14 @@ Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin");if(req.method==="OPTIONS")return new Response("ok",{headers:h(origin)});
  if(req.method!=="POST")return out(405,{message:"طريقة الطلب غير مدعومة."},origin);
  if(!origin||!origins.has(origin))return out(403,{message:"مصدر الطلب غير مسموح."},origin);
- const token=(req.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"").trim();if(!token)return out(401,{message:"سجّل الدخول أولًا."},origin);
+ const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim();if(!token)return out(401,{message:"سجّل الدخول أولًا."},origin);
  const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!,service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
  const caller=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${token}`}},auth:{persistSession:false}});
  const {data:authData,error:authError}=await caller.auth.getUser(token);if(authError||!authData.user)return out(401,{message:"جلسة الدخول غير صالحة."},origin);
  let b:Record<string,unknown>;try{const raw=await req.text();if(raw.length>16000)return out(413,{message:"حجم الطلب أكبر من المسموح."},origin);b=JSON.parse(raw);}catch{return out(400,{message:"بيانات الطلب غير صحيحة."},origin);}
  const company=String(b.company_id||""),parentId=String(b.parent_user_id||""),nameAr=String(b.child_name_ar||"").trim(),nameEn=String(b.child_name_en||"").trim(),userCode=String(b.user_code||"").trim(),login=String(b.login_username||"").trim().toLowerCase(),password=String(b.password||"");
  const keys=Array.isArray(b.permission_keys)?[...new Set(b.permission_keys.filter((x):x is string=>typeof x==="string"))].slice(0,500):[];
- if(!company||!parentId||!nameAr||!/^[A-Za-z][A-Za-z0-9._-]*$/.test(nameEn)||!/^[A-Za-z0-9_-]{3,40}$/.test(userCode)||!/^[a-z][a-z0-9._-]*@[a-z0-9.-]+\\.[a-z]{2,}$/i.test(login)||password.length<8||password.length>128)return out(400,{message:"تحقق من الاسم الإنجليزي وكود المستخدم واسم الدخول وكلمة المرور."},origin);
+ if(!company||!parentId||!nameAr||!/^[A-Za-z][A-Za-z0-9._-]*$/.test(nameEn)||!/^[A-Za-z0-9_-]{3,40}$/.test(userCode)||!/^[a-z][a-z0-9._-]*@[a-z0-9.-]+\.[a-z]{2,}$/i.test(login)||password.length<8||password.length>128)return out(400,{message:"تحقق من الاسم الإنجليزي وكود المستخدم واسم الدخول وكلمة المرور."},origin);
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:member,error:memberCheck}=await admin.from("erp_company_members").select("member_role,is_active").eq("company_id",company).eq("user_id",authData.user.id).eq("is_active",true).maybeSingle();
  if(memberCheck||!member)return out(403,{message:"لا توجد عضوية نشطة في المنشأة."},origin);
