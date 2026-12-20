@@ -53,6 +53,8 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_y6pDeQ9rLq680rS7qqirPQ_LAo5ZcTu
       - name: Verify reference menu parity
         run: npm run test:parity
+      - name: Verify menu routing coverage
+        run: npm run test:routes
       - name: Install Chromium
         run: npx playwright install chromium
       - name: Run consolidated browser suite
