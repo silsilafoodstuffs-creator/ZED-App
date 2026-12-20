@@ -217,8 +217,17 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         localStorage.removeItem("zed-remember-login");
       }
       const normalizedEmail = email.trim().toLowerCase();
-      const { data, error } = await client.auth.signInWithPassword({ email: normalizedEmail, password });
-      if (error || !data.session || !data.user) throw error || new Error("لم يتم إنشاء جلسة دخول.");
+      let data:any=null;
+      let signInError:any=null;
+      const direct=await client.auth.signInWithPassword({ email: normalizedEmail, password });
+      data=direct.data; signInError=direct.error;
+      if(signInError||!data.session||!data.user){
+        const aliasResult=await client.functions.invoke("erp-auth-username",{body:{action:"login",identifier:normalizedEmail,password}});
+        if(aliasResult.error||!aliasResult.data?.session?.access_token||!aliasResult.data?.session?.refresh_token)throw new Error(aliasResult.data?.message||"اسم الدخول أو كلمة المرور غير صحيحة.");
+        const restored=await client.auth.setSession({access_token:aliasResult.data.session.access_token,refresh_token:aliasResult.data.session.refresh_token});
+        if(restored.error||!restored.data.session||!restored.data.user)throw restored.error||new Error("تعذر إنشاء جلسة الدخول.");
+        data=restored.data;
+      }
 
       // All non-admin users must select the exact activity and user type stored
       // on their active ERP user record. The primary admin email is the only
@@ -231,7 +240,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       if (profileError) throw profileError;
       if (!erpProfile) throw new Error("لا يوجد سجل مستخدم ERP نشط مرتبط بهذا الحساب.");
 
-      const primaryAdminEmail = normalizedEmail === "attymanatty@gmail.com";
+      const primaryAdminEmail = normalizedEmail === "attymanatty@gmail.com" || String(data.user.email||"").toLowerCase() === "attymanatty@gmail.com";
       let registeredType = "";
       if (erpProfile.user_type_id) {
         const { data: typeProfile, error: typeError } = await client.from("erp_user_types")
@@ -357,8 +366,8 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     }
     setBusy(true);
     const redirectTo = window.location.origin + import.meta.env.BASE_URL;
-    const { error } = await client.auth.resetPasswordForEmail(email.trim(), { redirectTo });
-    setMessage(error ? "تعذر إرسال الرابط: " + error.message : "إذا كان البريد مسجلاً، فسيصلك رابط استعادة كلمة المرور.");
+    const { data, error } = await client.functions.invoke("erp-auth-username", { body: { action: "reset", identifier: email.trim(), redirect_to: redirectTo } });
+    setMessage(error ? "تعذر إرسال رابط الاستعادة: " + error.message : data?.message || "إذا كان الحساب مسجلًا، فسيصلك رابط استعادة كلمة المرور على البريد المرتبط به.");
     setBusy(false);
   };
 
