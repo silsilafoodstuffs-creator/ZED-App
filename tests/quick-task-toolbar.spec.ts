@@ -8,6 +8,6 @@ test("quick task toolbar exposes the ten shared actions on data screens", async 
   await expect(toolbar).toBeVisible();
   await expect(toolbar.locator("button")).toHaveCount(10);
   for (const label of ["إضافة", "حذف", "حفظ", "تعديل", "معاينة", "تحديث", "Excel", "PDF", "إلغاء المعاينة", "طباعة"]) {
-    await expect(toolbar.locator("button").filter({ hasText: label })).toBeVisible();
+    await expect(toolbar.getByRole("button", { name: "مهمة سريعة: " + label, exact: true })).toBeVisible();
   }
 });
