@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ArrowRight, BookOpen, Search } from "lucide-react";
 import taxonomy from "../data/egypt-retail-taxonomy.json";
+import type { ReferenceItemTemplate } from "./ReferenceItemContext";
 
 type ReferenceCategory = {
   key: string;
@@ -14,8 +15,16 @@ type ReferenceActivity = {
   categories: ReferenceCategory[];
 };
 
+type ProductTemplate = {
+  key: string;
+  activity_key: string;
+  category_key: string;
+  name_ar: string;
+  unit_group: string;
+};
+
 const activities: ReferenceActivity[] = taxonomy.activities;
-const productTemplates = taxonomy.product_templates;
+const productTemplates: ProductTemplate[] = taxonomy.product_templates;
 const categoryDepthLabels = ["", "رئيسية", "فرعية", "ثانوية"];
 const unitGroupLabels: Record<string, string> = {
   mass: "الوزن — تُراجع الوحدة حسب العبوة",
@@ -53,6 +62,15 @@ function collectCategoryKeys(categories: ReferenceCategory[]): Set<string> {
   }, new Set<string>());
 }
 
+function findCategoryPath(categories: ReferenceCategory[], key: string): string[] | null {
+  for (const category of categories) {
+    if (category.key === key) return [category.name_ar];
+    const childPath = findCategoryPath(category.children || [], key);
+    if (childPath) return [category.name_ar, ...childPath];
+  }
+  return null;
+}
+
 function CategoryTree({ categories, depth = 1 }: { categories: ReferenceCategory[]; depth?: number }) {
   return (
     <ul className="reference-tree">
@@ -71,7 +89,13 @@ function CategoryTree({ categories, depth = 1 }: { categories: ReferenceCategory
   );
 }
 
-export default function ReferenceTaxonomyWorkspace({ onBack }: { onBack: () => void }) {
+export default function ReferenceTaxonomyWorkspace({
+  onBack,
+  onUseTemplate
+}: {
+  onBack: () => void;
+  onUseTemplate?: (template: ReferenceItemTemplate) => void;
+}) {
   const [activityKey, setActivityKey] = useState(activities[0]?.key || "");
   const [search, setSearch] = useState("");
   const activity = activities.find(item => item.key === activityKey);
@@ -119,6 +143,7 @@ export default function ReferenceTaxonomyWorkspace({ onBack }: { onBack: () => v
         .reference-product-list li strong,.reference-product-list li span{display:block}
         .reference-product-list li strong{font-size:13px}
         .reference-product-list li span{font-size:11px;color:#756b80;margin-top:3px}
+        .reference-product-list li button{margin-top:7px;border:1px solid #6f2ba2;border-radius:7px;background:#fff;color:#5a1598;padding:6px 9px;font:inherit;font-size:12px;cursor:pointer}
         @media(max-width:640px){.reference-taxonomy-head{align-items:flex-start;flex-wrap:wrap}.reference-taxonomy-head button{margin-right:0}.reference-taxonomy-tools{display:grid}.reference-taxonomy-tools label{min-width:0}.reference-tree{padding-right:10px}.reference-category{align-items:flex-start;flex-direction:column;gap:2px}}
       `}</style>
       <header className="reference-taxonomy-head">
@@ -182,6 +207,19 @@ export default function ReferenceTaxonomyWorkspace({ onBack }: { onBack: () => v
               <li key={template.key}>
                 <strong>{template.name_ar}</strong>
                 <span>{unitGroupLabels[template.unit_group] || "تُراجع وحدة القياس قبل إنشاء الصنف"}</span>
+                {onUseTemplate ? (
+                  <button
+                    type="button"
+                    aria-label={`استخدام نموذج الصنف ${template.name_ar}`}
+                    onClick={() => onUseTemplate({
+                      ...template,
+                      activity_name: activity?.name_ar || "",
+                      category_path: findCategoryPath(activity?.categories || [], template.category_key) || []
+                    })}
+                  >
+                    استخدام الاسم في إنشاء صنف
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>

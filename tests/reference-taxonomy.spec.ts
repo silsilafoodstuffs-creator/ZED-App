@@ -36,5 +36,11 @@ test("reference taxonomy is browsable and remains separate from company data", a
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole("heading", { name: "الدليل المرجعي للأنشطة والفئات" })).toBeVisible();
   await expect(page.getByRole("button", { name: "العودة لفئات المنشأة" })).toBeVisible();
+  await page.getByRole("button", { name: "استخدام نموذج الصنف تونة معلبة بالزيت" }).click();
+  await expect(page.getByRole("heading", { name: "المخازن والأصناف" })).toBeVisible();
+  await expect(page.getByLabel("اسم الصنف *")).toHaveValue("تونة معلبة بالزيت");
+  await expect(page.getByLabel("الفئة الثانوية *")).toHaveValue("");
+  await expect(page.getByLabel("سعر الشراء")).toHaveValue("0");
+  await expect(page.getByText(/المسار المقترح: المواد الغذائية والمشروبات \/ التونة والأسماك المعلبة \/ التونة \/ تونة بالزيت/)).toBeVisible();
   expect(restMutations).toEqual([]);
 });

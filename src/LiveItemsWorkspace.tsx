@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "./supabase";
 import EditDrawer from "./EditDrawer";
 import { Search, RefreshCw, Package, Pencil, Save, X, Boxes, Tags, Award, AlertCircle } from "lucide-react";
+import {useReferenceItemContext} from "./ReferenceItemContext";
 
 type Item = { id:string; company_id:string; item_code:string; item_name:string; barcode:string|null; base_unit:string; purchase_price:number; sale_price:number; reorder_level:number; tax_rate:number; discount_limit:number; category_id:string|null; brand_id:string|null; brand_name:string|null; is_active:boolean; expiry_tracking:boolean; show_in_app:boolean };
 type Unit = { id:string; item_id:string; unit_code:string; unit_name:string; conversion_factor:number; is_base_unit:boolean; unit_level:number|null; inner_quantity:number|null; is_active:boolean; is_implicit:boolean; is_selectable:boolean };
@@ -9,10 +10,12 @@ type Ref = { id:string; name:string; code:string };
 const money=(v:number)=>new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2}).format(Number(v)||0);
 export default function LiveItemsWorkspace(){
  const companyId=sessionStorage.getItem("zed-company-id");
+ const {referenceItem,clearReferenceItem}=useReferenceItemContext();
  const [items,setItems]=useState<Item[]>([]),[units,setUnits]=useState<Unit[]>([]),[categories,setCategories]=useState<Ref[]>([]),[brands,setBrands]=useState<Ref[]>([]);
  const [search,setSearch]=useState(""),[active,setActive]=useState("all"),[columnFilters,setColumnFilters]=useState<Record<string,string>>({}),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [editing,setEditing]=useState<Item|null>(null),[editingOriginal,setEditingOriginal]=useState<Item|null>(null),[saving,setSaving]=useState(false);
  const [showCreate,setShowCreate]=useState(false),[creating,setCreating]=useState(false);
+ const [referenceSource,setReferenceSource]=useState<typeof referenceItem>(null);
  const [draft,setDraft]=useState({item_name:"",barcode:"",category_id:"",brand_id:"",base_unit:"وحدة",purchase_price:"0",sale_price:"0",tax_rate:"0",reorder_level:"0"});
  const load=useCallback(async()=>{
   if(!supabase||!companyId){setLoading(false);setError("سجّل الدخول إلى المنشأة لعرض سجل الأصناف الفعلي. وضع المعاينة لا يعرض بيانات منشأة.");return;}
@@ -29,6 +32,14 @@ export default function LiveItemsWorkspace(){
   setLoading(false);
  },[companyId]);
  useEffect(()=>{void load();},[load]);
+ useEffect(()=>{
+  if(!referenceItem)return;
+  setReferenceSource(referenceItem);
+  setDraft(current=>({...current,item_name:referenceItem.name_ar}));
+  setShowCreate(true);
+  setNotice("اسم مقترح من الدليل المرجعي فقط؛ راجع الصنف والفئة والوحدة قبل الحفظ.");
+  clearReferenceItem();
+ },[referenceItem,clearReferenceItem]);
  const filtered=useMemo(()=>items.filter(i=>(active==="all"||(active==="active"?i.is_active:!i.is_active))&&[i.item_code,i.item_name,i.barcode||"",i.brand_name||""].join(" ").toLowerCase().includes(search.trim().toLowerCase())&&[i.item_code,i.item_name,categories.find(x=>x.id===i.category_id)?.name||"",brands.find(x=>x.id===i.brand_id)?.name||i.brand_name||"",i.base_unit,money(i.purchase_price),money(i.sale_price),String(units.filter(u=>u.item_id===i.id&&!u.is_implicit).length),i.is_active?"نشط":"موقوف"].every((v,n)=>String(v).toLowerCase().includes((columnFilters[String(n)]||"").toLowerCase()))),[items,active,search,columnFilters,categories,brands,units]);
  const unitRows=useMemo(()=>units.filter(u=>editing?.id===u.item_id),[units,editing]);
  const begin=(item:Item)=>{setNotice("");setEditingOriginal({...item});setEditing({...item});};
@@ -59,6 +70,7 @@ export default function LiveItemsWorkspace(){
   if(error){setNotice("لم يتم إنشاء الصنف: "+error.message);return;}
   const created=Array.isArray(data)?data[0]:data;
   setNotice("تم إنشاء الصنف وربط وحدته الأساسية. كود الصنف: "+(created?.item_code||"تم توليده مركزيًا"));
+  setReferenceSource(null);
   setShowCreate(false);
   setDraft({item_name:"",barcode:"",category_id:"",brand_id:"",base_unit:"وحدة",purchase_price:"0",sale_price:"0",tax_rate:"0",reorder_level:"0"});
   await load();
@@ -69,7 +81,7 @@ export default function LiveItemsWorkspace(){
   <div className="li-head"><span className="li-mark"><Package size={24}/></span><div><small>دليل الأصناف · بيانات المنشأة المباشرة</small><h2>المخازن والأصناف</h2><p>سجل الأصناف والفئات والبراندات والوحدات المرتبطة بها</p></div></div>
   <div className="li-kpis"><div className="li-kpi"><span>إجمالي الأصناف</span><b>{items.length.toLocaleString("ar-EG")}</b></div><div className="li-kpi"><span>الأصناف النشطة</span><b>{countActive.toLocaleString("ar-EG")}</b></div><div className="li-kpi"><span>وحدات القياس المعرفة</span><b>{units.length.toLocaleString("ar-EG")}</b></div></div>
   <div className="li-panel"><div className="li-tools"><label className="li-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث بالكود أو اسم الصنف أو الباركود أو البراند"/></label><select value={active} onChange={e=>setActive(e.target.value)}><option value="all">كل الحالات</option><option value="active">نشط</option><option value="inactive">موقوف</option></select><button className="li-create" onClick={()=>setShowCreate(v=>!v)}><Package size={15}/> إضافة صنف</button><button onClick={()=>void load()}><RefreshCw size={15}/> تحديث</button></div>
-   {showCreate&&<div className="li-create-form"><h3>إضافة صنف جديد</h3><div className="li-create-grid">
+   {showCreate&&<div className="li-create-form"><h3>إضافة صنف جديد</h3>{referenceSource&&<div className="li-note" role="note">النموذج «{referenceSource.name_ar}» مرجعي وغير محفوظ. المسار المقترح: {referenceSource.activity_name} / {referenceSource.category_path.join(" / ")||"غير محدد"}. اختر فئة المنشأة الفعلية، وحدد العبوة والوحدة والتحويل والسعر من بيانات موثوقة؛ لم يُملأ باركود أو براند ولم يُنشأ سجل تلقائيًا.</div>}<div className="li-create-grid">
     <label>اسم الصنف *<input value={draft.item_name} onChange={e=>setDraft(v=>({...v,item_name:e.target.value}))} placeholder="اسم الصنف"/></label>
     <label>الباركود<input value={draft.barcode} onChange={e=>setDraft(v=>({...v,barcode:e.target.value}))}/></label>
     <label>الفئة الثانوية *<select value={draft.category_id} onChange={e=>setDraft(v=>({...v,category_id:e.target.value}))}><option value="">اختر الفئة الثانوية</option>{categories.filter(c=>c.code.length===8).map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>
@@ -79,7 +91,7 @@ export default function LiveItemsWorkspace(){
     <label>سعر البيع<input type="number" min="0" value={draft.sale_price} onChange={e=>setDraft(v=>({...v,sale_price:e.target.value}))}/></label>
     <label>الضريبة %<input type="number" min="0" value={draft.tax_rate} onChange={e=>setDraft(v=>({...v,tax_rate:e.target.value}))}/></label>
     <label>حد إعادة الطلب<input type="number" min="0" value={draft.reorder_level} onChange={e=>setDraft(v=>({...v,reorder_level:e.target.value}))}/></label>
-   </div><div className="li-create-actions"><button className="li-action li-primary" disabled={creating} onClick={()=>void createItem()}><Save size={15}/>{creating?"جارٍ الإنشاء":"حفظ الصنف وتوليد الكود"}</button><button className="li-action" onClick={()=>setShowCreate(false)}><X size={15}/> إلغاء</button></div><div className="li-sub">سيُنشأ الصنف ووحدته الأساسية داخل معاملة واحدة عبر إجراء قاعدة البيانات، ويُولّد كود الصنف من سياسة التكويد الحالية.</div></div>}
+   </div><div className="li-create-actions"><button className="li-action li-primary" disabled={creating} onClick={()=>void createItem()}><Save size={15}/>{creating?"جارٍ الإنشاء":"حفظ الصنف وتوليد الكود"}</button><button className="li-action" onClick={()=>{setShowCreate(false);setReferenceSource(null);setNotice("");}}><X size={15}/> إلغاء</button></div><div className="li-sub">سيُنشأ الصنف ووحدته الأساسية داخل معاملة واحدة عبر إجراء قاعدة البيانات، ويُولّد كود الصنف من سياسة التكويد الحالية.</div></div>}
    {error&&<div className="li-error"><AlertCircle size={15}/> {error}</div>}
    <div className="li-table-wrap"><table className="li-table"><thead><tr className="column-filter-row">{["كود الصنف","اسم الصنف","الفئة","البراند","الوحدة الأساسية","شراء","بيع","الوحدات","الحالة"].map((label,n)=><th key={label}><input aria-label={"بحث "+label} placeholder={"بحث "+label} value={columnFilters[String(n)]||""} onChange={e=>setColumnFilters(v=>({...v,[String(n)]:e.target.value}))}/></th>)}<th><span className="filter-disabled">—</span></th></tr><tr><th>كود الصنف</th><th>اسم الصنف</th><th>الفئة</th><th>البراند</th><th>الوحدة الأساسية</th><th>شراء</th><th>بيع</th><th>الوحدات</th><th>نشط أو لا</th><th>تعديل</th></tr></thead><tbody>{filtered.map(i=><tr key={i.id}><td className="li-code">{i.item_code}</td><td><b>{i.item_name}</b>{i.barcode&&<span className="li-sub">{i.barcode}</span>}</td><td>{categories.find(c=>c.id===i.category_id)?.name||"—"}</td><td>{brands.find(b=>b.id===i.brand_id)?.name||i.brand_name||"—"}</td><td>{i.base_unit}</td><td>{money(i.purchase_price)}</td><td>{money(i.sale_price)}</td><td>{units.filter(u=>u.item_id===i.id&&!u.is_implicit).length}</td><td><input className="zed-bool-check" type="checkbox" checked={i.is_active===true} disabled readOnly aria-label={i.is_active===true?"نشط":"لا"}/></td><td><button className="li-action" onClick={()=>begin(i)}><Pencil size={14}/> تعديل</button></td></tr>)}{!loading&&!filtered.length&&<tr><td colSpan={10} className="li-empty">لا توجد أصناف مطابقة في سجل المنشأة.</td></tr>}</tbody></table>{loading&&<div className="li-empty">جارٍ تحميل بيانات الأصناف والوحدات والمراجع...</div>}</div>
    <div className="li-sub">عرض أول 500 صنف. يتم تحديث البيانات من قاعدة المنشأة مباشرة.</div>
