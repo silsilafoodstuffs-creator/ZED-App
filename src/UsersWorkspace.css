@@ -93,3 +93,8 @@
   .users-center th, .users-center td { color: #111 !important; background: #fff !important; border: 1px solid #999 !important; }
   .users-center tr { break-inside: avoid; }
 }
+
+.users-image-editor { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; align-items: end; }
+.users-image-preview { display:flex; align-items:center; gap:8px; min-height:48px; }
+.users-image-preview img { width:48px; height:48px; object-fit:cover; border-radius:8px; border:1px solid rgba(62,0,125,.2); }
+@media (max-width: 680px) { .users-image-editor { grid-template-columns: 1fr; } }
