@@ -4,7 +4,7 @@ import { test, expect } from "@playwright/test";
 test("login requires credentials and has no preview bypass", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
-  await expect(page.locator('.login-form input[type="email"]')).toBeVisible();
+  await expect(page.locator('.login-form input[autocomplete="username"]')).toBeVisible();
   await expect(page.locator('.login-form input[type="password"]')).toBeVisible();
   await expect(page.getByLabel("نوع النشاط")).toBeVisible();
   await expect(page.getByLabel("نوع المستخدم")).toBeVisible();
@@ -88,7 +88,7 @@ test("remember me stores the login identity and selectors without storing the pa
   await page.getByLabel("نوع النشاط").selectOption("Act01");
   await page.getByLabel("نوع المستخدم").selectOption("مورد");
   await page.getByLabel("تذكرني").check();
-  await page.locator('.login-form input[type="email"]').fill("attymanatty@gmail.com");
+  await page.locator('.login-form input[autocomplete="username"]').fill("attymanatty@gmail.com");
   await page.locator('.login-form input[type="password"]').fill("Test-Password-123!");
   await page.getByRole("button", { name: "تسجيل الدخول" }).click();
   await expect(page.locator(".topbar")).toBeVisible();
@@ -101,7 +101,7 @@ test("remember me stores the login identity and selectors without storing the pa
   await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
-  await expect(page.locator('.login-form input[type="email"]')).toHaveValue("attymanatty@gmail.com");
+  await expect(page.locator('.login-form input[autocomplete="username"]')).toHaveValue("attymanatty@gmail.com");
   await expect(page.getByLabel("نوع النشاط")).toHaveValue("Act01");
   await expect(page.getByLabel("نوع المستخدم")).toHaveValue("مورد");
 });

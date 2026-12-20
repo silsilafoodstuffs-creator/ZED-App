@@ -104,7 +104,7 @@ export async function loginAsAdmin(page: Page) {
   });
 
   await page.goto("/");
-  await page.locator('.login-form input[type="email"]').fill("attymanatty@gmail.com");
+  await page.locator('.login-form input[autocomplete="username"]').fill("attymanatty@gmail.com");
   await page.locator('.login-form input[type="password"]').fill("Test-Password-123!");
   await page.getByRole("button", { name: "تسجيل الدخول" }).click({ timeout: 10000 });
   try {
@@ -187,7 +187,7 @@ export async function attemptNonAdminLogin(page: Page, selectedActivity: string,
   await expect(page.getByLabel("نوع المستخدم")).toBeVisible();
   await page.getByLabel("نوع النشاط").selectOption(selectedActivity);
   await page.getByLabel("نوع المستخدم").selectOption(selectedType);
-  await page.locator('.login-form input[type="email"]').fill("supplier@example.com");
+  await page.locator('.login-form input[autocomplete="username"]').fill("supplier@example.com");
   await page.locator('.login-form input[type="password"]').fill("Test-Password-123!");
   await page.getByRole("button", { name: "تسجيل الدخول" }).click();
 }
