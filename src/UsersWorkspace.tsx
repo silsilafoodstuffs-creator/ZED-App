@@ -505,7 +505,7 @@ export default function UsersWorkspace() {
         const [branchResult, warehouseResult, currentResult] = await Promise.all([
           supabase.from("erp_branches").select("id,branch_name,is_active").eq("company_id",companyId).eq("is_active",true).order("branch_code"),
           supabase.from("erp_warehouses").select("id,branch_id,warehouse_name,parent_warehouse_id,is_active").eq("company_id",companyId).eq("is_active",true).order("warehouse_name"),
-          supabase.from("erp_user_branch_warehouse_access").select("branch_id,warehouse_id,is_allowed,is_default").eq("company_id",companyId).eq("user_id",row.auth_user_id)
+          supabase.from("erp_user_branch_warehouse_access").select("branch_id,warehouse_id,is_allowed,is_default").eq("company_id",companyId).eq("user_id",row.id)
         ]);
         if (branchResult.error) throw branchResult.error;
         if (warehouseResult.error) throw warehouseResult.error;
@@ -521,7 +521,7 @@ export default function UsersWorkspace() {
         const defaultRow = current.find(x=>x.is_default);
         setAccessEditor({ userId: row.id, userName: row.name_ar, kind, items, selected, defaultKey: defaultRow ? defaultRow.branch_id+"|"+defaultRow.warehouse_id : "" });
       } else {
-        const { data, error } = await supabase.rpc("erp_get_user_project_access", { p_company_id: companyId, p_user_id: row.auth_user_id });
+        const { data, error } = await supabase.rpc("erp_get_user_project_access", { p_company_id: companyId, p_user_id: row.id });
         if (error) throw error;
         const projects = (data || []) as Array<{project_id:string;project_code:string;project_name:string;project_status:string;is_allowed:boolean}>;
         const items: AccessItem[] = projects.map(p=>({id:p.project_id,label:p.project_code+" — "+p.project_name,subtitle:"الحالة: "+p.project_status}));
