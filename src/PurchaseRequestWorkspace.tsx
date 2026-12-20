@@ -72,7 +72,7 @@ export default function PurchaseRequestWorkspace(){
   const {data:doc,error:headerError}=await supabase.from("erp_purchase_documents").insert({
    company_id:companyId,branch_id:warehouse.branch_id,warehouse_id:warehouse.id,supplier_id:supplierId,
    document_date:date,document_type:"order",status:"draft",subtotal:0,discount_total:0,tax_total:0,grand_total:0,paid_total:0,
-   auto_number:Date.now(),created_by:userId,is_demo_data:false,source_document_ids:[],notes:notes.trim()||null
+   created_by:userId,is_demo_data:false,source_document_ids:[],notes:notes.trim()||null
   }).select("id,document_number").single();
   if(headerError||!doc){setError("تعذر إنشاء طلب الشراء: "+(headerError?.message||"لم يرجع الخادم رقم الطلب."));setSaving(false);return;}
   const payload=lines.map((line,index)=>{
@@ -91,22 +91,11 @@ export default function PurchaseRequestWorkspace(){
   await load();setSaving(false);
  };
 
- const changeStatus=async(doc:RequestDoc,status:"approved"|"cancelled")=>{
-  if(!supabase||!canManage||doc.status!=="draft")return;
-  const action=status==="approved"?"اعتماد":"إلغاء";
-  if(!window.confirm(action+" طلب الشراء "+doc.document_number+"؟"))return;
-  setSaving(true);setError("");setMessage("");
-  const {data,error:statusError}=await supabase.from("erp_purchase_documents").update({status,updated_at:new Date().toISOString()}).eq("id",doc.id).eq("company_id",companyId).eq("document_type","order").eq("status","draft").select("id").maybeSingle();
-  if(statusError)setError("تعذر "+action+" الطلب: "+statusError.message);
-  else if(!data)setError("لم يتم "+action+" الطلب؛ ربما تغيرت حالته أو لم تعد تملك صلاحية الإجراء.");
-  else{setMessage("تم "+action+" طلب الشراء "+doc.document_number+".");await load();}
-  setSaving(false);
- };
  const statusLabel=(status:string)=>status==="draft"?"مسودة":status==="approved"?"معتمد":status==="cancelled"?"ملغي":status;
 
  return <section className="purchase-orders" dir="rtl">
   <header><span className="purchase-orders-icon"><ClipboardList size={22}/></span><div><small>المشتريات · طلب احتياج داخلي</small><h2>طلبات الشراء</h2><p>تسجيل احتياج الأصناف ومراجعته قبل استكمال دورة التوريد.</p></div><b>{requests.length} طلب</b></header>
-  <div className="purchase-orders-note"><AlertCircle size={17}/> طلب الشراء لا يحرك المخزون ولا ينشئ فاتورة أو قيدًا محاسبيًا. أمر الشراء والاستلام والفاتورة مراحل مستقلة.</div>
+  <div className="purchase-orders-note"><AlertCircle size={17}/> يُحفظ طلب الشراء كمسودة فقط. الاعتماد أو الإلغاء يحتاج إجراءً خادميًا مخصصًا؛ لن نغيّر حالة المستند مباشرة من الواجهة أو نتجاوز سياسات قاعدة البيانات. لا ينشئ الطلب حركة مخزنية أو فاتورة أو قيدًا محاسبيًا.</div>
   {!live&&<div className="purchase-orders-guard" role="alert">{preview?"وضع المعاينة للقراءة فقط.":"سجّل الدخول إلى المنشأة لفتح طلبات الشراء الحقيقية."}</div>}
   {live&&<div className="purchase-orders-create">
    <h3><FilePlus size={17}/> إنشاء طلب شراء</h3>
@@ -130,6 +119,6 @@ export default function PurchaseRequestWorkspace(){
   {error&&<div className="purchase-orders-error" role="alert">{error}</div>}
   {message&&<div className="purchase-orders-success" role="status"><CheckCircle2 size={16}/>{message}</div>}
   <div className="purchase-orders-list-head"><h3>طلبات الشراء المسجلة</h3><button type="button" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> تحديث</button></div>
-  {loading?<div className="purchase-orders-empty">جارٍ تحميل الطلبات...</div>:requests.length?<div className="purchase-orders-table-wrap"><table><thead><tr><th>رقم الطلب</th><th>التاريخ</th><th>المورد</th><th>المخزن</th><th>الإجمالي التقديري</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>{requests.map(doc=><tr key={doc.id}><td>{doc.document_number}</td><td>{new Date(doc.document_date+"T00:00:00").toLocaleDateString("ar-EG")}</td><td>{supplierMap.get(doc.supplier_id)||"—"}</td><td>{warehouseMap.get(doc.warehouse_id)||"—"}</td><td>{money(Number(doc.grand_total))} ج.م</td><td><span className={"purchase-order-status "+doc.status}>{statusLabel(doc.status)}</span></td><td className="purchase-orders-actions">{canManage&&doc.status==="draft"&&<><button type="button" onClick={()=>void changeStatus(doc,"approved")} disabled={saving}><CheckCircle2 size={14}/> اعتماد</button><button type="button" onClick={()=>void changeStatus(doc,"cancelled")} disabled={saving}>إلغاء</button></>}</td></tr>)}</tbody></table></div>:<div className="purchase-orders-empty">لا توجد طلبات شراء مسجلة.</div>}
+  {loading?<div className="purchase-orders-empty">جارٍ تحميل الطلبات...</div>:requests.length?<div className="purchase-orders-table-wrap"><table><thead><tr><th>رقم الطلب</th><th>التاريخ</th><th>المورد</th><th>المخزن</th><th>الإجمالي التقديري</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>{requests.map(doc=><tr key={doc.id}><td>{doc.document_number}</td><td>{new Date(doc.document_date+"T00:00:00").toLocaleDateString("ar-EG")}</td><td>{supplierMap.get(doc.supplier_id)||"—"}</td><td>{warehouseMap.get(doc.warehouse_id)||"—"}</td><td>{money(Number(doc.grand_total))} ج.م</td><td><span className={"purchase-order-status "+doc.status}>{statusLabel(doc.status)}</span></td><td className="purchase-orders-actions">{doc.status==="draft"?<span className="purchase-order-pending">مسودة — بانتظار مسار اعتماد خادمي</span>:"—"}</td></tr>)}</tbody></table></div>:<div className="purchase-orders-empty">لا توجد طلبات شراء مسجلة.</div>}
  </section>;
 }
