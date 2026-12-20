@@ -176,7 +176,7 @@ test("users workspace exports a real XLSX workbook and exposes browser PDF print
     page.waitForEvent("download"),
     page.getByRole("button", { name: "تصدير Excel", exact: true }).click()
   ]);
-  expect(download.suggestedFilename()).toMatch(/zed-users-users\\.xlsx$/);
+  expect(download.suggestedFilename()).toBe("zed-users-users.xlsx");
 
   await page.evaluate(() => { window.print = () => { (window as any).__zedPrintCalled = true; }; });
   await page.getByRole("button", { name: "طباعة / PDF", exact: true }).click();
