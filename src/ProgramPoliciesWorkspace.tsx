@@ -95,8 +95,9 @@ export default function ProgramPoliciesWorkspace(){
     isAdminUserType=currentUserType?.is_active===true&&/^(admin|administrator|ادمن|أدمن|مدير النظام|مسؤول النظام)$/i.test(String(currentUserType?.name_ar||"").trim());
    }
    const canManagePolicies=["owner","مالك","admin","ادمن","مدير النظام","مدير"].includes(role.trim().toLowerCase())||isAdminUserType;
-   setCanRead(permission?.allow_access!==false);setCanEdit(canManagePolicies);setPermissionsReady(true);
-   if(permission?.allow_access===false)throw new Error("لا تملك صلاحية عرض سياسات البرنامج.");
+   const canReadPolicies=permission?.allow_access!==false||isAdminUserType;
+   setCanRead(canReadPolicies);setCanEdit(canManagePolicies);setPermissionsReady(true);
+   if(!canReadPolicies)throw new Error("لا تملك صلاحية عرض سياسات البرنامج.");
    // Merge the legacy typography/color category into the single visual-identity category.
    // Keep every policy row and its immutable identifiers/value; only normalize its category.
    if(canManagePolicies){
