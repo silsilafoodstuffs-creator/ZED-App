@@ -410,7 +410,12 @@ export default function UsersWorkspace() {
           }
           setMessage(inviteResult.invited ? "تم إنشاء المستخدم وإرسال دعوة الدخول وتطبيق إعداداته." : "تم ربط المستخدم بحساب موجود وتطبيق إعداداته.");
         } else {
-          setMessage("تم إنشاء سجل المستخدم. يمكنك ربط حساب الدخول لاحقًا بإدخال البريد الإلكتروني.");
+          if (form.permission_template_id) {
+            await applyPermissionTemplateToUser(data.id, form.permission_template_id);
+            setMessage("تم إنشاء سجل المستخدم وتطبيق قالب الصلاحيات على مصفوفته. يمكنك ربط حساب الدخول لاحقًا.");
+          } else {
+            setMessage("تم إنشاء سجل المستخدم. يمكنك ربط حساب الدخول لاحقًا بإدخال البريد الإلكتروني.");
+          }
         }
       } else if (selected) {
         const { data, error: updateError } = await supabase.from("erp_users").update(payload).eq("id", selected.id).eq("company_id", companyId).select("id,auth_user_id,user_code,name_ar,is_active,user_type_id,classification_id,primary_activity_code,employee_id,parent_user_id,allowed_activity_codes,cashbox_id,has_sub_warehouse,image_data").maybeSingle();
@@ -435,6 +440,10 @@ export default function UsersWorkspace() {
         } else {
           setMessage("تم حفظ التعديلات بنجاح.");
         }
+      }
+      if (selected && !selected.auth_user_id && !form.login_email.trim() && form.permission_template_id) {
+        await applyPermissionTemplateToUser(selected.id, form.permission_template_id);
+        setMessage("تم حفظ بيانات المستخدم وتطبيق قالب الصلاحيات على مصفوفتِه الفعلية.");
       }
       if (selected?.auth_user_id) {
         const { error: membershipError } = await supabase.from("erp_company_members").upsert({ company_id: companyId, user_id: selected.auth_user_id, member_role: form.member_role, is_active: form.member_active }, { onConflict: "company_id,user_id" });
