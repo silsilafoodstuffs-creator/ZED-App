@@ -221,6 +221,8 @@ export default function UsersWorkspace() {
   };
   const openEdit = (row: UserRow) => {
     setSelected(row);
+    setChildNameAr(""); setChildNameEn(""); setChildPassword(""); setChildPasswordConfirm(""); setChildPermissionOpen(false);
+    setChildPermissionKeys(matrix.filter(rule=>rule.user_id===row.id&&rule.can_access).map(rule=>[rule.menu_name,rule.submenu_name||"",rule.page_name].join("|")));
     setForm({
       user_code: row.user_code,
       name_ar: row.name_ar,
@@ -1151,13 +1153,13 @@ export default function UsersWorkspace() {
           </tbody></table></div>
           <div className="users-subuser-create">
             <label><span>اسم المستخدم الفرعي بالعربية</span><input value={childNameAr} onChange={e=>setChildNameAr(e.target.value)} placeholder="اسم المستخدم"/></label>
-            <label><span>المسمى الإنجليزي للفرعي</span><input dir="ltr" value={childNameEn} onChange={e=>setChildNameEn(e.target.value.replace(/[^A-Za-z0-9._-]/g,""))} placeholder="Sales"/></label>
+            <label><span>المسمى الإنجليزي للفرعي</span><input list="zed-child-user-labels" dir="ltr" value={childNameEn} onChange={e=>setChildNameEn(e.target.value.replace(/[^A-Za-z0-9._-]/g,""))} placeholder="Sales"/><datalist id="zed-child-user-labels"><option value="Sales"/><option value="Accountant"/><option value="Cashier"/><option value="Warehouse"/><option value="Purchasing"/><option value="Delivery"/><option value="Supervisor"/><option value="Viewer"/></datalist></label>
             <label><span>اسم الدخول الناتج</span><input readOnly dir="ltr" value={childNameEn.trim()?childNameEn.trim()+"."+(selected.login_username||selected.name_en+"@"+loginDomain):"يُنشأ تلقائيًا"}/></label>
             <label><span>كلمة المرور</span><input type="password" autoComplete="new-password" value={childPassword} onChange={e=>setChildPassword(e.target.value)} placeholder="8 أحرف على الأقل"/></label>
             <label><span>تأكيد كلمة المرور</span><input type="password" autoComplete="new-password" value={childPasswordConfirm} onChange={e=>setChildPasswordConfirm(e.target.value)} placeholder="أعد كتابة كلمة المرور"/></label>
-            <div className="users-subuser-permission-actions"><button type="button" className="users-action secondary" onClick={()=>{setChildPermissionKeys(selectedUserPermissionRows.filter(r=>r.can_access).map(r=>[r.menu_name,r.submenu_name||"",r.page_name].join("|")));setChildPermissionOpen(true);}}>الصلاحيات ({childPermissionKeys.length})</button><button type="button" className="users-action primary" disabled={creatingChild||saving} onClick={()=>void createSubUser()}>إنشاء المستخدم الفرعي</button></div>
+            <div className="users-subuser-permission-actions"><button type="button" className="users-action secondary" onClick={()=>setChildPermissionOpen(true)}>الصلاحيات ({childPermissionKeys.length})</button><button type="button" className="users-action primary" disabled={creatingChild||saving} onClick={()=>void createSubUser()}>إنشاء المستخدم الفرعي</button></div>
           </div>
-          {childPermissionOpen&&<div className="users-subuser-permissions"><div><b>صلاحيات المستخدم الفرعي</b><button type="button" onClick={()=>setChildPermissionOpen(false)}>إغلاق</button></div>
+          {childPermissionOpen&&<div className="users-subuser-permissions"><div><b>صلاحيات المستخدم الفرعي</b><span><button type="button" onClick={()=>setChildPermissionKeys(selectedUserPermissionRows.filter(r=>r.can_access).map(r=>[r.menu_name,r.submenu_name||"",r.page_name].join("|")))}>تحديد الكل</button><button type="button" onClick={()=>setChildPermissionKeys([])}>مسح الاختيار</button><button type="button" onClick={()=>setChildPermissionOpen(false)}>إغلاق</button></span></div>
             {selectedUserPermissionRows.filter(r=>r.can_access).map(r=>{const key=[r.menu_name,r.submenu_name||"",r.page_name].join("|");return <label key={r.id}><input type="checkbox" checked={childPermissionKeys.includes(key)} onChange={e=>setChildPermissionKeys(old=>e.target.checked?[...old,key]:old.filter(x=>x!==key))}/><span>{r.menu_name} / {r.submenu_name||"—"} / {r.page_name}</span></label>;})}
           </div>}
         </section>}
