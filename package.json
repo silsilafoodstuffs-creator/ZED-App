@@ -10,7 +10,8 @@
     "test:e2e": "playwright test",
     "test:ci": "npm run build && npm run test:parity && npm run test:routes && npm run test:e2e",
     "test:parity": "node scripts/check-menu-parity.mjs",
-    "test:routes": "node scripts/check-screen-routing.mjs"
+    "test:routes": "node scripts/check-screen-routing.mjs",
+    "test:catalog": "node scripts/check-reference-taxonomy.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
