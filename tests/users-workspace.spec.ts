@@ -375,3 +375,18 @@ test("user type image can be uploaded and removed with company-scoped updates", 
   expect(writes[1].image_data).toBeNull();
   expect(writes).toHaveLength(2);
 });
+
+
+test("user grid edit action is a pencil icon with an edit tooltip", async ({ page }) => {
+  await loginAsAdmin(page);
+  const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
+  if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
+  const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
+  if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
+  await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
+  const edit = page.locator(".users-row-actions .users-grid-icon-edit").first();
+  await expect(edit).toBeVisible();
+  await expect(edit).toHaveAttribute("title", "تعديل");
+  await expect(edit.locator("svg")).toBeVisible();
+  await expect(edit).not.toContainText("تعديل");
+});
