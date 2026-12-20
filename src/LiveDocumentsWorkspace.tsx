@@ -372,7 +372,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  };
  useEffect(()=>bindDocumentKeyboardShortcuts({
   kind,
-  focusSearch:()=>{const field=document.querySelector<HTMLInputElement>(".topbar input, .operation-workspace input[placeholder*='بحث'], .operation-workspace input[aria-label*='بحث']");field?.focus();field?.select();},
+  focusSearch:()=>{const trigger=document.querySelector<HTMLButtonElement>(".topbar button[aria-label='بحث عام في شاشات زد']");trigger?.click();window.setTimeout(()=>document.querySelector<HTMLInputElement>(".command-palette input")?.focus(),0);},
   preview:()=>{const selected=docs.find(d=>d.id===expandedDocId)||docs[0];if(selected)void toggleDetails(selected);},
   post:()=>{const selected=docs.find(d=>d.id===expandedDocId)||docs.find(d=>d.status==="draft");if(selected)void postDocument(selected);},
   addLine:()=>{setLines(old=>[...old,blankLine()]);window.setTimeout(()=>{const rows=document.querySelectorAll(".sales-invoice-lines tbody tr");rows[rows.length-1]?.querySelector<HTMLElement>("select")?.focus();},0);},
