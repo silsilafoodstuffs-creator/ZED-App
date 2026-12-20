@@ -227,3 +227,41 @@ test("permission management offers multi-user template application with explicit
   await template.selectOption("10d569e6-d0db-468d-b554-9c498a04e522");
   await expect(apply).toBeEnabled();
 });
+
+
+test("individual user permission matrix can add missing screens with disabled permissions by default", async ({ page }) => {
+  await loginAsAdmin(page);
+  const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
+  if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
+  const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
+  if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
+  await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
+
+  await page.route("**/rest/v1/erp_permission_template_rules*", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "content-range": "0-0/1" }, body: JSON.stringify([{
+      id: "rule-source-1", template_id: "10d569e6-d0db-468d-b554-9c498a04e522", menu_name: "المبيعات", submenu_name: "حركات", page_name: "فواتير البيع",
+      can_access: true, can_add: true, can_save: true, can_edit: true, can_delete: false, can_refresh: true, can_preview: true,
+      can_print: true, can_import_excel: true, can_export_excel: true, can_print_pdf: true, show_in_quick_tasks: true
+    }]) });
+  });
+  let inserted: any = null;
+  await page.route("**/rest/v1/erp_user_permission_matrix*", async route => {
+    if (route.request().method() === "POST") {
+      inserted = route.request().postDataJSON();
+      const rows = Array.isArray(inserted) ? inserted : [inserted];
+      await route.fulfill({ status: 201, contentType: "application/json", headers: { "access-control-allow-origin": "*", "content-range": "0-0/1" }, body: JSON.stringify(rows.map((row, index) => ({ ...row, id: "matrix-created-" + index }))) });
+    } else {
+      await route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "content-range": "0-0/0" }, body: "[]" });
+    }
+  });
+  await page.locator(".users-data-grid tbody tr").first().dblclick();
+  await expect(page.getByRole("button", { name: "إضافة كل الشاشات الناقصة" })).toBeVisible();
+  page.once("dialog", dialog => void dialog.accept());
+  await page.getByRole("button", { name: "إضافة كل الشاشات الناقصة" }).click();
+  await expect(page.locator(".users-editor-message")).toContainText("تمت إضافة 1 شاشة");
+  expect(inserted).toMatchObject([{
+    user_id: "794d967b-c1d3-4b46-a284-62f44ac51b6b",
+    menu_name: "المبيعات", submenu_name: "حركات", page_name: "فواتير البيع",
+    can_access: false, can_add: false, can_save: false
+  }]);
+});
