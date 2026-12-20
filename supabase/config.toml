@@ -1,0 +1,7 @@
+project_id = "teitsopmhruczplwlwgn"
+
+[functions.erp-auth-username]
+verify_jwt = false
+
+[functions.erp-user-subaccount-v2]
+verify_jwt = true
