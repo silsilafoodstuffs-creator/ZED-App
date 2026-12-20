@@ -425,7 +425,7 @@ export default function UsersWorkspace() {
       const accessToken=sessionData.session?.access_token;
       if(!accessToken)throw new Error("انتهت جلسة الدخول؛ سجّل الدخول مجددًا.");
       const response=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/erp-user-subaccount`,{
-        method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${accessToken}`,"apikey":import.meta.env.VITE_SUPABASE_ANON_KEY},
+        method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${accessToken}`,"apikey":import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY},
         body:JSON.stringify({company_id:companyId,parent_user_id:selected.id,child_user_id:childId,login_username:loginUsername,password:childPassword,permission_keys:childPermissionKeys})
       });
       const result=await response.json();
