@@ -406,7 +406,7 @@ export default function UsersWorkspace() {
 
   const userTypeRequiresEmployee = (typeId: string) => {
     const type = types.find(item => item.id === typeId);
-    const label = (type?.name_ar || "").toLowerCase().replace(/\\s+/g, "");
+    const label = (type?.name_ar || "").toLowerCase().replace(/\s+/g, "");
     const externalTypes = ["مورد", "عميل", "شركة شحن", "supplier", "customer", "shippingcompany"];
     return !externalTypes.some(name => label.includes(name));
   };
@@ -452,7 +452,7 @@ export default function UsersWorkspace() {
         name_ar: form.name_ar.trim(),
         name_en: form.name_en.trim(),
         username_short: form.username_short.trim(),
-        login_username: selected?.parent_user_id ? `${form.name_en.trim().replace(/\\s+/g,"")}.${users.find(u=>u.id===selected.parent_user_id)?.login_username||""}` : `${form.name_en.trim().replace(/\\s+/g,"")}@${loginDomain}`,
+        login_username: selected?.parent_user_id ? `${form.name_en.trim().replace(/\s+/g,"")}.${users.find(u=>u.id===selected.parent_user_id)?.login_username||""}` : `${form.name_en.trim().replace(/\s+/g,"")}@${loginDomain}`,
         user_type_id: form.user_type_id,
         classification_id: form.classification_id || null,
         employee_id: form.employee_id || null,
@@ -1234,7 +1234,7 @@ export default function UsersWorkspace() {
           <label><span>اسم المستخدم *</span><input value={form.name_ar} disabled={!editingEnabled} onChange={e => updateForm("name_ar", e.target.value)} placeholder="اكتب الاسم بالعربية" /></label>
           <label><span>المسمى الإنجليزي *</span><input value={form.name_en} disabled={!editingEnabled} dir="ltr" onChange={e => updateForm("name_en", e.target.value.replace(/[^A-Za-z0-9._ -]/g,""))} placeholder="Silsila" /></label>
           <label><span>المختصر الإنجليزي للمستخدم الرئيسي</span><input value={form.username_short} disabled={!editingEnabled || Boolean(selected?.parent_user_id)} dir="ltr" onChange={e => updateForm("username_short", e.target.value.replace(/[^A-Za-z0-9]/g,"").toUpperCase())} placeholder="SIL" /></label>
-          <label><span>اسم الدخول الداخلي</span><input value={selected?.login_username || (form.name_en ? `${form.name_en.replace(/\\s+/g,"")}${selected?.parent_user_id ? "."+(users.find(u=>u.id===selected.parent_user_id)?.login_username||"") : "@"+loginDomain}` : "يُنشأ تلقائيًا")} readOnly dir="ltr" /></label>
+          <label><span>اسم الدخول الداخلي</span><input value={selected?.login_username || (form.name_en ? `${form.name_en.replace(/\s+/g,"")}${selected?.parent_user_id ? "."+(users.find(u=>u.id===selected.parent_user_id)?.login_username||"") : "@"+loginDomain}` : "يُنشأ تلقائيًا")} readOnly dir="ltr" /></label>
           {(!selected?.auth_user_id) && <label><span>البريد الإلكتروني لحساب الدخول</span><input type="email" value={form.login_email} disabled={!editingEnabled} onChange={e => updateForm("login_email", e.target.value)} placeholder="name@example.com" autoComplete="email" /></label>}
           <div className="users-image-editor"><label><span>صورة المستخدم — استيراد من الجهاز</span><input type="file" accept="image/*" disabled={!editingEnabled} onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2*1024*1024){setMessage("حجم الصورة يجب ألا يتجاوز 2 ميجابايت.");return;}const reader=new FileReader();reader.onload=()=>{const value=String(reader.result||"");updateForm("image_data",value.includes(",")?value.split(",")[1]:value);};reader.onerror=()=>setMessage("تعذر قراءة الصورة.");reader.readAsDataURL(file);e.currentTarget.value="";}} /></label><label><span>التقاط صورة بالكاميرا</span><input type="file" accept="image/*" capture="environment" disabled={!editingEnabled} onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2*1024*1024){setMessage("حجم الصورة يجب ألا يتجاوز 2 ميجابايت.");return;}const reader=new FileReader();reader.onload=()=>{const value=String(reader.result||"");updateForm("image_data",value.includes(",")?value.split(",")[1]:value);};reader.onerror=()=>setMessage("تعذر قراءة الصورة.");reader.readAsDataURL(file);e.currentTarget.value="";}} /></label>{form.image_data && <div className="users-image-preview"><img alt="صورة المستخدم" src={`data:image/jpeg;base64,${form.image_data}`}/><button type="button" className="users-row-edit" disabled={!editingEnabled} onClick={()=>updateForm("image_data","")}>إزالة الصورة</button></div>}</div>
           <label><span>نوع المستخدم *</span><select value={form.user_type_id} disabled={!editingEnabled} onChange={e => updateForm("user_type_id", e.target.value)}><option value="">اختر نوع المستخدم</option>{types.map(x => <option key={x.id} value={x.id}>{x.name_ar}</option>)}</select></label>
