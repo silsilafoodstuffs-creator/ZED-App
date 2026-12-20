@@ -450,7 +450,7 @@ export default function UsersWorkspace() {
   const createSubUser = async () => {
     if(!supabase||!companyId||!selected)return;
     if(!selected.auth_user_id){setMessage("يجب ربط المستخدم الرئيسي بحساب دخول أولًا.");return;}
-    if(!(selected.login_username||selected.name_en)){setMessage("أدخل المسمى الإنجليزي واسم الدخول للمستخدم الرئيسي أولًا.");return;}
+    if(!(selected.login_username||selected.name_en)){setMessage("أدخل المسمى الإنجليزي واسم الدخول للمستخدم الرئيسي.");return;}
     if(!childNameAr.trim()||!childNameEn.trim()||!(/^[A-Za-z][A-Za-z0-9._-]*$/.test(childNameEn.trim()))){setMessage("أدخل الاسم العربي والمسمى الإنجليزي الصحيح للمستخدم الفرعي.");return;}
     if(childPassword.length<8||childPassword!==childPasswordConfirm){setMessage("كلمة المرور يجب ألا تقل عن 8 أحرف ويجب أن تتطابق مع التأكيد.");return;}
     const parentRows=selectedUserPermissionRows.filter(r=>r.can_access);
@@ -459,35 +459,26 @@ export default function UsersWorkspace() {
     const loginUsername=childNameEn.trim()+"."+(selected.login_username||selected.name_en+"@"+loginDomain);
     if(users.some(u=>u.login_username?.toLowerCase()===loginUsername.toLowerCase())){setMessage("اسم الدخول مستخدم بالفعل داخل المنشأة.");return;}
     setCreatingChild(true);setMessage("");
-    let childId="";
     try{
-      const {data:created,error:createError}=await supabase.from("erp_users").insert({
-        company_id:companyId,user_code:nextUserCode(selected.user_type_id||""),name_ar:childNameAr.trim(),name_en:childNameEn.trim(),
-        username_short:null,login_username:loginUsername,user_type_id:selected.user_type_id,classification_id:selected.classification_id,
-        parent_user_id:selected.id,primary_activity_code:selected.primary_activity_code,allowed_activity_codes:selected.allowed_activity_codes||[],
-        is_active:true,has_sub_warehouse:false
-      }).select("id").single();
-      if(createError)throw createError;
-      childId=created.id;
       const {data:sessionData}=await supabase.auth.getSession();
       const accessToken=sessionData.session?.access_token;
       if(!accessToken)throw new Error("انتهت جلسة الدخول؛ سجّل الدخول مجددًا.");
       const response=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/erp-user-subaccount-v2`,{
-        method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${accessToken}`,"apikey":import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY},
-        body:JSON.stringify({company_id:companyId,parent_user_id:selected.id,child_user_id:childId,login_username:loginUsername,password:childPassword,permission_keys:childPermissionKeys})
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":`Bearer ${accessToken}`,"apikey":import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY},
+        body:JSON.stringify({company_id:companyId,parent_user_id:selected.id,child_name_ar:childNameAr.trim(),child_name_en:childNameEn.trim(),user_code:nextUserCode(selected.user_type_id||""),login_username:loginUsername,password:childPassword,permission_keys:childPermissionKeys})
       });
       const result=await response.json();
-      if(!response.ok)throw new Error(result.message||"تعذر إنشاء حساب الدخول للمستخدم الفرعي.");
+      if(!response.ok)throw new Error(result.message||"تعذر إنشاء المستخدم الفرعي.");
       setChildNameAr("");setChildNameEn("");setChildPassword("");setChildPasswordConfirm("");setChildPermissionKeys([]);setChildPermissionOpen(false);
       setMessage("تم إنشاء المستخدم الفرعي وحساب الدخول وتطبيق الصلاحيات المسموح بها.");
       await load();
     }catch(e){
       setMessage(e instanceof Error?e.message:"تعذر إنشاء المستخدم الفرعي.");
-      if(childId)await supabase.from("erp_users").delete().eq("id",childId).eq("company_id",companyId).is("auth_user_id",null);
     }finally{setCreatingChild(false);}
   };
 
-  const addMasterRecord = async () => {
+    const addMasterRecord = async () => {
     if (!supabase || !companyId || masterBusy) return;
     setMasterBusy(true); setMessage(""); setError("");
     try {
