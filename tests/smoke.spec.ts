@@ -220,3 +220,23 @@ test("visible navigation items do not route to pending placeholders", async ({ p
   }
   expect(pageErrors).toEqual([]);
 });
+
+test("F1 opens the global screen search", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.keyboard.press("F1");
+  const search = page.getByRole("dialog", { name: "البحث العام في شاشات زد" }).getByPlaceholder("اكتب اسم الشاشة أو القسم...");
+  await expect(search).toBeVisible();
+  await expect(search).toBeFocused();
+});
+
+test("F12 adds a new line to the active sales invoice", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.locator(".nav-main-toggle").filter({ hasText: "المبيعات" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
+  await page.locator(".nav-item").filter({ hasText: "فواتير البيع" }).click();
+  const lines = page.locator(".sales-invoice-lines tbody tr");
+  await expect(lines).toHaveCount(1);
+  await lines.locator("select").first().focus();
+  await page.keyboard.press("F12");
+  await expect(lines).toHaveCount(2);
+});
