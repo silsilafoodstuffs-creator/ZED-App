@@ -69,6 +69,9 @@ export default function UsersWorkspace() {
   const [activityOptions, setActivityOptions] = useState<ActivityOption[]>([]);
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
   const [masterBusy, setMasterBusy] = useState(false);
+  const [bulkTemplateId, setBulkTemplateId] = useState("");
+  const [bulkTargetIds, setBulkTargetIds] = useState<string[]>([]);
+  const [bulkApplying, setBulkApplying] = useState(false);
   const [hierarchyDrafts, setHierarchyDrafts] = useState<Record<string, { parent_user_id: string; primary_activity_code: string; allowed_activity_codes: string[] }>>({});
   const [accessEditor, setAccessEditor] = useState<{ userId: string; userName: string; kind: "branch" | "project"; items: AccessItem[]; selected: string[]; defaultKey: string } | null>(null);
   const [selected, setSelected] = useState<UserRow | null>(null);
@@ -333,6 +336,29 @@ export default function UsersWorkspace() {
     const label = (type?.name_ar || "").toLowerCase().replace(/\\s+/g, "");
     const externalTypes = ["مورد", "عميل", "شركة شحن", "supplier", "customer", "shippingcompany"];
     return !externalTypes.some(name => label.includes(name));
+  };
+
+  const applyTemplateToSelectedUsers = async () => {
+    if (!supabase || !companyId || !bulkTemplateId || !bulkTargetIds.length) {
+      setError("اختر قالب صلاحيات ومستخدمًا واحدًا على الأقل.");
+      return;
+    }
+    const template = templates.find(item => item.id === bulkTemplateId);
+    if (!template) { setError("قالب الصلاحيات المحدد غير موجود."); return; }
+    if (!window.confirm("سيتم استبدال مصفوفة الصلاحيات الحالية للمستخدمين المحددين بقواعد قالب «" + template.name_ar + "». هل تريد المتابعة؟")) return;
+    setBulkApplying(true); setError(""); setMessage("");
+    let applied = 0;
+    try {
+      for (const userId of bulkTargetIds) {
+        await applyPermissionTemplateToUser(userId, bulkTemplateId);
+        applied++;
+      }
+      await load();
+      setMessage("تم تطبيق قالب «" + template.name_ar + "» على " + applied + " مستخدم بنجاح.");
+    } catch (e) {
+      await load();
+      setError("تم تطبيق القالب على " + applied + " مستخدم قبل توقف العملية: " + (e instanceof Error ? e.message : "تعذر تطبيق القالب."));
+    } finally { setBulkApplying(false); }
   };
 
   const saveUser = async () => {
@@ -991,6 +1017,15 @@ export default function UsersWorkspace() {
       {error && <div className="users-feedback" role="alert">{error}</div>}
       {partial && <div className="users-hint">{partial}</div>}
       {message && !editorOpen && <div className="users-feedback" role="status">{message}</div>}
+      {tab==="permissions"&&<section className="users-bulk-template" aria-label="تطبيق قالب الصلاحيات على عدة مستخدمين">
+        <h3>تطبيق قالب صلاحيات على عدة مستخدمين</h3>
+        <p>يستبدل صلاحيات الشاشات الحالية للمستخدمين المحددين بقواعد القالب المختار، مع الإبقاء على قواعد القالب كما هي.</p>
+        <div className="users-bulk-template-fields">
+          <label><span>المستخدمون النشطون</span><select multiple size={4} value={bulkTargetIds} disabled={bulkApplying} onChange={e=>setBulkTargetIds(Array.from(e.target.selectedOptions).map(option=>option.value))}>{users.filter(user=>user.is_active).map(user=><option key={user.id} value={user.id}>{user.user_code} — {user.name_ar}</option>)}</select></label>
+          <label><span>قالب الصلاحيات</span><select value={bulkTemplateId} disabled={bulkApplying} onChange={e=>setBulkTemplateId(e.target.value)}><option value="">اختر قالب الصلاحيات</option>{templates.filter(template=>template.is_active).map(template=><option key={template.id} value={template.id}>{template.template_code_display} — {template.name_ar}</option>)}</select></label>
+          <div className="users-bulk-template-actions"><button className="users-action secondary" disabled={bulkApplying||!users.some(user=>user.is_active)} onClick={()=>setBulkTargetIds(bulkTargetIds.length===users.filter(user=>user.is_active).length?[]:users.filter(user=>user.is_active).map(user=>user.id))}>{bulkTargetIds.length===users.filter(user=>user.is_active).length?"إلغاء تحديد الكل":"تحديد كل المستخدمين"}</button><button className="users-action primary" disabled={bulkApplying||!bulkTemplateId||!bulkTargetIds.length} onClick={()=>void applyTemplateToSelectedUsers()}><ShieldCheck size={14}/>{bulkApplying?"جارٍ تطبيق القالب...":"تطبيق القالب على المحددين"}</button></div>
+        </div>
+      </section>}
       {tab==="permissions"&&<section className="users-discount-limits" aria-label="حدود خصم المبيعات">
         <h3>حدود خصم المبيعات لكل مستخدم</h3>
         <p>تُطبق الحدود على مستوى الصنف والفاتورة والشهر في كل من سلسلة وزد.</p>
