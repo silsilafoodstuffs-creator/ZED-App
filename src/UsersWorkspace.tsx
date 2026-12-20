@@ -776,6 +776,7 @@ export default function UsersWorkspace() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || !supabase || !companyId) return;
+    if (!file.name.toLowerCase().endsWith(".xlsx")) { setError("صيغة الاستيراد المدعومة هي Excel الحديث .xlsx."); return; }
     if (!["types", "users", "classes", "templates"].includes(tab)) {
       setError("استيراد Excel متاح لأنواع المستخدمين والمستخدمين والتصنيفات والقوالب فقط.");
       return;
@@ -946,7 +947,7 @@ export default function UsersWorkspace() {
         <div><h3>{heading}</h3><span>{tab === "users" ? "انقر مرتين على أي صف لعرض بيانات المستخدم أو استخدم زر تعديل." : tab === "types" ? "أنواع الحسابات الفعلية المسجلة في قاعدة البيانات." : tab === "classes" ? "كل تصنيف مرتبط بنوع المستخدم الأصلي." : tab === "templates" ? "قوالب الصلاحيات وعدد قواعد كل قالب." : tab === "registration" ? "طلبات الانضمام إلى الأنشطة الجديدة والقائمة، واعتمادات صاحب النشاط والإدارة." : tab === "hierarchy" ? "إدارة المستخدم الرئيسي والمستخدمين الفرعيين والأنشطة المسموح بها لكل مستخدم." : "الصلاحيات المخزنة فعليًا لكل مستخدم وشاشة."}</span></div>
         <div className="users-actions">
           <button className="users-action secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={14} /> تحديث</button>
-          <button className="users-action secondary" onClick={() => void exportExcel()}><Download size={14} /> تصدير Excel</button><button className="users-action secondary" onClick={exportCsv}><Download size={14} /> CSV</button><button className="users-action secondary" onClick={printUsers}><Download size={14} /> طباعة / PDF</button><button className="users-action secondary" onClick={() => importInputRef.current?.click()} disabled={saving || loading}><Plus size={14} /> استيراد Excel</button><input ref={importInputRef} type="file" accept=".xlsx,.xls" onChange={event => void importExcel(event)} hidden />
+          <button className="users-action secondary" onClick={() => void exportExcel()}><Download size={14} /> تصدير Excel</button><button className="users-action secondary" onClick={exportCsv}><Download size={14} /> CSV</button><button className="users-action secondary" onClick={printUsers}><Download size={14} /> طباعة / PDF</button><button className="users-action secondary" onClick={() => importInputRef.current?.click()} disabled={saving || loading}><Plus size={14} /> استيراد Excel</button><input ref={importInputRef} type="file" accept=".xlsx" onChange={event => void importExcel(event)} hidden />
           {tab === "users" && companyId && <button className="users-action primary" onClick={openNew} disabled={!types.length}><Plus size={15} /> إضافة مستخدم</button>}{tab === "users" && <button className="users-action secondary" onClick={() => setTab("hierarchy")}><UserRound size={14}/> التسلسل والأنشطة</button>}{tab === "hierarchy" && <button className="users-action secondary" onClick={() => setTab("users")}><Users size={14}/> العودة للمستخدمين</button>}{["types","classes","templates"].includes(tab) && companyId && <button className="users-action primary" onClick={() => void addMasterRecord()} disabled={masterBusy}><Plus size={15} /> إضافة</button>}
         </div>
       </div>
