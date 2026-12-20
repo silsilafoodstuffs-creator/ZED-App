@@ -106,7 +106,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       return false;
     }
     const adminTypeIds = new Set((ownTypes || [])
-      .filter((t: any) => t.is_active === true && /^(admin|administrator|ادمن|أدمن|مدير\\s*النظام|مسؤول\\s*النظام)$/i.test(String(t.name_ar || "").trim()))
+      .filter((t: any) => t.is_active === true && /^(admin|administrator|ادمن|أدمن|مدير\s*النظام|مسؤول\s*النظام)$/i.test(String(t.name_ar || "").trim()))
       .map((t: any) => t.id));
     const adminCompanyIds = new Set((ownErpUsers || [])
       .filter((u: any) => adminTypeIds.has(u.user_type_id))
