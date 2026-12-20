@@ -2794,3 +2794,9 @@ body :where(.zed-bool-check){width:13px!important;height:13px!important;min-widt
   background: #3e007d !important;
   color: #fff !important;
 }
+
+
+/* Grid edit actions are pencil-only; hover exposes the «تعديل» title. */
+.operation-grid-edit{width:29px;height:29px;min-width:29px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid #e4d8ef;border-radius:7px;background:#f2eafa;color:#7136aa;cursor:pointer;transition:background .14s ease,border-color .14s ease,transform .14s ease}
+.operation-grid-edit:hover,.operation-grid-edit:focus-visible{background:#e8d9f6;border-color:#b99bce;transform:translateY(-1px)}
+.operation-grid-edit:disabled{opacity:.5;cursor:not-allowed;transform:none}
