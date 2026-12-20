@@ -47,9 +47,10 @@ export default function PurchaseOrderWorkspace(){
   const failure=p.error||w.error||s.error||o.error;
   if(failure){setError("تعذر تحميل أوامر الشراء ومصادر التوريد: "+failure.message);setLoading(false);return;}
   setSuppliers((p.data||[]) as Party[]);setWarehouses((w.data||[]) as Warehouse[]);
-  const usedSourceIds=new Set<string>((o.data||[]).flatMap((order:any)=>order.source_document_ids||[]));
+  const sourceLinkedOrders=((o.data||[]) as PurchaseOrder[]).filter(order=>Array.isArray(order.source_document_ids)&&order.source_document_ids.length>0);
+  const usedSourceIds=new Set<string>(sourceLinkedOrders.flatMap(order=>order.source_document_ids||[]));
   const availableSources=((s.data||[]) as SupplyDoc[]).filter(source=>!usedSourceIds.has(source.id));
-  setSupplyDocs((s.data||[]) as SupplyDoc[]);setOrders((o.data||[]) as PurchaseOrder[]);
+  setSupplyDocs((s.data||[]) as SupplyDoc[]);setOrders(sourceLinkedOrders);
   setSelectedSourceId(old=>availableSources.some(source=>source.id===old)?old:(availableSources[0]?.id||""));
   setLoading(false);
  },[companyId,live]);
