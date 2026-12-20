@@ -103,8 +103,13 @@ function AppContent(){
    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();setGlobalSearchOpen(true);}
    if(event.key==="Escape")setGlobalSearchOpen(false);
   };
+  const openGlobalSearch=()=>setGlobalSearchOpen(true);
   window.addEventListener("keydown",handleGlobalSearch);
-  return ()=>window.removeEventListener("keydown",handleGlobalSearch);
+  window.addEventListener("zed:open-global-search",openGlobalSearch);
+  return ()=>{
+   window.removeEventListener("keydown",handleGlobalSearch);
+   window.removeEventListener("zed:open-global-search",openGlobalSearch);
+  };
  },[]);
  const [notificationOpen,setNotificationOpen]=useState(false);
  const [helpOpen,setHelpOpen]=useState(false);
