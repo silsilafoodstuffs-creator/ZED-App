@@ -240,3 +240,18 @@ test("F12 adds a new line to the active sales invoice", async ({ page }) => {
   await page.keyboard.press("F12");
   await expect(lines).toHaveCount(2);
 });
+
+test("Ctrl+Delete removes the focused invoice line", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.locator(".nav-main-toggle").filter({ hasText: "المبيعات" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
+  await page.locator(".nav-item").filter({ hasText: "فواتير البيع" }).click();
+  const lines = page.locator(".sales-invoice-lines tbody tr");
+  await expect(lines).toHaveCount(1);
+  await lines.locator("select").first().focus();
+  await page.keyboard.press("F12");
+  await expect(lines).toHaveCount(2);
+  await lines.nth(1).locator("select").first().focus();
+  await page.keyboard.press("Control+Delete");
+  await expect(lines).toHaveCount(1);
+});
