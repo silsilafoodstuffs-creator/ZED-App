@@ -67,7 +67,7 @@ export function bindDocumentKeyboardShortcuts(actions: DocumentShortcutActions) 
       if (close.length) { event.preventDefault(); close[close.length - 1].click(); }
       return;
     }
-    if (typing) return;
+    if (typing && !event.key.startsWith("F")) return;
 
     switch (event.key) {
       case "F1": event.preventDefault(); actions.focusSearch(); break;
