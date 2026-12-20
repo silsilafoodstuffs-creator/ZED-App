@@ -111,3 +111,8 @@
 
 .users-permission-grid-heading{justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
 .users-permission-grid-heading h4{margin:0!important;display:flex;align-items:center;gap:8px}
+
+.users-hierarchy-name{display:flex;align-items:center;gap:7px;min-width:0}
+.users-tree-toggle{width:20px;height:20px;min-width:20px;padding:0;border:1px solid #d9c8e8;border-radius:5px;background:#f7f1fb;color:#3e007d;font-weight:900;line-height:1;cursor:pointer}
+.users-tree-spacer{display:inline-block;width:20px;min-width:20px}
+@media(max-width:900px){.users-actions{flex-wrap:wrap}.users-actions .users-action{font-size:10px}}
