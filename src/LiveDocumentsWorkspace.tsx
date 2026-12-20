@@ -1,6 +1,7 @@
 import { Fragment,useEffect,useMemo,useState } from "react";
 import { CheckCircle2,Eye,FileText,Package,Plus,RefreshCw,RotateCcw,Save,ShoppingCart,ShoppingBag,Trash2 } from "lucide-react";
 import { supabase } from "./supabase";
+import { bindDocumentKeyboardShortcuts } from "./documentKeyboardShortcuts";
 
 type Kind="sale"|"purchase";
 type Item={id:string;item_code:string;item_name:string;base_unit:string;purchase_price:number;sale_price:number;tax_rate:number;discount_limit?:number};
@@ -369,6 +370,17 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   if(error)setMessage("تعذر إلغاء المسودة: "+error.message);else if(!data)setMessage("لم يؤكد الخادم إلغاء المستند؛ ربما تغيرت حالته أو لا تملك الصلاحية.");else{setMessage("تم إلغاء المسودة وتحرير الحجوزات المرتبطة بها.");await loadData(false);}
   setSaving(false);
  };
+ useEffect(()=>bindDocumentKeyboardShortcuts({
+  kind,
+  focusSearch:()=>{const trigger=document.querySelector<HTMLButtonElement>(".topbar button[aria-label='بحث عام في شاشات زد']");trigger?.click();window.setTimeout(()=>document.querySelector<HTMLInputElement>(".command-palette input")?.focus(),0);},
+  preview:()=>{const selected=docs.find(d=>d.id===expandedDocId)||docs[0];if(selected)void toggleDetails(selected);},
+  post:()=>{const selected=docs.find(d=>d.id===expandedDocId)||docs.find(d=>d.status==="draft");if(selected)void postDocument(selected);},
+  addLine:()=>{setLines(old=>[...old,blankLine()]);window.setTimeout(()=>{const rows=document.querySelectorAll(".sales-invoice-lines tbody tr");rows[rows.length-1]?.querySelector<HTMLElement>("select")?.focus();},0);},
+  openMultiPicker:()=>setItemPickerOpen(true),
+  removeCurrentLine:()=>{const row=(document.activeElement as HTMLElement|null)?.closest("tr");const button=row?.querySelector<HTMLButtonElement>('button[title="حذف البند"]');if(button)button.click();},
+  openShortages:()=>{if(kind==="sale"&&documentType==="invoice")setOpenCampaign("shortages");else window.dispatchEvent(new CustomEvent("zed:document-command",{detail:{command:"customer-shortages",kind}}));},
+ }),[kind,documentType,docs,expandedDocId,postDocument,toggleDetails]);
+
  const filteredDocs=docs.filter(d=>{const statusText=d.status==="cancelled"?"ملغي":d.status==="draft"?"مسودة":d.status==="approved"?"معتمد":journalIds[d.id]?"مرحل مخزنيًا ومحاسبيًا":"مرحل مخزنيًا · محاسبة معلقة";const values=[d.document_number,partyOptions.find(p=>p.id===(kind==="sale"?d.customer_id:d.supplier_id))?.party_name||"",warehouses.find(w=>w.id===d.warehouse_id)?.warehouse_name||"",d.document_date,money(Number(d.grand_total)),statusText];return values.join(" ").toLowerCase().includes(query.toLowerCase())&&values.every((v,i)=>String(v??"").toLowerCase().includes((docColumnFilters[String(i)]||"").toLowerCase()));});
  const statusLabel=(d:Doc)=>d.status==="cancelled"?"ملغي":d.status==="draft"?"مسودة":d.status==="approved"?"معتمد":journalIds[d.id]?"مرحل مخزنيًا ومحاسبيًا":"مرحل مخزنيًا · محاسبة معلقة";
  return <section className="operation-workspace" dir="rtl">
