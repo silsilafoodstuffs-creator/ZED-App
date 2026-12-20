@@ -1,6 +1,7 @@
 import { Fragment,useEffect,useMemo,useState } from "react";
 import { CheckCircle2,Eye,FileText,Package,Plus,RefreshCw,RotateCcw,Save,ShoppingCart,ShoppingBag,Trash2 } from "lucide-react";
 import { supabase } from "./supabase";
+import { bindDocumentKeyboardShortcuts } from "./documentKeyboardShortcuts";
 
 type Kind="sale"|"purchase";
 type Item={id:string;item_code:string;item_name:string;base_unit:string;purchase_price:number;sale_price:number;tax_rate:number;discount_limit?:number};
@@ -369,6 +370,48 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   if(error)setMessage("تعذر إلغاء المسودة: "+error.message);else if(!data)setMessage("لم يؤكد الخادم إلغاء المستند؛ ربما تغيرت حالته أو لا تملك الصلاحية.");else{setMessage("تم إلغاء المسودة وتحرير الحجوزات المرتبطة بها.");await loadData(false);}
   setSaving(false);
  };
+ useEffect(()=>bindDocumentKeyboardShortcuts({
+  kind,
+  focusSearch:()=>window.dispatchEvent(new Event("zed:open-global-search")),
+  cycleUnit:()=>{
+   const row=(document.activeElement as HTMLElement|null)?.closest("tr");
+   const select=row?.querySelector<HTMLSelectElement>("select.cell-input:not(.item-name)");
+   if(!select||select.disabled||select.options.length<2)return;
+   select.selectedIndex=(select.selectedIndex+1)%select.options.length;
+   select.dispatchEvent(new Event("change",{bubbles:true}));
+   select.focus();
+  },
+  preview:()=>{
+   const selected=docs.find(doc=>doc.id===expandedDocId)||docs[0];
+   if(selected)void toggleDetails(selected);
+  },
+  post:()=>{
+   const selected=docs.find(doc=>doc.id===expandedDocId)||docs.find(doc=>doc.status==="draft");
+   if(selected)void postDocument(selected);
+  },
+  addLine:()=>{
+   if(!live||isQuotation)return;
+   setLines(old=>[...old,blankLine()]);
+   window.setTimeout(()=>{
+    const rows=document.querySelectorAll(".sales-invoice-lines tbody tr");
+    rows[rows.length-1]?.querySelector<HTMLElement>("select")?.focus();
+   },0);
+  },
+  openMultiPicker:()=>{if(live&&!isQuotation)setItemPickerOpen(true);},
+  removeCurrentLine:()=>{
+   const row=(document.activeElement as HTMLElement|null)?.closest("tr");
+   const remove=row?.querySelector<HTMLButtonElement>('button[title="حذف البند"]');
+   if(remove&&!remove.disabled)remove.click();
+  },
+  openShortages:()=>{
+   if(kind==="sale"&&documentType==="invoice")void openShortageArchive();
+   else setMessage("أرشيف نواقص العملاء متاح من فاتورة المبيعات.");
+  },
+  closeOverlay:()=>{
+   if(itemPickerOpen)setItemPickerOpen(false);
+   else if(openCampaign)setOpenCampaign("");
+  },
+ }),[kind,documentType,live,isQuotation,docs,expandedDocId,itemPickerOpen,openCampaign,postDocument,toggleDetails,openShortageArchive]);
  const filteredDocs=docs.filter(d=>{const statusText=d.status==="cancelled"?"ملغي":d.status==="draft"?"مسودة":d.status==="approved"?"معتمد":journalIds[d.id]?"مرحل مخزنيًا ومحاسبيًا":"مرحل مخزنيًا · محاسبة معلقة";const values=[d.document_number,partyOptions.find(p=>p.id===(kind==="sale"?d.customer_id:d.supplier_id))?.party_name||"",warehouses.find(w=>w.id===d.warehouse_id)?.warehouse_name||"",d.document_date,money(Number(d.grand_total)),statusText];return values.join(" ").toLowerCase().includes(query.toLowerCase())&&values.every((v,i)=>String(v??"").toLowerCase().includes((docColumnFilters[String(i)]||"").toLowerCase()));});
  const statusLabel=(d:Doc)=>d.status==="cancelled"?"ملغي":d.status==="draft"?"مسودة":d.status==="approved"?"معتمد":journalIds[d.id]?"مرحل مخزنيًا ومحاسبيًا":"مرحل مخزنيًا · محاسبة معلقة";
  return <section className="operation-workspace" dir="rtl">
