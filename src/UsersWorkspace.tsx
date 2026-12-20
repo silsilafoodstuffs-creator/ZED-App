@@ -400,6 +400,10 @@ export default function UsersWorkspace() {
           });
           if (inviteError) throw new Error("تم إنشاء سجل المستخدم، لكن تعذر إرسال/ربط حساب الدخول: " + inviteError.message);
           if (!inviteResult?.success) throw new Error(inviteResult?.message || "تم إنشاء السجل لكن تعذر ربط حساب الدخول.");
+          const { error: invitedMembershipError } = await supabase.from("erp_company_members").upsert({
+            company_id: companyId, user_id: inviteResult.auth_user_id, member_role: form.member_role, is_active: form.member_active
+          }, { onConflict: "company_id,user_id" });
+          if (invitedMembershipError) throw invitedMembershipError;
           if (form.permission_template_id) {
             const { error: profileError } = await supabase.from("erp_company_member_profiles").upsert({
               company_id: companyId, user_id: inviteResult.auth_user_id, display_name: form.name_ar.trim(),
@@ -428,6 +432,10 @@ export default function UsersWorkspace() {
           });
           if (inviteError) throw new Error("تم حفظ سجل المستخدم، لكن تعذر إرسال/ربط حساب الدخول: " + inviteError.message);
           if (!inviteResult?.success) throw new Error(inviteResult?.message || "تم حفظ السجل لكن تعذر ربط حساب الدخول.");
+          const { error: invitedMembershipError } = await supabase.from("erp_company_members").upsert({
+            company_id: companyId, user_id: inviteResult.auth_user_id, member_role: form.member_role, is_active: form.member_active
+          }, { onConflict: "company_id,user_id" });
+          if (invitedMembershipError) throw invitedMembershipError;
           if (form.permission_template_id) {
             const { error: profileError } = await supabase.from("erp_company_member_profiles").upsert({
               company_id: companyId, user_id: inviteResult.auth_user_id, display_name: form.name_ar.trim(),
