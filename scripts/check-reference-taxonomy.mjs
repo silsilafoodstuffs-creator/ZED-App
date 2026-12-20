@@ -17,6 +17,9 @@ const forbiddenFields = new Set([
   "supplier"
 ]);
 const activityKeys = new Set();
+const categoryKeysByActivity = new Map();
+const templateKeys = new Set();
+const templateNamesByActivity = new Map();
 let categoryCount = 0;
 let leafCount = 0;
 
@@ -54,16 +57,37 @@ for (const activity of taxonomy.activities) {
   };
 
   visit(activity.categories, 1);
+  categoryKeysByActivity.set(activity.key, keysInActivity);
 }
 
 const grocery = taxonomy.activities.find(activity => activity.key === "food-grocery");
 assert.ok(grocery, "Missing Egyptian grocery taxonomy");
 assert.equal(grocery.categories.length, expectedGroceryCategoryCount, "Unexpected number of grocery top-level categories");
+assert.ok(Array.isArray(taxonomy.product_templates), "Product templates must be an array");
+
+for (const template of taxonomy.product_templates) {
+  assert.ok(template.key && template.name_ar, "Every product template needs a key and Arabic name");
+  assert.ok(!templateKeys.has(template.key), `Duplicate product template key: ${template.key}`);
+  templateKeys.add(template.key);
+  assert.ok(activityKeys.has(template.activity_key), `Unknown activity for product template ${template.key}`);
+  assert.ok(
+    categoryKeysByActivity.get(template.activity_key)?.has(template.category_key),
+    `Unknown category for product template ${template.key}`
+  );
+  assert.ok(["mass", "volume", "count"].includes(template.unit_group), `Invalid unit group for ${template.key}`);
+  assert.ok(!Object.keys(template).some(key => forbiddenFields.has(key)), `Commercial data is not allowed in ${template.key}`);
+
+  const activityNames = templateNamesByActivity.get(template.activity_key) || new Set();
+  assert.ok(!activityNames.has(template.name_ar), `Duplicate generic product name: ${template.name_ar}`);
+  activityNames.add(template.name_ar);
+  templateNamesByActivity.set(template.activity_key, activityNames);
+}
 
 console.log(JSON.stringify({
   activities: activityKeys.size,
   groceryTopLevelCategories: grocery.categories.length,
   totalCategoryNodes: categoryCount,
   thirdLevelCategories: leafCount,
+  genericProductTemplates: templateKeys.size,
   referenceOnly: taxonomy.reference_only
 }, null, 2));

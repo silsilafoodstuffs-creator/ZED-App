@@ -22,7 +22,7 @@
         {"key":"flour-baking","name_ar":"الدقيق والنشا ومستلزمات الخبز","children":[
           {"key":"flour","name_ar":"الدقيق","children":[{"key":"wheat-flour","name_ar":"دقيق قمح"},{"key":"corn-flour","name_ar":"دقيق ذرة"}]},
           {"key":"starches","name_ar":"النشا","children":[{"key":"corn-starch","name_ar":"نشا ذرة"},{"key":"other-starch","name_ar":"أنواع نشا أخرى"}]},
-          {"key":"baking-aids","name_ar":"مستلزمات الخَبز","children":[{"key":"yeast","name_ar":"خميرة"},{"key":"baking-powder","name_ar":"بيكنج باودر"}]}
+          {"key":"baking-aids","name_ar":"مستلزمات الخَبز","children":[{"key":"yeast","name_ar":"خميرة"},{"key":"baking-powder","name_ar":"بيكنج باودر"},{"key":"vanilla","name_ar":"فانيليا"},{"key":"baking-decorations","name_ar":"مستلزمات تزيين الحلويات"}]}
         ]},
         {"key":"sugar-sweeteners","name_ar":"السكر والمحليات","children":[
           {"key":"sugar","name_ar":"السكر","children":[{"key":"white-sugar","name_ar":"سكر أبيض"},{"key":"brown-sugar","name_ar":"سكر بني"}]},
@@ -71,7 +71,7 @@
         {"key":"frozen-meat-poultry","name_ar":"اللحوم والدواجن والمنتجات المجمدة","children":[
           {"key":"frozen-meat","name_ar":"لحوم مجمدة","children":[{"key":"beef-frozen","name_ar":"لحوم حمراء مجمدة"},{"key":"processed-meat-frozen","name_ar":"لحوم مصنعة مجمدة"}]},
           {"key":"frozen-poultry","name_ar":"دواجن مجمدة","children":[{"key":"whole-poultry","name_ar":"دواجن كاملة"},{"key":"poultry-parts","name_ar":"قطع دواجن"}]},
-          {"key":"frozen-ready-food","name_ar":"أطعمة مجمدة جاهزة","children":[{"key":"frozen-vegetables","name_ar":"خضراوات مجمدة"},{"key":"frozen-ready-meals","name_ar":"وجبات جاهزة مجمدة"}]}
+          {"key":"frozen-ready-food","name_ar":"أطعمة مجمدة جاهزة","children":[{"key":"frozen-vegetables","name_ar":"خضراوات مجمدة"},{"key":"frozen-ready-meals","name_ar":"وجبات جاهزة مجمدة"},{"key":"frozen-potatoes","name_ar":"بطاطس ومنتجاتها مجمدة"}]}
         ]},
         {"key":"fresh-produce","name_ar":"الخضراوات والفواكه","children":[
           {"key":"fresh-vegetables","name_ar":"الخضراوات الطازجة","children":[{"key":"leafy-vegetables","name_ar":"خضراوات ورقية"},{"key":"root-vegetables","name_ar":"خضراوات جذرية"}]},
@@ -79,12 +79,13 @@
         ]},
         {"key":"bakery-biscuits","name_ar":"المخبوزات والخبز والبسكويت","children":[
           {"key":"bread","name_ar":"الخبز","children":[{"key":"local-bread","name_ar":"خبز طازج"},{"key":"packaged-bread","name_ar":"خبز معبأ"}]},
-          {"key":"biscuits","name_ar":"البسكويت","children":[{"key":"plain-biscuits","name_ar":"بسكويت سادة"},{"key":"filled-biscuits","name_ar":"بسكويت محشو"}]}
+          {"key":"biscuits","name_ar":"البسكويت","children":[{"key":"plain-biscuits","name_ar":"بسكويت سادة"},{"key":"filled-biscuits","name_ar":"بسكويت محشو"}]},
+          {"key":"cakes","name_ar":"الكيك","children":[{"key":"packaged-cakes","name_ar":"كيك معبأ"},{"key":"fresh-cakes","name_ar":"كيك طازج"}]}
         ]},
         {"key":"chocolate-candy-snacks","name_ar":"الشوكولاتة والحلوى والسناكس","children":[
           {"key":"chocolate","name_ar":"الشوكولاتة","children":[{"key":"chocolate-bars","name_ar":"ألواح شوكولاتة"},{"key":"chocolate-boxes","name_ar":"شوكولاتة مشكلة"}]},
           {"key":"candy","name_ar":"الحلوى","children":[{"key":"hard-candy","name_ar":"حلوى صلبة"},{"key":"chewing-gum","name_ar":"علكة"}]},
-          {"key":"snacks","name_ar":"السناكس","children":[{"key":"crisps","name_ar":"رقائق بطاطس"},{"key":"salty-snacks","name_ar":"مقرمشات مالحة"}]}
+          {"key":"snacks","name_ar":"السناكس","children":[{"key":"crisps","name_ar":"رقائق بطاطس"},{"key":"salty-snacks","name_ar":"مقرمشات مالحة"},{"key":"nuts","name_ar":"مكسرات"}]}
         ]},
         {"key":"baby-products","name_ar":"منتجات الأطفال والرضع","children":[
           {"key":"baby-food","name_ar":"أغذية الأطفال","children":[{"key":"infant-food","name_ar":"أغذية رضّع"},{"key":"baby-cereals","name_ar":"حبوب أطفال"}]},
@@ -96,11 +97,11 @@
         ]},
         {"key":"cleaning-detergents","name_ar":"المنظفات ومساحيق الغسيل","children":[
           {"key":"laundry","name_ar":"غسيل الملابس","children":[{"key":"laundry-powder","name_ar":"مسحوق غسيل"},{"key":"fabric-care","name_ar":"منعمات ومبيضات"}]},
-          {"key":"surface-cleaning","name_ar":"تنظيف الأسطح","children":[{"key":"floor-cleaners","name_ar":"منظفات أرضيات"},{"key":"dishwashing","name_ar":"منظفات أطباق"}]}
+          {"key":"surface-cleaning","name_ar":"تنظيف الأسطح","children":[{"key":"floor-cleaners","name_ar":"منظفات أرضيات"},{"key":"dishwashing","name_ar":"منظفات أطباق"},{"key":"air-fresheners","name_ar":"معطرات الجو"},{"key":"disinfectants","name_ar":"مطهرات"}]}
         ]},
         {"key":"personal-hygiene","name_ar":"أدوات النظافة الشخصية","children":[
           {"key":"oral-care","name_ar":"العناية بالفم","children":[{"key":"toothpaste","name_ar":"معجون أسنان"},{"key":"toothbrushes","name_ar":"فرش أسنان"}]},
-          {"key":"body-care","name_ar":"العناية بالجسم","children":[{"key":"soap","name_ar":"صابون"},{"key":"deodorants","name_ar":"مزيلات رائحة"}]}
+          {"key":"body-care","name_ar":"العناية بالجسم","children":[{"key":"soap","name_ar":"صابون"},{"key":"deodorants","name_ar":"مزيلات رائحة"},{"key":"shaving-products","name_ar":"منتجات الحلاقة"}]}
         ]},
         {"key":"hair-skin-care","name_ar":"الشامبو والصابون والعناية","children":[
           {"key":"hair-care","name_ar":"العناية بالشعر","children":[{"key":"shampoo","name_ar":"شامبو"},{"key":"conditioner","name_ar":"بلسم"}]},
@@ -182,5 +183,115 @@
     {"key":"other-activities","name_ar":"أنشطة أخرى","categories":[
       {"key":"unclassified-goods","name_ar":"أصناف غير مصنفة","children":[{"key":"other-products","name_ar":"منتجات أخرى","children":[{"key":"other-consumer-goods","name_ar":"سلع استهلاكية أخرى"},{"key":"other-business-goods","name_ar":"مستلزمات أعمال أخرى"}]},{"key":"other-services","name_ar":"خدمات أخرى","children":[{"key":"other-professional-services","name_ar":"خدمات مهنية أخرى"},{"key":"other-commercial-services","name_ar":"خدمات تجارية أخرى"}]}]}
     ]}
+  ],
+  "product_catalog_policy": "نماذج أصناف عامة غير تجارية لتجهيز كتالوج المنشأة. ليست أصنافًا محفوظة ولا تحمل علامة أو شركة أو موردًا أو سعرًا أو باركودًا أو رصيدًا. الوحدة إرشادية؛ راجع العبوة الفعلية ومعامل التحويل قبل إنشاء صنف تشغيلي.",
+  "product_templates": [
+    {"key":"white-rice","activity_key":"food-grocery","category_key":"rice-long-grain","name_ar":"أرز أبيض طويل الحبة","unit_group":"mass"},
+    {"key":"short-grain-rice","activity_key":"food-grocery","category_key":"rice-short-grain","name_ar":"أرز قصير الحبة","unit_group":"mass"},
+    {"key":"parboiled-rice","activity_key":"food-grocery","category_key":"rice-parboiled","name_ar":"أرز مبخر","unit_group":"mass"},
+    {"key":"broken-rice","activity_key":"food-grocery","category_key":"rice-short-grain","name_ar":"أرز مجروش","unit_group":"mass"},
+    {"key":"bulgur","activity_key":"food-grocery","category_key":"bulgur","name_ar":"برغل","unit_group":"mass"},
+    {"key":"oats","activity_key":"food-grocery","category_key":"oats","name_ar":"شوفان","unit_group":"mass"},
+    {"key":"red-lentils","activity_key":"food-grocery","category_key":"lentils","name_ar":"عدس أحمر","unit_group":"mass"},
+    {"key":"brown-lentils","activity_key":"food-grocery","category_key":"lentils","name_ar":"عدس بني","unit_group":"mass"},
+    {"key":"dry-fava-beans","activity_key":"food-grocery","category_key":"beans-dry","name_ar":"فول جاف","unit_group":"mass"},
+    {"key":"dry-white-beans","activity_key":"food-grocery","category_key":"beans-dry","name_ar":"فاصوليا بيضاء جافة","unit_group":"mass"},
+    {"key":"dry-black-eyed-peas","activity_key":"food-grocery","category_key":"chickpeas-peas","name_ar":"لوبيا جافة","unit_group":"mass"},
+    {"key":"dry-chickpeas","activity_key":"food-grocery","category_key":"chickpeas-peas","name_ar":"حمص جاف","unit_group":"mass"},
+    {"key":"spaghetti-pasta","activity_key":"food-grocery","category_key":"spaghetti","name_ar":"مكرونة اسباجيتي","unit_group":"mass"},
+    {"key":"linguine-pasta","activity_key":"food-grocery","category_key":"linguine","name_ar":"مكرونة لينجويني","unit_group":"mass"},
+    {"key":"penne-pasta","activity_key":"food-grocery","category_key":"penne","name_ar":"مكرونة بيني","unit_group":"mass"},
+    {"key":"shell-pasta","activity_key":"food-grocery","category_key":"screws-shells","name_ar":"مكرونة أصداف","unit_group":"mass"},
+    {"key":"vermicelli","activity_key":"food-grocery","category_key":"vermicelli","name_ar":"شعرية","unit_group":"mass"},
+    {"key":"lasagna-sheets","activity_key":"food-grocery","category_key":"lasagna","name_ar":"شرائح لازانيا","unit_group":"mass"},
+    {"key":"wheat-flour","activity_key":"food-grocery","category_key":"wheat-flour","name_ar":"دقيق قمح","unit_group":"mass"},
+    {"key":"corn-flour","activity_key":"food-grocery","category_key":"corn-flour","name_ar":"دقيق ذرة","unit_group":"mass"},
+    {"key":"corn-starch","activity_key":"food-grocery","category_key":"corn-starch","name_ar":"نشا ذرة","unit_group":"mass"},
+    {"key":"dry-yeast","activity_key":"food-grocery","category_key":"yeast","name_ar":"خميرة جافة","unit_group":"mass"},
+    {"key":"baking-powder","activity_key":"food-grocery","category_key":"baking-powder","name_ar":"بيكنج بودر","unit_group":"mass"},
+    {"key":"white-sugar","activity_key":"food-grocery","category_key":"white-sugar","name_ar":"سكر أبيض","unit_group":"mass"},
+    {"key":"brown-sugar","activity_key":"food-grocery","category_key":"brown-sugar","name_ar":"سكر بني","unit_group":"mass"},
+    {"key":"vegetable-cooking-oil","activity_key":"food-grocery","category_key":"vegetable-oil","name_ar":"زيت طعام نباتي","unit_group":"volume"},
+    {"key":"olive-oil","activity_key":"food-grocery","category_key":"olive-oil","name_ar":"زيت زيتون","unit_group":"volume"},
+    {"key":"vegetable-ghee","activity_key":"food-grocery","category_key":"vegetable-ghee","name_ar":"سمن نباتي","unit_group":"mass"},
+    {"key":"butter","activity_key":"food-grocery","category_key":"butter","name_ar":"زبدة","unit_group":"mass"},
+    {"key":"tomato-ketchup","activity_key":"food-grocery","category_key":"ketchup","name_ar":"كاتشب","unit_group":"mass"},
+    {"key":"cooking-tomato-sauce","activity_key":"food-grocery","category_key":"cooking-tomato-sauce","name_ar":"صلصة طماطم للطهي","unit_group":"mass"},
+    {"key":"mayonnaise","activity_key":"food-grocery","category_key":"mayonnaise","name_ar":"مايونيز","unit_group":"mass"},
+    {"key":"mustard","activity_key":"food-grocery","category_key":"mustard","name_ar":"خردل","unit_group":"mass"},
+    {"key":"white-vinegar","activity_key":"food-grocery","category_key":"white-vinegar","name_ar":"خل أبيض","unit_group":"volume"},
+    {"key":"table-salt","activity_key":"food-grocery","category_key":"single-spices","name_ar":"ملح طعام","unit_group":"mass"},
+    {"key":"ground-cumin","activity_key":"food-grocery","category_key":"single-spices","name_ar":"كمون مطحون","unit_group":"mass"},
+    {"key":"ground-black-pepper","activity_key":"food-grocery","category_key":"single-spices","name_ar":"فلفل أسود مطحون","unit_group":"mass"},
+    {"key":"mixed-spices","activity_key":"food-grocery","category_key":"spice-blends","name_ar":"خلطة توابل","unit_group":"mass"},
+    {"key":"stock-cubes","activity_key":"food-grocery","category_key":"spice-blends","name_ar":"مكعبات مرقة","unit_group":"count"},
+    {"key":"black-tea","activity_key":"food-grocery","category_key":"black-tea","name_ar":"شاي أسود","unit_group":"mass"},
+    {"key":"herbal-infusion","activity_key":"food-grocery","category_key":"herbal-tea","name_ar":"أعشاب ومشروبات ساخنة","unit_group":"count"},
+    {"key":"ground-coffee","activity_key":"food-grocery","category_key":"ground-coffee","name_ar":"قهوة مطحونة","unit_group":"mass"},
+    {"key":"instant-coffee","activity_key":"food-grocery","category_key":"instant-coffee","name_ar":"قهوة سريعة التحضير","unit_group":"mass"},
+    {"key":"cocoa-powder","activity_key":"food-grocery","category_key":"cocoa","name_ar":"كاكاو","unit_group":"mass"},
+    {"key":"still-water","activity_key":"food-grocery","category_key":"still-water","name_ar":"مياه شرب غير غازية","unit_group":"volume"},
+    {"key":"sparkling-water","activity_key":"food-grocery","category_key":"sparkling-water","name_ar":"مياه غازية","unit_group":"volume"},
+    {"key":"fruit-juice","activity_key":"food-grocery","category_key":"ready-juice","name_ar":"عصير فواكه","unit_group":"volume"},
+    {"key":"carbonated-drink","activity_key":"food-grocery","category_key":"carbonated-drinks","name_ar":"مشروب غازي","unit_group":"volume"},
+    {"key":"fresh-milk","activity_key":"food-grocery","category_key":"fresh-milk","name_ar":"لبن طازج","unit_group":"volume"},
+    {"key":"long-life-milk","activity_key":"food-grocery","category_key":"shelf-stable-milk","name_ar":"لبن معقم طويل الأجل","unit_group":"volume"},
+    {"key":"white-cheese","activity_key":"food-grocery","category_key":"white-cheese","name_ar":"جبن أبيض","unit_group":"mass"},
+    {"key":"processed-cheese","activity_key":"food-grocery","category_key":"processed-cheese","name_ar":"جبن مطبوخ","unit_group":"mass"},
+    {"key":"yogurt-plain","activity_key":"food-grocery","category_key":"plain-yogurt","name_ar":"زبادي سادة","unit_group":"count"},
+    {"key":"yogurt-fruit","activity_key":"food-grocery","category_key":"flavored-yogurt","name_ar":"زبادي بالفواكه","unit_group":"count"},
+    {"key":"cream","activity_key":"food-grocery","category_key":"cream","name_ar":"قشطة وكريمة","unit_group":"mass"},
+    {"key":"canned-fava-beans","activity_key":"food-grocery","category_key":"beans-prepared","name_ar":"فول معلب","unit_group":"mass"},
+    {"key":"canned-white-beans","activity_key":"food-grocery","category_key":"beans-canned","name_ar":"فاصوليا معلبة","unit_group":"mass"},
+    {"key":"canned-corn","activity_key":"food-grocery","category_key":"corn-canned","name_ar":"ذرة معلبة","unit_group":"mass"},
+    {"key":"canned-tuna-oil","activity_key":"food-grocery","category_key":"tuna-oil","name_ar":"تونة معلبة بالزيت","unit_group":"mass"},
+    {"key":"canned-tuna-water","activity_key":"food-grocery","category_key":"tuna-water","name_ar":"تونة معلبة بالماء","unit_group":"mass"},
+    {"key":"canned-sardines","activity_key":"food-grocery","category_key":"sardines","name_ar":"سردين معلب","unit_group":"mass"},
+    {"key":"frozen-beef","activity_key":"food-grocery","category_key":"beef-frozen","name_ar":"لحوم حمراء مجمدة","unit_group":"mass"},
+    {"key":"frozen-whole-poultry","activity_key":"food-grocery","category_key":"whole-poultry","name_ar":"دواجن مجمدة كاملة","unit_group":"mass"},
+    {"key":"frozen-poultry-parts","activity_key":"food-grocery","category_key":"poultry-parts","name_ar":"قطع دواجن مجمدة","unit_group":"mass"},
+    {"key":"frozen-vegetables","activity_key":"food-grocery","category_key":"frozen-vegetables","name_ar":"خضراوات مجمدة","unit_group":"mass"},
+    {"key":"frozen-potato-products","activity_key":"food-grocery","category_key":"frozen-potatoes","name_ar":"منتجات بطاطس مجمدة","unit_group":"mass"},
+    {"key":"fresh-leafy-vegetables","activity_key":"food-grocery","category_key":"leafy-vegetables","name_ar":"خضراوات ورقية طازجة","unit_group":"mass"},
+    {"key":"fresh-root-vegetables","activity_key":"food-grocery","category_key":"root-vegetables","name_ar":"خضراوات جذرية طازجة","unit_group":"mass"},
+    {"key":"fresh-citrus","activity_key":"food-grocery","category_key":"citrus-fruit","name_ar":"موالح طازجة","unit_group":"mass"},
+    {"key":"fresh-seasonal-fruit","activity_key":"food-grocery","category_key":"seasonal-fruit","name_ar":"فواكه موسمية طازجة","unit_group":"mass"},
+    {"key":"fresh-bread","activity_key":"food-grocery","category_key":"local-bread","name_ar":"خبز طازج","unit_group":"count"},
+    {"key":"packaged-toast","activity_key":"food-grocery","category_key":"packaged-bread","name_ar":"توست معبأ","unit_group":"count"},
+    {"key":"plain-biscuits","activity_key":"food-grocery","category_key":"plain-biscuits","name_ar":"بسكويت سادة","unit_group":"mass"},
+    {"key":"filled-biscuits","activity_key":"food-grocery","category_key":"filled-biscuits","name_ar":"بسكويت محشو","unit_group":"mass"},
+    {"key":"cake","activity_key":"food-grocery","category_key":"packaged-cakes","name_ar":"كيك معبأ","unit_group":"count"},
+    {"key":"chocolate-bars","activity_key":"food-grocery","category_key":"chocolate-bars","name_ar":"ألواح شوكولاتة","unit_group":"count"},
+    {"key":"hard-candy","activity_key":"food-grocery","category_key":"hard-candy","name_ar":"حلوى صلبة","unit_group":"mass"},
+    {"key":"chewing-gum","activity_key":"food-grocery","category_key":"chewing-gum","name_ar":"لبان","unit_group":"count"},
+    {"key":"potato-crisps","activity_key":"food-grocery","category_key":"crisps","name_ar":"رقائق بطاطس","unit_group":"mass"},
+    {"key":"salty-snacks","activity_key":"food-grocery","category_key":"salty-snacks","name_ar":"مقرمشات مالحة","unit_group":"mass"},
+    {"key":"mixed-nuts","activity_key":"food-grocery","category_key":"nuts","name_ar":"مكسرات للتجزئة","unit_group":"mass"},
+    {"key":"infant-food","activity_key":"food-grocery","category_key":"infant-food","name_ar":"غذاء أطفال","unit_group":"mass"},
+    {"key":"baby-cereal","activity_key":"food-grocery","category_key":"baby-cereals","name_ar":"حبوب أطفال","unit_group":"mass"},
+    {"key":"diapers","activity_key":"food-grocery","category_key":"diapers","name_ar":"حفاضات أطفال","unit_group":"count"},
+    {"key":"baby-wipes","activity_key":"food-grocery","category_key":"baby-wipes","name_ar":"مناديل أطفال","unit_group":"count"},
+    {"key":"facial-tissues","activity_key":"food-grocery","category_key":"facial-tissues","name_ar":"مناديل وجه","unit_group":"count"},
+    {"key":"toilet-tissue","activity_key":"food-grocery","category_key":"toilet-tissue","name_ar":"ورق تواليت","unit_group":"count"},
+    {"key":"paper-towels","activity_key":"food-grocery","category_key":"paper-towels","name_ar":"مناشف مطبخ ورقية","unit_group":"count"},
+    {"key":"laundry-powder","activity_key":"food-grocery","category_key":"laundry-powder","name_ar":"مسحوق غسيل","unit_group":"mass"},
+    {"key":"fabric-softener","activity_key":"food-grocery","category_key":"fabric-care","name_ar":"منعم أقمشة","unit_group":"volume"},
+    {"key":"dishwashing-liquid","activity_key":"food-grocery","category_key":"dishwashing","name_ar":"سائل غسيل أطباق","unit_group":"volume"},
+    {"key":"floor-cleaner","activity_key":"food-grocery","category_key":"floor-cleaners","name_ar":"منظف أرضيات","unit_group":"volume"},
+    {"key":"bathroom-cleaner","activity_key":"food-grocery","category_key":"surface-cleaning","name_ar":"منظف حمامات","unit_group":"volume"},
+    {"key":"air-freshener","activity_key":"food-grocery","category_key":"air-fresheners","name_ar":"معطر جو","unit_group":"volume"},
+    {"key":"soap","activity_key":"food-grocery","category_key":"soap","name_ar":"صابون","unit_group":"count"},
+    {"key":"shampoo","activity_key":"food-grocery","category_key":"shampoo","name_ar":"شامبو","unit_group":"volume"},
+    {"key":"conditioner","activity_key":"food-grocery","category_key":"conditioner","name_ar":"بلسم شعر","unit_group":"volume"},
+    {"key":"toothpaste","activity_key":"food-grocery","category_key":"toothpaste","name_ar":"معجون أسنان","unit_group":"mass"},
+    {"key":"toothbrush","activity_key":"food-grocery","category_key":"toothbrushes","name_ar":"فرشاة أسنان","unit_group":"count"},
+    {"key":"deodorant","activity_key":"food-grocery","category_key":"deodorants","name_ar":"مزيل رائحة","unit_group":"count"},
+    {"key":"moisturizer","activity_key":"food-grocery","category_key":"moisturizers","name_ar":"مرطب بشرة","unit_group":"mass"},
+    {"key":"razor","activity_key":"food-grocery","category_key":"shaving-products","name_ar":"مستلزمات حلاقة","unit_group":"count"},
+    {"key":"food-wrap","activity_key":"food-grocery","category_key":"food-wrap","name_ar":"غلاف حفظ الطعام","unit_group":"count"},
+    {"key":"aluminum-foil","activity_key":"food-grocery","category_key":"foil-bags","name_ar":"رقائق ألومنيوم للاستخدام المنزلي","unit_group":"count"},
+    {"key":"shopping-bags","activity_key":"food-grocery","category_key":"shopping-bags","name_ar":"أكياس تسوق","unit_group":"count"},
+    {"key":"food-containers","activity_key":"food-grocery","category_key":"food-containers","name_ar":"حاويات طعام","unit_group":"count"},
+    {"key":"disposable-cups","activity_key":"food-grocery","category_key":"disposable-cups","name_ar":"أكواب استخدام واحد","unit_group":"count"}
   ]
 }
