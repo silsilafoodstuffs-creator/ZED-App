@@ -40,7 +40,9 @@ test("reference taxonomy is browsable and remains separate from company data", a
   await expect(page.getByRole("heading", { name: "المخازن والأصناف" })).toBeVisible();
   await expect(page.getByLabel("اسم الصنف *")).toHaveValue("تونة معلبة بالزيت");
   await expect(page.getByLabel("الفئة الثانوية *")).toHaveValue("");
-  await expect(page.getByLabel("سعر الشراء")).toHaveValue("0");
+  await expect(page.getByLabel("الوحدة الأساسية *")).toHaveValue("");
+  await expect(page.getByLabel("سعر الشراء")).toHaveValue("");
+  await expect(page.getByLabel("سعر البيع")).toHaveValue("");
   await expect(page.getByText(/المسار المقترح: المواد الغذائية والمشروبات \/ التونة والأسماك المعلبة \/ التونة \/ تونة بالزيت/)).toBeVisible();
   expect(restMutations).toEqual([]);
 });
