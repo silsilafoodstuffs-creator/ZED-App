@@ -450,7 +450,7 @@ export default function UsersWorkspace() {
   const createSubUser = async () => {
     if(!supabase||!companyId||!selected)return;
     if(!selected.auth_user_id){setMessage("يجب ربط المستخدم الرئيسي بحساب دخول أولًا.");return;}
-    if(!(selected.login_username||selected.name_en)){setMessage("أدخل المسمى الإنجليزي واسم الدخول للمستخدم الرئيسي.");return;}
+    if(!selected.login_username){setMessage("احفظ اسم الدخول الداخلي للمستخدم الرئيسي أولًا، ثم أنشئ المستخدم الفرعي.");return;}
     if(!childNameAr.trim()||!childNameEn.trim()||!(/^[A-Za-z][A-Za-z0-9._-]*$/.test(childNameEn.trim()))){setMessage("أدخل الاسم العربي والمسمى الإنجليزي الصحيح للمستخدم الفرعي.");return;}
     if(childPassword.length<8||childPassword!==childPasswordConfirm){setMessage("كلمة المرور يجب ألا تقل عن 8 أحرف ويجب أن تتطابق مع التأكيد.");return;}
     const parentRows=selectedUserPermissionRows.filter(r=>r.can_access);
