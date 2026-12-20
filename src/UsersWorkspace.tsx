@@ -178,13 +178,19 @@ export default function UsersWorkspace() {
     setSavingPermissionId(row.id + ":" + String(key));
     setMessage("");
     try {
+      const patch: Record<string, boolean | string> = { [key]: value, updated_at: new Date().toISOString() };
+      if (key === "can_access" && !value) {
+        for (const [field] of permissionLabels) if (field !== "can_access") patch[field] = false;
+      } else if (key !== "can_access" && value) {
+        patch.can_access = true;
+      }
       const { data, error } = await supabase.from("erp_user_permission_matrix")
-        .update({ [key]: value, updated_at: new Date().toISOString() })
+        .update(patch)
         .eq("id", row.id).eq("company_id", companyId)
         .select("id").maybeSingle();
       if (error) throw error;
       if (!data) throw new Error("لم يتم حفظ الصلاحية؛ تحقق من صلاحيات الوصول.");
-      setMatrix(current => current.map(item => item.id === row.id ? { ...item, [key]: value } : item));
+      setMatrix(current => current.map(item => item.id === row.id ? { ...item, ...patch } : item));
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "تعذر حفظ الصلاحية.");
     } finally {
@@ -289,7 +295,7 @@ export default function UsersWorkspace() {
       menu_name: rule.menu_name,
       submenu_name: rule.submenu_name || "",
       page_name: rule.page_name,
-      can_access: rule.can_access === true,
+      can_access: rule.can_access === true || ["can_add","can_save","can_edit","can_delete","can_refresh","can_preview","can_print","can_import_excel","can_export_excel","can_print_pdf","show_in_quick_tasks"].some(field => rule[field] === true),
       can_add: rule.can_add === true,
       can_save: rule.can_save === true,
       can_edit: rule.can_edit === true,
@@ -692,10 +698,16 @@ export default function UsersWorkspace() {
     if (!supabase || !companyId || !row.id) return;
     setSavingPermissionId(row.id + ":" + String(key));
     try {
-      const { data, error } = await supabase.from("erp_permission_template_rules").update({ [key]: value, updated_at: new Date().toISOString() }).eq("id", row.id).eq("company_id", companyId).select("id").maybeSingle();
+      const patch: Record<string, boolean | string> = { [key]: value, updated_at: new Date().toISOString() };
+      if (key === "can_access" && !value) {
+        for (const [field] of permissionLabels) if (field !== "can_access") patch[field] = false;
+      } else if (key !== "can_access" && value) {
+        patch.can_access = true;
+      }
+      const { data, error } = await supabase.from("erp_permission_template_rules").update(patch).eq("id", row.id).eq("company_id", companyId).select("id").maybeSingle();
       if (error) throw error;
       if (!data) throw new Error("لم يتم حفظ قاعدة القالب.");
-      setRules(current => current.map(item => item.id === row.id ? { ...item, [key]: value } : item));
+      setRules(current => current.map(item => item.id === row.id ? { ...item, ...patch } : item));
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ قاعدة القالب."); }
     finally { setSavingPermissionId(""); }
   };
