@@ -1,6 +1,6 @@
 import { useCallback,useEffect,useMemo,useState } from "react";
 import { supabase } from "./supabase";
-import { ClipboardList,RefreshCw,CheckCircle2,AlertCircle,FilePlus,PackageCheck, Ban,Eye,ShieldCheck } from "lucide-react";
+import { ClipboardList,RefreshCw,CheckCircle2,AlertCircle,FilePlus,Eye,ShieldCheck } from "lucide-react";
 
 type Party={id:string;party_code:string;party_name:string;party_kind:string;can_be_customer:boolean;can_be_supplier:boolean};
 type Warehouse={id:string;warehouse_name:string;branch_id:string};
@@ -49,7 +49,7 @@ export default function PurchaseOrderWorkspace(){
   setSuppliers((p.data||[]) as Party[]);setWarehouses((w.data||[]) as Warehouse[]);
   const usedSourceIds=new Set<string>((o.data||[]).flatMap((order:any)=>order.source_document_ids||[]));
   const availableSources=((s.data||[]) as SupplyDoc[]).filter(source=>!usedSourceIds.has(source.id));
-  setSupplyDocs((s.data||[]) as SupplyDoc[]);setOrders((o.data||[]) as PurchaseOrder[]);
+  setSupplyDocs((s.data||[]) as SupplyDoc[]);setOrders(((o.data||[]) as PurchaseOrder[]).filter(order=>Array.isArray(order.source_document_ids)&&order.source_document_ids.length>0));
   setSelectedSourceId(old=>availableSources.some(source=>source.id===old)?old:(availableSources[0]?.id||""));
   setLoading(false);
  },[companyId,live]);
@@ -96,7 +96,7 @@ export default function PurchaseOrderWorkspace(){
    company_id:companyId,branch_id:selectedSource.branch_id||warehouse.branch_id,warehouse_id:selectedSource.warehouse_id,
    supplier_id:selectedSource.supplier_id,document_date:new Date().toISOString().slice(0,10),
    document_type:"order",status:"draft",subtotal:0,discount_total:0,tax_total:0,grand_total:0,paid_total:0,
-   auto_number:Date.now(),created_by:userId,is_demo_data:false,source_document_ids:[selectedSource.id],notes:notes.trim()||null
+   created_by:userId,is_demo_data:false,source_document_ids:[selectedSource.id],notes:notes.trim()||null
   };
   const {data:doc,error:headerError}=await supabase.from("erp_purchase_documents").insert(header).select("id,document_number").single();
   if(headerError||!doc){setError("تعذر إنشاء أمر الشراء: "+(headerError?.message||"لم يرجع رقم المستند."));setSaving(false);return;}
@@ -112,28 +112,6 @@ export default function PurchaseOrderWorkspace(){
   setNotes("");await loadData();setSaving(false);
  };
 
- const approve=async(doc:PurchaseOrder)=>{
-  if(!supabase||!canManage||doc.status!=="draft")return;
-  if(!window.confirm("اعتماد أمر الشراء "+doc.document_number+"؟ لن يؤدي الاعتماد إلى حركة مخزنية أو قيد محاسبي."))return;
-  setSaving(true);setError("");setNotice("");
-  const {data,error:rpcError}=await supabase.from("erp_purchase_documents").update({status:"approved",updated_at:new Date().toISOString()}).eq("id",doc.id).eq("company_id",companyId).eq("document_type","order").eq("status","draft").select("id").maybeSingle();
-  if(rpcError)setError("تعذر اعتماد أمر الشراء: "+rpcError.message);
-  else if(!data)setError("لم يتم الاعتماد؛ ربما تغيرت حالة المستند أو لم تعد تملك صلاحية تعديله.");
-  else{setNotice("تم اعتماد أمر الشراء "+doc.document_number+".");await loadData();}
-  setSaving(false);
- };
-
- const cancel=async(doc:PurchaseOrder)=>{
-  if(!supabase||!canManage||doc.status!=="draft")return;
-  if(!window.confirm("إلغاء مسودة أمر الشراء "+doc.document_number+"؟"))return;
-  setSaving(true);setError("");setNotice("");
-  const {data,error:rpcError}=await supabase.from("erp_purchase_documents").update({status:"cancelled",updated_at:new Date().toISOString()}).eq("id",doc.id).eq("company_id",companyId).eq("status","draft").select("id").maybeSingle();
-  if(rpcError)setError("تعذر إلغاء المسودة: "+rpcError.message);
-  else if(!data)setError("لم يتم الإلغاء؛ ربما تغيرت حالة المستند.");
-  else{setNotice("تم إلغاء المسودة "+doc.document_number+".");await loadData();}
-  setSaving(false);
- };
-
  const toggleDetails=async(doc:PurchaseOrder)=>{
   if(detailsId===doc.id){setDetailsId("");return;}
   setDetailsId(doc.id);setDetails([]);setDetailsLoading(true);
@@ -147,7 +125,8 @@ export default function PurchaseOrderWorkspace(){
   setDetailsLoading(false);
  };
 
- if(preview)return <section className="purchase-orders" dir="rtl"><header><ClipboardList/><div><h2>أوامر الشراء</h2><p>إنشاء واعتماد أوامر الشراء المرتبطة بمستندات التوريد.</p></div></header><div className="purchase-orders-guard" role="status"><ShieldCheck/> وضع المعاينة للقراءة فقط؛ لا يمكن إنشاء أو اعتماد مستندات شراء حقيقية.</div><div className="purchase-orders-empty"><h3>أوامر الشراء المسجلة</h3><p>لا يتم تحميل بيانات المنشأة أو عرض مستنداتها الحقيقية في وضع المعاينة.</p></div></section>;
+ if(preview)return <section className="purchase-orders" dir="rtl"><header><ClipboardList/><div><h2>أوامر الشراء</h2><p>إنشاء واعتماد أوامر الشراء المرتبطة بمستندات التوريد.</p></div></header><div className="purchase-orders-note"><AlertCircle size={17}/> أمر الشراء المرتبط بمستند التوريد يُحفظ كمسودة فقط. الاعتماد أو الإلغاء يحتاج إجراءً خادميًا مخصصًا؛ لا يتم تغيير الحالة مباشرة من الواجهة أو تجاوز سياسات قاعدة البيانات.</div>
+  <div className="purchase-orders-guard" role="status"><ShieldCheck/> وضع المعاينة للقراءة فقط؛ لا يمكن إنشاء أو اعتماد مستندات شراء حقيقية.</div><div className="purchase-orders-empty"><h3>أوامر الشراء المسجلة</h3><p>لا يتم تحميل بيانات المنشأة أو عرض مستنداتها الحقيقية في وضع المعاينة.</p></div></section>;
  if(!live)return <section className="purchase-orders" dir="rtl"><header><ClipboardList/><div><h2>أوامر الشراء</h2><p>إنشاء واعتماد أوامر الشراء المرتبطة بمستندات التوريد.</p></div></header><div className="purchase-orders-guard" role="alert">سجّل الدخول إلى المنشأة لفتح أوامر الشراء الحقيقية.</div></section>;
 
  return <section className="purchase-orders" dir="rtl">
@@ -164,7 +143,7 @@ export default function PurchaseOrderWorkspace(){
   {error&&<div className="purchase-orders-error" role="alert">{error}</div>}
   {notice&&<div className="purchase-orders-success" role="status"><CheckCircle2 size={16}/>{notice}</div>}
   <div className="purchase-orders-list-head"><h3>أوامر الشراء المسجلة</h3><button type="button" onClick={()=>void loadData()} disabled={loading}><RefreshCw size={15}/> تحديث</button></div>
-  {loading?<div className="purchase-orders-empty">جارٍ تحميل أوامر الشراء...</div>:orders.length?<div className="purchase-orders-table-wrap"><table><thead><tr><th>رقم الأمر</th><th>التاريخ</th><th>المورد</th><th>مستند التوريد</th><th>المخزن</th><th>الإجمالي</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>{orders.map(doc=><tr key={doc.id}><td>{doc.document_number}</td><td>{dateLabel(doc.document_date)}</td><td>{supplierMap.get(doc.supplier_id)||"—"}</td><td>{(doc.source_document_ids||[]).map(id=>sourceMap.get(id)||"مستند مصدر").join("، ")||"—"}</td><td>{warehouseMap.get(doc.warehouse_id)||"—"}</td><td>{money(Number(doc.grand_total))} ج.م</td><td><span className={"purchase-order-status "+doc.status}>{statusLabel(doc.status)}</span></td><td className="purchase-orders-actions"><button type="button" onClick={()=>void toggleDetails(doc)}><Eye size={14}/> البنود</button>{canManage&&doc.status==="draft"&&<><button type="button" onClick={()=>void approve(doc)} disabled={saving}><PackageCheck size={14}/> اعتماد</button><button type="button" onClick={()=>void cancel(doc)} disabled={saving}><Ban size={14}/> إلغاء</button></>}</td></tr>)}</tbody></table>
+  {loading?<div className="purchase-orders-empty">جارٍ تحميل أوامر الشراء...</div>:orders.length?<div className="purchase-orders-table-wrap"><table><thead><tr><th>رقم الأمر</th><th>التاريخ</th><th>المورد</th><th>مستند التوريد</th><th>المخزن</th><th>الإجمالي</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>{orders.map(doc=><tr key={doc.id}><td>{doc.document_number}</td><td>{dateLabel(doc.document_date)}</td><td>{supplierMap.get(doc.supplier_id)||"—"}</td><td>{(doc.source_document_ids||[]).map(id=>sourceMap.get(id)||"مستند مصدر").join("، ")||"—"}</td><td>{warehouseMap.get(doc.warehouse_id)||"—"}</td><td>{money(Number(doc.grand_total))} ج.م</td><td><span className={"purchase-order-status "+doc.status}>{statusLabel(doc.status)}</span></td><td className="purchase-orders-actions"><button type="button" onClick={()=>void toggleDetails(doc)}><Eye size={14}/> البنود</button>{doc.status==="draft"&&<span className="purchase-order-pending">مسودة — بانتظار مسار اعتماد خادمي</span>}</td></tr>)}</tbody></table>
    {detailsId&&<div className="purchase-orders-detail"><b>تفاصيل الأمر</b>{detailsLoading?"جارٍ تحميل البنود...":details.length?<ul>{details.map(x=><li key={x.id}>{x.item_code||"—"} — {x.item_name||"صنف"} · {money(Number(x.quantity))} × {money(Number(x.unit_price))} ج.م</li>)}</ul>:"لا توجد بنود."}</div>}
   </div>:<div className="purchase-orders-empty">لا توجد أوامر شراء مسجلة حتى الآن.</div>}
   {!availableSupplyDocs.length&&<div className="purchase-orders-empty">لا توجد مستندات توريد غير مستخدمة مصدر متاحة. أنشئ مستند التوريد أولًا من دورة المشتريات.</div>}
