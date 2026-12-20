@@ -30,5 +30,5 @@ test("F1 focuses the application search from an active document", async ({ page 
 
   await page.locator(".sales-invoice-lines tbody tr select").first().focus();
   await page.keyboard.press("F1");
-  await expect(page.locator(".topbar input")).toBeFocused();
+  await expect(page.locator(".command-palette input")).toBeFocused();
 });
