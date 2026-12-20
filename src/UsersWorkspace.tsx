@@ -437,11 +437,11 @@ export default function UsersWorkspace() {
   const saveUser = async () => {
     if (!supabase || !companyId) { setMessage("يلزم تسجيل الدخول إلى المنشأة للحفظ."); return; }
     if (!form.name_ar.trim() || !form.user_type_id) { setMessage("أدخل اسم المستخدم واختر نوع المستخدم."); return; }
+    if (form.classification_id && !classes.some(c => c.id === form.classification_id && c.user_type_id === form.user_type_id)) { setMessage("التصنيف المختار لا يتبع نوع المستخدم المحدد."); return; }
+    if (userTypeRequiresEmployee(form.user_type_id) && !form.employee_id) { setMessage("هذا النوع من المستخدمين يجب ربطه بملف موظف نشط قبل الحفظ."); return; }
     if (form.name_en.trim() && !/^[A-Za-z][A-Za-z0-9._ -]*$/.test(form.name_en.trim())) { setMessage("المسمى الإنجليزي يجب أن يبدأ بحرف إنجليزي ويحتوي على حروف أو أرقام أو نقطة أو شرطة فقط."); return; }
     if (!selected?.parent_user_id && (!form.name_en.trim() || !form.username_short.trim())) { setMessage("أدخل المسمى الإنجليزي والمختصر الإنجليزي للمستخدم الرئيسي."); return; }
     if (!selected?.parent_user_id && !/^[A-Za-z][A-Za-z0-9]*$/.test(form.username_short.trim())) { setMessage("المختصر الإنجليزي يجب أن يبدأ بحرف إنجليزي ويحتوي على حروف وأرقام فقط."); return; }
-    if (form.classification_id && !classes.some(c => c.id === form.classification_id && c.user_type_id === form.user_type_id)) { setMessage("التصنيف المختار لا يتبع نوع المستخدم المحدد."); return; }
-    if (userTypeRequiresEmployee(form.user_type_id) && !form.employee_id) { setMessage("هذا النوع من المستخدمين يجب ربطه بملف موظف نشط قبل الحفظ."); return; }
     if (!form.user_code || (isNew && users.some(u => u.user_code === form.user_code))) { setMessage("تعذر توليد كود مستخدم فريد. حدّث البيانات وحاول مرة أخرى."); return; }
     if (!window.confirm("تحذير قبل الحفظ: سيتم اعتماد التعديلات على سجل المستخدم في قاعدة بيانات المنشأة المشتركة بين سلسلة وزد. هل تريد الاستمرار؟")) return;
     setSaving(true);
