@@ -282,3 +282,24 @@ test("internal user types require an active employee link before saving", async 
   await expect(page.locator(".users-editor-message")).toContainText("هذا النوع من المستخدمين يجب ربطه بملف موظف نشط");
   await expect(page.getByLabel("ربط بملف موظف")).toBeVisible();
 });
+
+
+test("user hierarchy supports tree and table modes with explicit expand and collapse controls", async ({ page }) => {
+  await loginAsAdmin(page);
+  const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
+  if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
+  const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
+  if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
+  await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
+  await page.getByRole("button", { name: "التسلسل والأنشطة" }).click();
+
+  const tree = page.getByRole("button", { name: "عرض شجري" });
+  const table = page.getByRole("button", { name: "عرض جدولي" });
+  await expect(tree).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "توسيع الكل" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "طي الكل" })).toBeVisible();
+  await table.click();
+  await expect(table).toHaveAttribute("aria-pressed", "true");
+  await tree.click();
+  await expect(tree).toHaveAttribute("aria-pressed", "true");
+});
