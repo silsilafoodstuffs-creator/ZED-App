@@ -35,7 +35,7 @@ export default function LiveItemsWorkspace(){
  useEffect(()=>{
   if(!referenceItem)return;
   setReferenceSource(referenceItem);
-  setDraft(current=>({...current,item_name:referenceItem.name_ar}));
+  setDraft(current=>({...current,item_name:referenceItem.name_ar,barcode:"",category_id:"",brand_id:"",base_unit:"",purchase_price:"",sale_price:"",tax_rate:"",reorder_level:""}));
   setShowCreate(true);
   setNotice("اسم مقترح من الدليل المرجعي فقط؛ راجع الصنف والفئة والوحدة قبل الحفظ.");
   clearReferenceItem();
@@ -55,7 +55,8 @@ export default function LiveItemsWorkspace(){
   if(!draft.item_name.trim()){setNotice("اسم الصنف مطلوب.");return;}
   if(!category||category.code.length!==8){setNotice("اختر فئة ثانوية مكتملة حتى يتم توليد كود الصنف وفق سياسة التكويد.");return;}
   const unitName=draft.base_unit.trim();
-  if(!unitName){setNotice("اسم الوحدة الأساسية مطلوب.");return;}
+  if(!unitName){setNotice("حدد وحدة القياس الفعلية قبل الحفظ؛ لم يقترح الدليل وحدة تلقائية.");return;}
+  if(referenceSource&&(!draft.purchase_price.trim()||!draft.sale_price.trim())){setNotice("أدخل سعري الشراء والبيع المعتمدين من بيانات المنشأة قبل حفظ الصنف المرجعي.");return;}
   setCreating(true);setNotice("");
   const {data,error}=await supabase.rpc("erp_create_item_with_units",{
    p_item:{
