@@ -86,9 +86,37 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       setBusy(false);
       return false;
     }
-    const ids = [...new Set((memberships || []).map((m: any) => m.company_id))];
+    const { data: ownErpUsers, error: ownErpUsersError } = await client
+      .from("erp_users")
+      .select("company_id,user_type_id")
+      .eq("auth_user_id", current.user.id)
+      .eq("is_active", true);
+    if (ownErpUsersError) {
+      setMessage("تعذر التحقق من نوع المستخدم: " + ownErpUsersError.message);
+      setBusy(false);
+      return false;
+    }
+    const ownTypeIds = [...new Set((ownErpUsers || []).map((u: any) => u.user_type_id).filter(Boolean))];
+    const { data: ownTypes, error: ownTypesError } = ownTypeIds.length
+      ? await client.from("erp_user_types").select("id,company_id,name_ar,is_active").in("id", ownTypeIds)
+      : { data: [], error: null };
+    if (ownTypesError) {
+      setMessage("تعذر التحقق من نوع المستخدم: " + ownTypesError.message);
+      setBusy(false);
+      return false;
+    }
+    const adminTypeIds = new Set((ownTypes || [])
+      .filter((t: any) => t.is_active === true && /^(admin|administrator|ادمن|أدمن|مدير\\s*النظام|مسؤول\\s*النظام)$/i.test(String(t.name_ar || "").trim()))
+      .map((t: any) => t.id));
+    const adminCompanyIds = new Set((ownErpUsers || [])
+      .filter((u: any) => adminTypeIds.has(u.user_type_id))
+      .map((u: any) => u.company_id));
+    const ids = [...new Set([
+      ...(memberships || []).map((m: any) => m.company_id),
+      ...adminCompanyIds,
+    ])];
     if (!ids.length) {
-      setMessage("تم التحقق من الحساب، لكنه غير مرتبط بعضوية نشطة في منشأة ERP.");
+      setMessage("تم التحقق من الحساب، لكنه غير مرتبط بعضوية نشطة أو بنوع مستخدم أدمن في منشأة ERP.");
       setBusy(false);
       return false;
     }
@@ -104,7 +132,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     const choices = (orgs || []).map((org: any) => ({
       id: org.id,
       name: org.trade_name || org.legal_name,
-      role: (memberships || []).find((m: any) => m.company_id === org.id)?.member_role || "viewer",
+      role: adminCompanyIds.has(org.id) ? "admin" : (memberships || []).find((m: any) => m.company_id === org.id)?.member_role || "viewer",
     }));
     setCompanies(choices);
     const chosen = choices.find((c) => c.id === companyId) || choices[0];
