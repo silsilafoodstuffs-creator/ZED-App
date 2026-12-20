@@ -436,3 +436,9 @@
     border-radius:0 !important;
   }
 }
+
+
+/* Grid edit actions: icon-only pencil with a native hover tooltip. */
+.users-row-actions .users-grid-icon-edit{width:29px;height:29px;min-width:29px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid #e4d8ef;border-radius:7px;background:#f2eafa;color:#7136aa;cursor:pointer;transition:background .14s ease,border-color .14s ease,transform .14s ease}
+.users-row-actions .users-grid-icon-edit:hover,.users-row-actions .users-grid-icon-edit:focus-visible{background:#e8d9f6;border-color:#b99bce;transform:translateY(-1px)}
+.users-row-actions .users-grid-icon-edit:disabled{opacity:.5;cursor:not-allowed;transform:none}
