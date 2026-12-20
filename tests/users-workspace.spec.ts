@@ -214,7 +214,7 @@ test("permission management offers multi-user template application with explicit
   const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
   if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
   await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
-  await page.locator(".users-tabs button").filter({ hasText: "صلاحيات المستخدمين" }).click();
+  await page.getByRole("button", { name: "صلاحيات المستخدمين", exact: true }).click();
 
   await expect(page.getByRole("heading", { name: "تطبيق قالب صلاحيات على عدة مستخدمين" })).toBeVisible();
   const targets = page.getByLabel("المستخدمون النشطون");
