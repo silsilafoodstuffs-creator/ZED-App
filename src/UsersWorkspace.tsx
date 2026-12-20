@@ -689,7 +689,7 @@ export default function UsersWorkspace() {
 
   const isAdminUserType = (row: UserRow) => {
     const typeName = types.find(type => type.id === row.user_type_id)?.name_ar || "";
-    return /admin|ادمن|أدمن|مدير\\s*النظام|مسؤول\\s*النظام/i.test(typeName);
+    return /admin|ادمن|أدمن|مدير\s*النظام|مسؤول\s*النظام/i.test(typeName);
   };
   const hierarchyDraft = (row: UserRow) => {
     const draft = hierarchyDrafts[row.id] || { parent_user_id: row.parent_user_id || "", primary_activity_code: row.primary_activity_code || "", allowed_activity_codes: row.allowed_activity_codes || [] };
