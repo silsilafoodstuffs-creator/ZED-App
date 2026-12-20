@@ -456,7 +456,7 @@ export default function UsersWorkspace() {
     const parentRows=selectedUserPermissionRows.filter(r=>r.can_access);
     const allowedKeys=new Set(parentRows.map(r=>[r.menu_name,r.submenu_name||"",r.page_name].join("|")));
     if(childPermissionKeys.some(k=>!allowedKeys.has(k))){setMessage("توجد صلاحية مختارة غير مسموح بها للمستخدم الرئيسي.");return;}
-    const loginUsername=childNameEn.trim()+"."+(selected.login_username||selected.name_en+"@"+loginDomain);
+    const loginUsername=childNameEn.trim()+"."+selected.login_username;
     if(users.some(u=>u.login_username?.toLowerCase()===loginUsername.toLowerCase())){setMessage("اسم الدخول مستخدم بالفعل داخل المنشأة.");return;}
     setCreatingChild(true);setMessage("");
     try{
