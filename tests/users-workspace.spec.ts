@@ -265,3 +265,20 @@ test("individual user permission matrix can add missing screens with disabled pe
     can_access: false, can_add: false, can_save: false
   }]);
 });
+
+
+test("internal user types require an active employee link before saving", async ({ page }) => {
+  await loginAsAdmin(page);
+  const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
+  if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
+  const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
+  if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
+  await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
+
+  await page.getByRole("button", { name: "إضافة مستخدم" }).click();
+  await page.getByLabel("اسم المستخدم *").fill("موظف اختبار");
+  await page.getByLabel("نوع المستخدم *").selectOption("e42afa79-69fe-4d83-a7f0-ea1e3e0019f5");
+  await page.getByRole("button", { name: "حفظ", exact: true }).click();
+  await expect(page.locator(".users-editor-message")).toContainText("هذا النوع من المستخدمين يجب ربطه بملف موظف نشط");
+  await expect(page.getByLabel("ربط بملف موظف")).toBeVisible();
+});
