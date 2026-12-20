@@ -371,7 +371,7 @@ export default function UsersWorkspace() {
         setUsers(current => [...current, data as UserRow].sort((a, b) => a.user_code.localeCompare(b.user_code)));
         setMessage("تم إنشاء سجل المستخدم بنجاح. إنشاء بيانات تسجيل الدخول يحتاج إجراء دعوة/مصادقة منفصل.");
       } else if (selected) {
-        const { data, error: updateError } = await supabase.from("erp_users").update(payload).eq("id", selected.id).eq("company_id", companyId).select("id,auth_user_id,user_code,name_ar,is_active,user_type_id,classification_id,primary_activity_code,employee_id,parent_user_id,allowed_activity_codes,cashbox_id,has_sub_warehouse,image_data").maybeSingle();
+        const { data, error: updateError } = await supabase.from("erp_users").update(payload).eq("id", selected.id).eq("company_id", companyId).select("id,auth_user_id,user_code,name_ar,name_en,username_short,login_username,is_active,user_type_id,classification_id,primary_activity_code,employee_id,parent_user_id,allowed_activity_codes,cashbox_id,has_sub_warehouse,image_data").maybeSingle();
         if (updateError) throw updateError;
         if (!data) throw new Error("لم يتم تحديث السجل. قد لا تسمح صلاحيات الوصول بالتعديل على هذا المستخدم.");
         setUsers(current => current.map(row => row.id === selected.id ? data as UserRow : row));
@@ -403,6 +403,7 @@ export default function UsersWorkspace() {
   const createSubUser = async () => {
     if(!supabase||!companyId||!selected)return;
     if(!selected.auth_user_id){setMessage("يجب ربط المستخدم الرئيسي بحساب دخول أولًا.");return;}
+    if(!(selected.login_username||selected.name_en)){setMessage("أدخل المسمى الإنجليزي واسم الدخول للمستخدم الرئيسي أولًا.");return;}
     if(!childNameAr.trim()||!childNameEn.trim()||!(/^[A-Za-z][A-Za-z0-9._-]*$/.test(childNameEn.trim()))){setMessage("أدخل الاسم العربي والمسمى الإنجليزي الصحيح للمستخدم الفرعي.");return;}
     if(childPassword.length<8||childPassword!==childPasswordConfirm){setMessage("كلمة المرور يجب ألا تقل عن 8 أحرف ويجب أن تتطابق مع التأكيد.");return;}
     const parentRows=selectedUserPermissionRows.filter(r=>r.can_access);
@@ -871,7 +872,7 @@ export default function UsersWorkspace() {
             <label><span>اسم الدخول الناتج</span><input readOnly dir="ltr" value={childNameEn.trim()?childNameEn.trim()+"."+(selected.login_username||selected.name_en+"@"+loginDomain):"يُنشأ تلقائيًا"}/></label>
             <label><span>كلمة المرور</span><input type="password" autoComplete="new-password" value={childPassword} onChange={e=>setChildPassword(e.target.value)} placeholder="8 أحرف على الأقل"/></label>
             <label><span>تأكيد كلمة المرور</span><input type="password" autoComplete="new-password" value={childPasswordConfirm} onChange={e=>setChildPasswordConfirm(e.target.value)} placeholder="أعد كتابة كلمة المرور"/></label>
-            <div className="users-subuser-permission-actions"><button type="button" className="users-action secondary" onClick={()=>{setChildPermissionKeys(selectedUserPermissionRows.filter(r=>r.can_access).map(r=>[r.menu_name,r.submenu_name||"",r.page_name].join("|")));setChildPermissionOpen(true);}}>الصلاحيات ({childPermissionKeys.length||selectedUserPermissionRows.filter(r=>r.can_access).length})</button><button type="button" className="users-action primary" disabled={creatingChild||saving} onClick={()=>void createSubUser()}>إنشاء المستخدم الفرعي</button></div>
+            <div className="users-subuser-permission-actions"><button type="button" className="users-action secondary" onClick={()=>{setChildPermissionKeys(selectedUserPermissionRows.filter(r=>r.can_access).map(r=>[r.menu_name,r.submenu_name||"",r.page_name].join("|")));setChildPermissionOpen(true);}}>الصلاحيات ({childPermissionKeys.length})</button><button type="button" className="users-action primary" disabled={creatingChild||saving} onClick={()=>void createSubUser()}>إنشاء المستخدم الفرعي</button></div>
           </div>
           {childPermissionOpen&&<div className="users-subuser-permissions"><div><b>صلاحيات المستخدم الفرعي</b><button type="button" onClick={()=>setChildPermissionOpen(false)}>إغلاق</button></div>
             {selectedUserPermissionRows.filter(r=>r.can_access).map(r=>{const key=[r.menu_name,r.submenu_name||"",r.page_name].join("|");return <label key={r.id}><input type="checkbox" checked={childPermissionKeys.includes(key)} onChange={e=>setChildPermissionKeys(old=>e.target.checked?[...old,key]:old.filter(x=>x!==key))}/><span>{r.menu_name} / {r.submenu_name||"—"} / {r.page_name}</span></label>;})}
