@@ -210,7 +210,7 @@ export default function UsersWorkspace() {
     if (!candidates.length) { setMessage("لا توجد شاشات ناقصة في القوالب المحفوظة لإضافتها لهذا المستخدم."); return; }
     let chosen = candidates;
     if (!addAll) {
-      const answer = window.prompt("اختر رقم الشاشة المطلوب إضافتها إلى المستخدم «" + selected.name_ar + "»:\\n" + candidates.map((rule,index)=>(index+1)+". "+[rule.menu_name,rule.submenu_name,rule.page_name].filter(Boolean).join(" › ")).join("\\n"));
+      const answer = window.prompt("اختر رقم الشاشة المطلوب إضافتها إلى المستخدم «" + selected.name_ar + "»:\n" + candidates.map((rule,index)=>(index+1)+". "+[rule.menu_name,rule.submenu_name,rule.page_name].filter(Boolean).join(" › ")).join("\n"));
       if (answer === null) return;
       const index = Number(answer) - 1;
       if (!Number.isInteger(index) || !candidates[index]) { setError("رقم الشاشة غير صحيح."); return; }
