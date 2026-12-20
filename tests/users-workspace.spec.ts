@@ -205,3 +205,25 @@ test("administrator activity scope inherits every visible activity and project a
   await adminRow.getByRole("button", { name: "المشروعات" }).click();
   await expect.poll(() => rpcBody).toMatchObject({ p_user_id: "794d967b-c1d3-4b46-a284-62f44ac51b6b" });
 });
+
+
+test("permission management offers multi-user template application with explicit selection", async ({ page }) => {
+  await loginAsAdmin(page);
+  const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
+  if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
+  const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
+  if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
+  await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
+  await page.locator(".users-tabs button").filter({ hasText: "صلاحيات المستخدمين" }).click();
+
+  await expect(page.getByRole("heading", { name: "تطبيق قالب صلاحيات على عدة مستخدمين" })).toBeVisible();
+  const targets = page.getByLabel("المستخدمون النشطون");
+  const template = page.getByLabel("قالب الصلاحيات");
+  await expect(targets).toBeVisible();
+  await expect(template).toBeVisible();
+  const apply = page.getByRole("button", { name: "تطبيق القالب على المحددين" });
+  await expect(apply).toBeDisabled();
+  await targets.selectOption(["794d967b-c1d3-4b46-a284-62f44ac51b6b"]);
+  await template.selectOption("10d569e6-d0db-468d-b554-9c498a04e522");
+  await expect(apply).toBeEnabled();
+});
