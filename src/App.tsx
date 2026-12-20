@@ -42,6 +42,7 @@ const FinancialReportsWorkspace = lazy(() => import("./FinancialReportsWorkspace
 import zed_LOGO, { ZED_LOGO_WHITE } from "./brand";
 import AuthGate, { useAuth } from "./AuthGate";
 import { supabase } from "./supabase";
+import { ReferenceItemContext, type ReferenceItemTemplate } from "./ReferenceItemContext";
 import { CheckCircle2, MapPin, Heart, LogOut, Info, PanelRightClose, PanelRightOpen, Activity, ArrowDownLeft, ArrowUpLeft, Bell, Boxes, BriefcaseBusiness, Building2, CalendarDays, ChevronDown, ChevronLeft, CircleHelp, ClipboardList, Command, CreditCard, Download, FileBarChart, Home, LayoutDashboard, LifeBuoy, Menu, Package, Plus, ReceiptText, Search, Settings2, ShoppingBag, ShoppingCart, Sparkles, Truck, Users, Wallet, X, LockKeyhole, Eye, EyeOff, Mail, ShieldCheck, GitBranch, Layers3, Tags, Award, UserRoundCog, KeyRound, SlidersHorizontal, RefreshCw, Scale } from "lucide-react";
 
 const nav = [
@@ -91,6 +92,9 @@ function AppContent(){
  const displayUserName=sessionStorage.getItem("zed-user-name")||"اسم المستخدم غير مسجل";
  const displayUserInitial=displayUserName.trim().charAt(0)||"؟";
  const canViewExecutive=memberRole.toLowerCase()==="admin"||sessionStorage.getItem("zed-is-platform-admin")==="true"; const [active,setActiveState]=useState(()=>{try{const saved=sessionStorage.getItem("zed-active-screen");return saved&&((canViewExecutive)||saved!=="الملخص التنفيذي")?saved:(canViewExecutive?"الملخص التنفيذي":"عن البرنامج");}catch{return canViewExecutive?"الملخص التنفيذي":"عن البرنامج";}}); const [editDirty,setEditDirty]=useState(false); const [pendingActive,setPendingActive]=useState<string|null>(null); const setActive=(next:string)=>{if(next==="الملخص التنفيذي"&&!canViewExecutive)return;if(editDirty){setPendingActive(next);window.dispatchEvent(new Event("zed:edit-request-close"));}else setActiveState(next);}; useEffect(()=>{try{sessionStorage.setItem("zed-active-screen",active);}catch{}},[active]); const [collapsed,setCollapsed]=useState(false); const [mobileMenuOpen,setMobileMenuOpen]=useState(false); const [period,setPeriod]=useState("آخر 30 يومًا"); const [expandedMain,setExpandedMain]=useState<string>("إعدادات عامة"); const [expandedSub,setExpandedSub]=useState<string>("إعدادات عامة::بيانات أساسية");
+ const [referenceItem,setReferenceItem]=useState<ReferenceItemTemplate|null>(null);
+ const selectReferenceItem=(template:ReferenceItemTemplate)=>{setReferenceItem(template);setActive("المخازن والأصناف");};
+ const clearReferenceItem=()=>setReferenceItem(null);
  const [globalSearchOpen,setGlobalSearchOpen]=useState(false);
  const [globalSearchQuery,setGlobalSearchQuery]=useState("");
  useEffect(()=>{
@@ -229,7 +233,7 @@ function AppContent(){
  useEffect(()=>{if(!editDirty&&pendingActive!==null){setActiveState(pendingActive);setPendingActive(null);}},[editDirty,pendingActive]);
  useEffect(()=>{if(!editDirty&&pendingExit){setExitDialog(true);setPendingExit(false);}},[editDirty,pendingExit]);
  const [quickOpen,setQuickOpen]=useState(false); const [favorites,setFavorites]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem("zed-favorites")||"[]")}catch{return []}}); const toggleFavorite=(name:string)=>setFavorites(current=>{const next=current.includes(name)?current.filter(x=>x!==name):[...current,name];try{localStorage.setItem("zed-favorites",JSON.stringify(next))}catch{}return next;}); const [dashboardFilters,setDashboardFilters]=useState<string[]>(Array(5).fill(""));
-return <div className="shell">
+return <ReferenceItemContext.Provider value={{referenceItem,useReferenceItem:selectReferenceItem,clearReferenceItem}}><div className="shell">
   <aside className={"sidebar"+(collapsed?" collapsed":"")+(mobileMenuOpen?" mobile-open":"")}>
    <div className="brand"><div className="brand-mark"><img src={ZED_LOGO_WHITE} alt="شعار زد"/></div><div className="brand-copy"><b>زد</b><span>ERP • BUSINESS OS</span><i>منظومة واحدة لإدارة أعمالك</i></div><button className="collapse" onClick={()=>{if(window.matchMedia("(max-width: 800px)").matches)setMobileMenuOpen(false);else setCollapsed(!collapsed)}} title={collapsed?"إظهار القوائم":"إخفاء القوائم"} aria-label={collapsed?"إظهار القوائم":"إخفاء القوائم"}>{collapsed?<PanelRightOpen size={18}/>:<PanelRightClose size={18}/>}</button></div>
    <div className="workspace"><div className="workspace-icon">س</div><div className="workspace-copy"><b>زد للتجارة</b><span>المقر الرئيسي · مصر</span></div><ChevronDown size={15}/></div>
@@ -276,6 +280,6 @@ return <div className="shell">
   </div>}
   {toastMessage&&<div className="toast" role="status" aria-live="polite"><CheckCircle2 size={17}/><span>{toastMessage}</span><button type="button" aria-label="إغلاق الإشعار" onClick={()=>setToastMessage("")}><X size={14}/></button></div>}
   {exitDialog&&<div className="dialog-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setExitDialog(false)}}><section className="exit-dialog" role="dialog" aria-modal="true" aria-labelledby="exit-dialog-title"><p id="exit-dialog-title" className="exit-dialog-question">هل ترغب في تسجيل الخروج من البرنامج؟</p><div className="exit-dialog-actions"><button className="exit-confirm" onClick={()=>{void (async()=>{const signedOut=await auth?.signOut();if(signedOut!==false)setExitDialog(false);})();}}>نعم</button><button className="exit-no" onClick={()=>setExitDialog(false)}>لا</button><button className="exit-cancel" onClick={()=>setExitDialog(false)}>إلغاء</button></div></section></div>}
- </div>
+ </div></ReferenceItemContext.Provider>
 }
 export default function App(){return <AuthGate><AppContent/></AuthGate>; }

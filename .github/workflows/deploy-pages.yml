@@ -55,6 +55,8 @@ jobs:
         run: npm run test:parity
       - name: Verify menu routing coverage
         run: npm run test:routes
+      - name: Verify reference taxonomy data
+        run: npm run test:catalog
       - name: Install Chromium
         run: npx playwright install chromium
       - name: Run consolidated browser suite
