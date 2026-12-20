@@ -41,7 +41,7 @@ const governancePolicies=[
  {id:"purchase-match",name:"مطابقة الشراء والاستلام والفاتورة",group:"المعاملات والاعتمادات",priority:"عالية",destination:"شرائية",description:"مطابقة أمر الشراء وإذن الاستلام وفاتورة المورد والكميات والأسعار والفروق قبل الاعتماد.",evidence:"يلزم التحقق من اكتمال الربط في دورة المشتريات"},
  {id:"policy-versioning",name:"إصدارات السياسات وسجل تعديلها",group:"الإدارة",priority:"عالية",destination:"عامة",description:"حفظ رقم الإصدار وتاريخ السريان والمراجع والقيم السابقة واللاحقة وسبب التغيير لكل سياسة.",evidence:"غير ظاهر كإدارة إصدارات مكتملة في محرر السياسات الحالي"}
 ];
-const codePolicy=(p:Policy)=>p.category==="تكويدية"||String(p.policy_key||"").startsWith("code_")||String(p.policy_key||"").startsWith("geo_code.")||String(p.policy_key||"").startsWith("category_code.")||String(p.policy_key||"").startsWith("item_code");
+const codePolicy=(p:Policy)=>!["code_policy.primary_username","code_policy.sub_username"].includes(String(p.policy_key||""))&&(p.category==="تكويدية"||String(p.policy_key||"").startsWith("code_")||String(p.policy_key||"").startsWith("geo_code.")||String(p.policy_key||"").startsWith("category_code.")||String(p.policy_key||"").startsWith("item_code"));
 const governancePendingPolicy=(p:Policy)=>String(p.policy_key||"").startsWith("general.governance.")||String(p.policy_key||"").startsWith("governance_migrated.");
 const text=(v:any)=>v==null?"":String(v);
 const insertPolicyWithUniqueCode=async(companyId:string,buildPayload:(code:string)=>any)=>{
@@ -127,6 +127,7 @@ export default function ProgramPoliciesWorkspace(){
      policyRows=[...policyRows,...insertedRows];
     }catch(migrationError:any){setNotice("تعذر استكمال نقل بعض السياسات: "+(migrationError?.message||String(migrationError)));}
    }
+   policyRows.sort((a:any,b:any)=>{const rank=(p:any)=>p.policy_key==="code_policy.user"?0:p.policy_key==="code_policy.primary_username"?1:p.policy_key==="code_policy.sub_username"?2:3;return a.category==="تكويدية"&&b.category==="تكويدية"?rank(a)-rank(b):0;});
    setRows(policyRows.map((p:any)=>{
     const normalized={...p,category:isIdentityCategory(p.category)?"الهوية البصرية":p.category};
     if(p.policy_key==="visual_identity.program_name")return {...normalized,policy_value:text(settings?.program_name)||"زد"};
@@ -220,6 +221,8 @@ export default function ProgramPoliciesWorkspace(){
   if(governancePendingPolicy(selected)&&draft.is_enabled===true){setError("لا يمكن تفعيل هذه السياسة قبل ربطها بالتنفيذ الفعلي واختبارها؛ تم الاحتفاظ بها كسياسة موثقة غير مفعّلة.");return false;}
   const key=text(selected.policy_key),value=text(draft.policy_value);
   const mandatory=selected.is_mandatory===true;
+  const selectedKind=valueKind(selected);
+  if(selectedKind==="usernamePrimary"){const cfg=parseObject(value);const domain=String(cfg?.domain||"").trim();if(!cfg||!/^([A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(domain)){setError("أدخل نطاقًا صحيحًا لاسم الدخول، مثل Silsila.com.");return false;}}
   if(key==="visual_identity.program_name"&&!programName.trim()){setError("اسم المشروع مطلوب.");return false;}
   const selectedKind=valueKind(selected);
   if(selectedKind==="color"&&!/^#[0-9a-fA-F]{6}$/.test(value)){setError("قيمة اللون غير صحيحة. استخدم صيغة HEX مثل #FFA015.");return false;}
@@ -341,6 +344,8 @@ export default function ProgramPoliciesWorkspace(){
  };
  const valueKind=(p:Policy)=>{
   const key=text(p.policy_key).toLowerCase(),name=text(p.name_ar).toLowerCase();
+  if(key==="code_policy.primary_username")return "usernamePrimary";
+  if(key==="code_policy.sub_username")return "usernameSub";
   if(codePolicy(p)&&parseObject(p.policy_value))return "codeConfig";
   if(key==="visual_identity.program_name")return "programName";
   if(key==="visual_identity.logo")return "logo";
@@ -364,6 +369,8 @@ export default function ProgramPoliciesWorkspace(){
  const displayPolicyValue=(p:Policy)=>{
   const value=text(p.policy_value),kind=valueKind(p),cfg=parseObject(value);
   if(!value)return "—";
+  if(kind==="usernamePrimary")return <span className="pp-structured-readonly" dir="ltr"><b>EnglishName</b><span>@</span><b>{text(cfg.domain)||"Silsila.com"}</b></span>;
+  if(kind==="usernameSub")return <span className="pp-structured-readonly" dir="ltr"><b>EnglishName</b><span>.</span><b>PrimaryUsername@Domain</b></span>;
   if(kind==="color")return <span className="pp-color-readonly"><i style={{background:/^#[0-9a-fA-F]{6}$/.test(value)?value:"#fff"}}/><b dir="ltr">{value}</b></span>;
   if(kind==="fontStyle"){const font=cfg||{font:["Tajawal","Kufam","Romman"].includes(value)?value:"Tajawal"};return <span className="pp-font-readonly"><b style={{fontFamily:text(font.font)||"Tajawal",fontWeight:text(font.weight||font.font_weight)==="bold"||font.bold===true?800:400,color:/^#[0-9a-fA-F]{6}$/.test(text(font.color))?font.color:"#3E007D"}}>{text(font.font)||"Tajawal"}</b><span>{Number(font.size??font.font_size??14)}px · {friendlyValue(font.weight||font.font_weight||(font.bold===true?"bold":"normal"))}</span><i style={{background:/^#[0-9a-fA-F]{6}$/.test(text(font.color))?font.color:"#3E007D"}}/></span>;}
   if(kind==="boolean")return ["true","1","yes","نعم"].includes(value.toLowerCase())?"مفعّل":"غير مفعّل";
@@ -376,6 +383,8 @@ export default function ProgramPoliciesWorkspace(){
  };
  const renderPolicyEditor=(p:Policy,working:Policy)=>{
   const key=text(p.policy_key),kind=valueKind(p),cfg=parseObject(working.policy_value)||{};
+  if(kind==="usernamePrimary")return <div className="pp-username-domain-editor" dir="ltr"><span>@</span><input aria-label="دومين المستخدم" value={text(cfg.domain)||"Silsila.com"} onChange={e=>setJson("domain",e.target.value.replace(/[^A-Za-z0-9.-]/g,""))}/><small>اسم المستخدم الإنجليزي + @ + الدومين</small></div>;
+  if(kind==="usernameSub")return <span className="pp-structured-readonly" dir="ltr"><b>EnglishName</b><span>.</span><b>PrimaryUsername@Domain</b></span>;
   if(kind==="color")return <div className="pp-color-editor"><input aria-label="معاينة اللون" type="color" value={/^#[0-9a-fA-F]{6}$/.test(text(working.policy_value))?text(working.policy_value):"#3E007D"} onChange={e=>setDraft(x=>({...x,policy_value:e.target.value.toUpperCase()}))}/><input aria-label="كود اللون" type="text" dir="ltr" value={text(working.policy_value)} placeholder="#3E007D" onChange={e=>setDraft(x=>({...x,policy_value:e.target.value.toUpperCase()}))}/></div>;
   if(kind==="fontStyle")return <div className="pp-font-editor-inline"><select aria-label="نوع الخط" value={text(cfg.font)||"Tajawal"} onChange={e=>setJson("font",e.target.value)}><option value="Tajawal">Tajawal</option><option value="Kufam">Kufam</option><option value="Romman">Romman</option></select><input aria-label="درجة الخط" type="number" min="8" max="72" value={Number(cfg.size??cfg.font_size??14)} onChange={e=>setJson("size",Math.max(8,Math.min(72,Number(e.target.value)||8)))}/><input aria-label="لون الخط" type="color" value={/^#[0-9a-fA-F]{6}$/.test(text(cfg.color))?text(cfg.color):"#3E007D"} onChange={e=>setJson("color",e.target.value.toUpperCase())}/><input aria-label="كود لون الخط" dir="ltr" value={text(cfg.color)||"#3E007D"} onChange={e=>setJson("color",e.target.value.toUpperCase())}/><select aria-label="سُمك الخط" value={text(cfg.weight||cfg.font_weight||(cfg.bold===true?"bold":"normal"))} onChange={e=>setJson("weight",e.target.value)}><option value="normal">عادي</option><option value="bold">سميك</option></select></div>;
   if(kind==="structured")return <div className="pp-structured-editor">{Object.entries(cfg).map(([field,value])=><label key={field}><span>{policyFieldLabels[field]||field.replace(/[_\\.]/g," ")}</span>{typeof value==="boolean"?<input type="checkbox" checked={value} onChange={e=>setJson(field,e.target.checked)}/>:typeof value==="number"?<input type="number" value={value} onChange={e=>setJson(field,Number(e.target.value))}/>:<input type="text" value={text(value)} onChange={e=>setJson(field,e.target.value)}/>}</label>)}</div>;
