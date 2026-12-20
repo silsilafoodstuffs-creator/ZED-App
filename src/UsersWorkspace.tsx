@@ -90,7 +90,7 @@ export default function UsersWorkspace() {
   const [savingDiscount,setSavingDiscount]=useState(false);
   const [loginDomain,setLoginDomain]=useState("Silsila.com");
   const [childNameAr,setChildNameAr]=useState("");
-  const [childNameEn,setChildNameEn]=useState("");
+  const [childLoginAlias,setChildNameEn]=useState("");
   const [childPassword,setChildPassword]=useState("");
   const [childPasswordConfirm,setChildPasswordConfirm]=useState("");
   const [childPermissionKeys,setChildPermissionKeys]=useState<string[]>([]);
@@ -553,12 +553,12 @@ export default function UsersWorkspace() {
     if(!supabase||!companyId||!selected)return;
     if(!selected.auth_user_id){setMessage("يجب ربط المستخدم الرئيسي بحساب دخول أولًا.");return;}
     if(!selected.login_username){setMessage("احفظ اسم الدخول الداخلي للمستخدم الرئيسي أولًا، ثم أنشئ المستخدم الفرعي.");return;}
-    if(!childNameAr.trim()||!childNameEn.trim()||!(/^[A-Za-z][A-Za-z0-9._-]*$/.test(childNameEn.trim()))){setMessage("أدخل الاسم العربي والمسمى الإنجليزي الصحيح للمستخدم الفرعي.");return;}
+    if(!childNameAr.trim()||!childLoginAlias.trim()||!(/^[A-Za-z][A-Za-z0-9._-]*$/.test(childLoginAlias.trim()))){setMessage("أدخل الاسم العربي ومعرّف الدخول الفرعي بالحروف والأرقام الإنجليزية.");return;}
     if(childPassword.length<8||childPassword!==childPasswordConfirm){setMessage("كلمة المرور يجب ألا تقل عن 8 أحرف ويجب أن تتطابق مع التأكيد.");return;}
     const parentRows=selectedUserPermissionRows.filter(r=>r.can_access);
     const allowedKeys=new Set(parentRows.map(r=>[r.menu_name,r.submenu_name||"",r.page_name].join("|")));
     if(childPermissionKeys.some(k=>!allowedKeys.has(k))){setMessage("توجد صلاحية مختارة غير مسموح بها للمستخدم الرئيسي.");return;}
-    const loginUsername=childNameEn.trim()+"."+selected.login_username;
+    const loginUsername=childLoginAlias.trim()+"."+selected.login_username;
     if(users.some(u=>u.login_username?.toLowerCase()===loginUsername.toLowerCase())){setMessage("اسم الدخول مستخدم بالفعل داخل المنشأة.");return;}
     setCreatingChild(true);setMessage("");
     try{
@@ -568,7 +568,7 @@ export default function UsersWorkspace() {
       const response=await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/erp-user-subaccount-v2`,{
         method:"POST",
         headers:{"Content-Type":"application/json","Authorization":`Bearer ${accessToken}`,"apikey":import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY},
-        body:JSON.stringify({company_id:companyId,parent_user_id:selected.id,child_name_ar:childNameAr.trim(),child_name_en:childNameEn.trim(),user_code:nextUserCode(selected.user_type_id||""),login_username:loginUsername,password:childPassword,permission_keys:childPermissionKeys})
+        body:JSON.stringify({company_id:companyId,parent_user_id:selected.id,child_name_ar:childNameAr.trim(),child_login_alias:childLoginAlias.trim(),user_code:nextUserCode(selected.user_type_id||""),login_username:loginUsername,password:childPassword,permission_keys:childPermissionKeys})
       });
       const result=await response.json();
       if(!response.ok)throw new Error(result.message||"تعذر إنشاء المستخدم الفرعي.");
@@ -1285,8 +1285,8 @@ export default function UsersWorkspace() {
           </tbody></table></div>
           <div className="users-subuser-create">
             <label><span>اسم المستخدم الفرعي بالعربية</span><input value={childNameAr} onChange={e=>setChildNameAr(e.target.value)} placeholder="اسم المستخدم"/></label>
-            <label><span>المسمى الإنجليزي للفرعي</span><input list="zed-child-user-labels" dir="ltr" value={childNameEn} onChange={e=>setChildNameEn(e.target.value.replace(/[^A-Za-z0-9._-]/g,""))} placeholder="Sales"/><datalist id="zed-child-user-labels"><option value="Sales"/><option value="Accountant"/><option value="Cashier"/><option value="Warehouse"/><option value="Purchasing"/><option value="Delivery"/><option value="Supervisor"/><option value="Viewer"/></datalist></label>
-            <label><span>اسم الدخول الناتج</span><input readOnly dir="ltr" value={childNameEn.trim()?childNameEn.trim()+"."+(selected.login_username||selected.name_en+"@"+loginDomain):"يُنشأ تلقائيًا"}/></label>
+            <label><span>معرّف الدخول الفرعي</span><input list="zed-child-user-labels" dir="ltr" value={childLoginAlias} onChange={e=>setChildNameEn(e.target.value.replace(/[^A-Za-z0-9._-]/g,""))} placeholder="sales"/><datalist id="zed-child-user-labels"><option value="Sales"/><option value="Accountant"/><option value="Cashier"/><option value="Warehouse"/><option value="Purchasing"/><option value="Delivery"/><option value="Supervisor"/><option value="Viewer"/></datalist></label>
+            <label><span>اسم الدخول الناتج</span><input readOnly dir="ltr" value={childLoginAlias.trim()?childLoginAlias.trim()+"."+(selected.login_username||selected.name_en+"@"+loginDomain):"يُنشأ تلقائيًا"}/></label>
             <label><span>كلمة المرور</span><input type="password" autoComplete="new-password" value={childPassword} onChange={e=>setChildPassword(e.target.value)} placeholder="8 أحرف على الأقل"/></label>
             <label><span>تأكيد كلمة المرور</span><input type="password" autoComplete="new-password" value={childPasswordConfirm} onChange={e=>setChildPasswordConfirm(e.target.value)} placeholder="أعد كتابة كلمة المرور"/></label>
             <div className="users-subuser-permission-actions"><button type="button" className="users-action secondary" onClick={()=>setChildPermissionOpen(true)}>الصلاحيات ({childPermissionKeys.length})</button><button type="button" className="users-action primary" disabled={creatingChild||saving} onClick={()=>void createSubUser()}>إنشاء المستخدم الفرعي</button></div>
