@@ -67,3 +67,29 @@
 .users-access-row b{color:#51405f;font-weight:800}
 .users-access-row small{color:#988ca1;font-size:9px}
 .users-default-access{display:flex;align-items:center;gap:5px;color:#756581;font-size:9px;white-space:nowrap}
+
+
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  body * { visibility: hidden !important; }
+  .users-center, .users-center * { visibility: visible !important; }
+  .users-center {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #fff !important;
+    color: #111 !important;
+    box-shadow: none !important;
+  }
+  .users-hero, .users-summary, .users-list-panel, .users-master-detail,
+  .users-data-grid, .users-center table { break-inside: auto; }
+  .users-actions, .users-filters, .users-tabs, .users-hero-glow,
+  .users-center button, .users-center input, .users-center select,
+  .users-center textarea, .users-editor-actions, .users-row-actions { display: none !important; }
+  .users-center table { width: 100% !important; border-collapse: collapse !important; }
+  .users-center th, .users-center td { color: #111 !important; background: #fff !important; border: 1px solid #999 !important; }
+  .users-center tr { break-inside: avoid; }
+}
