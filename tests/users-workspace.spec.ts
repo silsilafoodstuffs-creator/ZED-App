@@ -218,7 +218,7 @@ test("permission management offers multi-user template application with explicit
 
   await expect(page.getByRole("heading", { name: "تطبيق قالب صلاحيات على عدة مستخدمين" })).toBeVisible();
   const targets = page.getByLabel("المستخدمون النشطون");
-  const template = page.getByLabel("قالب الصلاحيات");
+  const template = page.locator(".users-bulk-template select").nth(1);
   await expect(targets).toBeVisible();
   await expect(template).toBeVisible();
   const apply = page.getByRole("button", { name: "تطبيق القالب على المحددين" });
