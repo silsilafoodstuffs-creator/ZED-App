@@ -1,6 +1,7 @@
-import {useEffect,useMemo,useState} from "react";
+import {lazy,useEffect,useMemo,useState} from "react";
 import {supabase} from "./supabase";
 import {Search,RefreshCw,Database,Users,BriefcaseBusiness,Activity,CalendarDays,Wallet,Star,Package,Factory,Building2,ReceiptText,ShieldCheck,Sparkles,ClipboardList,Download,RotateCcw} from "lucide-react";
+const LiveDocumentsWorkspace=lazy(()=>import("./LiveDocumentsWorkspace"));
 type Col={key:string;label:string;kind?:"money"|"date"|"status"|"percent"};
 type Def={title:string;table:string;cols:Col[];order:string;icon:any;note:string;filter?:{key:string;values:string[]}};
 const defs:Record<string,Def>={
@@ -99,6 +100,7 @@ const relationLookups:Record<string,{table:string;labelField:string}>={
 const money=(v:any)=>v==null?"—":new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2}).format(Number(v))+" ج.م";
 const val=(v:any,c:Col)=>c.key==="is_active"?<input className="zed-bool-check" type="checkbox" checked={v===true} disabled readOnly aria-label={v===true?"نشط":"لا"}/>:v==null||v===""?"—":c.kind==="money"?money(v):c.kind==="date"?new Date(v).toLocaleDateString("ar-EG"):c.kind==="percent"?Number(v).toLocaleString("ar-EG")+"%":c.kind==="status"?(v===true?"نشط":v===false?"موقوف":String(v)):String(v);
 export default function LiveBusinessWorkspace({name}:{name:string}){
+ const returnKind=name==="مرتجعات البيع"?"sale":name==="مرتجعات الشراء"?"purchase":null;
  const d=defs[name],Icon=d?.icon||Database,title=d?.title||name,note=d?.note||"لم يتم إعداد مصدر بيانات معتمد لهذه الشاشة بعد.",columns=d?.cols||[],companyId=sessionStorage.getItem("zed-company-id")||"";
  const [rows,setRows]=useState<any[]>([]),[query,setQuery]=useState(""),[columnFilters,setColumnFilters]=useState<Record<string,string>>({}),[loading,setLoading]=useState(true),[error,setError]=useState(""),[count,setCount]=useState(0),[page,setPage]=useState(0),[pageSize,setPageSize]=useState(100),[lookupLabels,setLookupLabels]=useState<Record<string,Record<string,string>>>({});
  const load=async()=>{const client=supabase;if(!d){setRows([]);setCount(0);setLoading(false);setError("لا يوجد تعريف موثّق لمصدر بيانات شاشة «"+name+"». تم إيقاف العرض بدلًا من إظهار بيانات وحدة أخرى.");return;}if(!client||!companyId){setLoading(false);setError("تسجيل دخول المنشأة مطلوب لعرض البيانات الفعلية.");return;}setLoading(true);setError("");
@@ -124,12 +126,13 @@ export default function LiveBusinessWorkspace({name}:{name:string}){
    if(lookupError)setError("تم تحميل السجلات لكن تعذر تحميل بعض أسماء السجلات المرتبطة: "+lookupError.message);
   }setLoading(false);
  };
- useEffect(()=>{void load();},[d?.table,companyId,page,pageSize,name]);
+ useEffect(()=>{if(returnKind){setLoading(false);return;}void load();},[d?.table,companyId,page,pageSize,name,returnKind]);
  const displayCell=(row:any,col:Col)=>{const raw=row[col.key];const linked=raw==null?"":lookupLabels[col.key]?.[String(raw)];if(linked)return linked;if(relationLookups[col.key]&&raw)return "غير متاح";return val(raw,col);};
  const visible=useMemo(()=>rows.filter(r=>columns.some(c=>String(lookupLabels[c.key]?.[String(r[c.key])]??r[c.key]??"").toLowerCase().includes(query.toLowerCase()))&&columns.every(c=>String(lookupLabels[c.key]?.[String(r[c.key])]??r[c.key]??"").toLowerCase().includes((columnFilters[c.key]||"").toLowerCase()))),[rows,query,columns,columnFilters,lookupLabels]);
  const exportCsv=()=>{const csv=[columns.map(c=>c.label),...visible.map(r=>columns.map(c=>displayCell(r,c)))].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="zed-export.csv";a.click();URL.revokeObjectURL(url);};
  const stats=columns.filter(c=>c.kind==="money"||c.kind==="percent").slice(0,2);
  if(!d)return <section className="live-business" dir="rtl"><header className="live-business-head"><div><h2>{name}</h2></div></header><div className="live-business-error" role="alert">{error||"لم يتم إعداد مصدر بيانات معتمد لهذه الشاشة."}</div></section>;
+ if(returnKind)return <LiveDocumentsWorkspace key={name} kind={returnKind} documentType="return"/>;
  return <section className="live-business" dir="rtl">
   <header className="live-business-head"><span><Icon size={23}/></span><div><small>وحدة تشغيلية متصلة بقاعدة بيانات المنشأة</small><h2>{title}</h2><p>{note}</p></div><b>{count.toLocaleString("ar-EG")} سجل</b></header>
   <div className="live-business-tools"><div><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="بحث داخل السجلات المعروضة..."/></div><button onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> تحديث</button><button onClick={exportCsv} disabled={!visible.length}><Download size={15}/> تصدير CSV</button></div>
