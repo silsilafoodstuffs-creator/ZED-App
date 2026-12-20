@@ -28,7 +28,10 @@ test("users workspace displays the requested tab order and user management contr
   await expect(page.locator(".users-data-grid tbody")).toContainText("مالك المنشأة");
   await expect(page.getByPlaceholder("ابحث بالكود أو الاسم أو النوع أو الموظف...")).toBeVisible();
   await expect(page.getByRole("button", { name: "تحديث", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Excel / CSV", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "تصدير Excel", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "CSV", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "طباعة / PDF", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "استيراد Excel", exact: true })).toBeVisible();
   await page.locator(".users-tabs button").filter({ hasText: "طلبات التسجيل" }).click();
   await expect(page.locator(".users-list-panel h3")).toHaveText("طلبات التسجيل");
   await expect(page.locator(".users-list-panel")).toContainText("لا توجد طلبات تسجيل حالية.");
@@ -158,4 +161,24 @@ test("new ERP users can be prepared for secure Auth invitation and templates can
     await expect(page.getByRole("button", { name: "إضافة شاشة", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "إضافة كل الشاشات الناقصة", exact: true })).toBeVisible();
   }
+});
+
+
+test("users workspace exports a real XLSX workbook and exposes browser PDF printing", async ({ page }) => {
+  await loginAsAdmin(page);
+  const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
+  if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
+  const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
+  if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
+  await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "تصدير Excel", exact: true }).click()
+  ]);
+  expect(download.suggestedFilename()).toMatch(/zed-users-users\\.xlsx$/);
+
+  await page.evaluate(() => { window.print = () => { (window as any).__zedPrintCalled = true; }; });
+  await page.getByRole("button", { name: "طباعة / PDF", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => Boolean((window as any).__zedPrintCalled))).toBe(true);
 });
