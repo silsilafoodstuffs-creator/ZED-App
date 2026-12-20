@@ -328,10 +328,18 @@ export default function UsersWorkspace() {
     }
   };
 
+  const userTypeRequiresEmployee = (typeId: string) => {
+    const type = types.find(item => item.id === typeId);
+    const label = (type?.name_ar || "").toLowerCase().replace(/\\s+/g, "");
+    const externalTypes = ["مورد", "عميل", "شركة شحن", "supplier", "customer", "shippingcompany"];
+    return !externalTypes.some(name => label.includes(name));
+  };
+
   const saveUser = async () => {
     if (!supabase || !companyId) { setMessage("يلزم تسجيل الدخول إلى المنشأة للحفظ."); return; }
     if (!form.name_ar.trim() || !form.user_type_id) { setMessage("أدخل اسم المستخدم واختر نوع المستخدم."); return; }
     if (form.classification_id && !classes.some(c => c.id === form.classification_id && c.user_type_id === form.user_type_id)) { setMessage("التصنيف المختار لا يتبع نوع المستخدم المحدد."); return; }
+    if (userTypeRequiresEmployee(form.user_type_id) && !form.employee_id) { setMessage("هذا النوع من المستخدمين يجب ربطه بملف موظف نشط قبل الحفظ."); return; }
     if (!form.user_code || (isNew && users.some(u => u.user_code === form.user_code))) { setMessage("تعذر توليد كود مستخدم فريد. حدّث البيانات وحاول مرة أخرى."); return; }
     if (!window.confirm("تحذير قبل الحفظ: سيتم اعتماد التعديلات على سجل المستخدم في قاعدة بيانات المنشأة المشتركة بين سلسلة وزد. هل تريد الاستمرار؟")) return;
     setSaving(true);
