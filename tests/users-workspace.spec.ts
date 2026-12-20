@@ -201,7 +201,7 @@ test("administrator activity scope inherits every visible activity and project a
   const adminRow = page.locator(".users-table-scroll tbody tr").filter({ hasText: "ادمن" }).first();
   const activities = adminRow.getByRole("listbox", { name: "الأنشطة المسموح بها لـادمن" });
   await expect(activities).toBeDisabled();
-  await expect(activities).toHaveValue(["Act01"]);
+  await expect.poll(() => activities.evaluate((element: HTMLSelectElement) => Array.from(element.selectedOptions).map(option => option.value))).toEqual(["Act01"]);
   await adminRow.getByRole("button", { name: "المشروعات" }).click();
   await expect.poll(() => rpcBody).toMatchObject({ p_user_id: "794d967b-c1d3-4b46-a284-62f44ac51b6b" });
 });
