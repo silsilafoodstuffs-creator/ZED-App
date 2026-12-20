@@ -182,3 +182,26 @@ test("users workspace exports a real XLSX workbook and exposes browser PDF print
   await page.getByRole("button", { name: "طباعة / PDF", exact: true }).click();
   await expect.poll(() => page.evaluate(() => Boolean((window as any).__zedPrintCalled))).toBe(true);
 });
+
+
+test("administrator activity scope inherits every visible activity and project access uses the ERP user ID", async ({ page }) => {
+  await loginAsAdmin(page);
+  const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
+  if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
+  const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
+  if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
+  await page.locator(".nav-item").filter({ hasText: "المستخدمين" }).click();
+
+  let rpcBody: Record<string, unknown> | null = null;
+  await page.route("**/rest/v1/rpc/erp_get_user_project_access", async route => {
+    rpcBody = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "[]" });
+  });
+  await page.getByRole("button", { name: "التسلسل والأنشطة" }).click();
+  const adminRow = page.locator(".users-table-scroll tbody tr").filter({ hasText: "ادمن" }).first();
+  const activities = adminRow.getByRole("listbox", { name: "الأنشطة المسموح بها لـادمن" });
+  await expect(activities).toBeDisabled();
+  await expect(activities).toHaveValue(["Act01"]);
+  await adminRow.getByRole("button", { name: "المشروعات" }).click();
+  await expect.poll(() => rpcBody).toMatchObject({ p_user_id: "794d967b-c1d3-4b46-a284-62f44ac51b6b" });
+});
