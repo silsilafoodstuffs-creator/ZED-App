@@ -108,3 +108,6 @@
 .users-bulk-template-fields select[multiple]{min-height:92px}
 .users-bulk-template-actions{display:flex;gap:7px;flex-wrap:wrap}
 @media(max-width:800px){.users-bulk-template-fields{grid-template-columns:1fr}.users-bulk-template-actions .users-action{flex:1}}
+
+.users-permission-grid-heading{justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+.users-permission-grid-heading h4{margin:0!important;display:flex;align-items:center;gap:8px}
