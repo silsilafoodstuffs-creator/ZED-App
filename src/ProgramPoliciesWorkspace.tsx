@@ -88,11 +88,19 @@ export default function ProgramPoliciesWorkspace(){
    if(permError)throw permError;
    const keys=["إعدادات عامة::بيانات أساسية::سياسات البرنامج","إدارة البرنامج::بيانات أساسية::إعدادات البرنامج","إعدادات عامة::بيانات أساسية::*","إعدادات عامة::*::*","إدارة البرنامج::بيانات أساسية::*","إدارة البرنامج::*::*"];
    const permission=(perms||[]).find((p:any)=>keys.includes(p.menu_key));
-   setCanRead(permission?.allow_access!==false);setCanEdit(["owner","مالك","admin","ادمن","مدير النظام","مدير"].includes(role.trim().toLowerCase()));setPermissionsReady(true);
-   if(permission?.allow_access===false)throw new Error("لا تملك صلاحية عرض سياسات البرنامج.");
+   const {data:currentErpUser}=await supabase.from("erp_users").select("user_type_id").eq("company_id",companyId).eq("auth_user_id",userId).maybeSingle();
+   let isAdminUserType=false;
+   if(currentErpUser?.user_type_id){
+    const {data:currentUserType}=await supabase.from("erp_user_types").select("name_ar,is_active").eq("company_id",companyId).eq("id",currentErpUser.user_type_id).maybeSingle();
+    isAdminUserType=currentUserType?.is_active===true&&/^(admin|administrator|ادمن|أدمن|مدير النظام|مسؤول النظام)$/i.test(String(currentUserType?.name_ar||"").trim());
+   }
+   const canManagePolicies=["owner","مالك","admin","ادمن","مدير النظام","مدير"].includes(role.trim().toLowerCase())||isAdminUserType;
+   const canReadPolicies=permission?.allow_access!==false||isAdminUserType;
+   setCanRead(canReadPolicies);setCanEdit(canManagePolicies);setPermissionsReady(true);
+   if(!canReadPolicies)throw new Error("لا تملك صلاحية عرض سياسات البرنامج.");
    // Merge the legacy typography/color category into the single visual-identity category.
    // Keep every policy row and its immutable identifiers/value; only normalize its category.
-   if(["owner","مالك","admin","ادمن","مدير النظام","مدير"].includes(role.trim().toLowerCase())){
+   if(canManagePolicies){
     const {error:identityMergeError}=await supabase.from("erp_program_policies").update({category:"الهوية البصرية",updated_at:new Date().toISOString()}).eq("company_id",companyId).eq("category","الخطوط والألوان");
     if(identityMergeError)setNotice("تم جمع تبويبي الهوية في العرض، لكن تعذر توحيد تصنيف بعض السجلات في قاعدة البيانات: "+identityMergeError.message);
    }
@@ -117,7 +125,7 @@ export default function ProgramPoliciesWorkspace(){
     {key:"governance_migrated.purchase_match",name:"مطابقة الشراء والاستلام والفاتورة",name_en:"Purchase, receipt, and invoice matching",category:"شرائية"}
    ];
    const missing=reclassified.filter((p:any)=>!policyRows.some((r:any)=>text(r.policy_key)===p.key||((text(r.name_ar)===p.name)&&text(r.category)===p.category)));
-   if(missing.length&&["owner","مالك","admin","ادمن","مدير النظام","مدير"].includes(role.trim().toLowerCase())){
+   if(missing.length&&canManagePolicies){
     try{
      const insertedRows:any[]=[];
      for(const policy of missing){
