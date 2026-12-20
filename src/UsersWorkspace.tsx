@@ -1226,7 +1226,7 @@ export default function UsersWorkspace() {
       </section>
     </div>}
     {editorOpen && <div className="users-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeEditor(); }}>
-      <section className="users-editor-modal" role="dialog" aria-modal="true" aria-labelledby="users-editor-title" dir="rtl">
+      <section className="users-editor-modal users-editor-drawer" role="dialog" aria-modal="true" aria-labelledby="users-editor-title" dir="rtl">
         <header className="users-editor-head"><div><small>بيانات المستخدم من قاعدة سلسلة المشتركة</small><h3 id="users-editor-title">{isNew ? "إضافة سجل مستخدم" : "بيانات المستخدم"}</h3></div><button className="users-modal-close" aria-label="إغلاق" onClick={closeEditor}><X size={18} /></button></header>
         <section className="users-modal-section users-user-data-section"><h4><span>١</span> بيانات المستخدم</h4>
         <div className="users-editor-fields">
