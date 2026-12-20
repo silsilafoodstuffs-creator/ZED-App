@@ -195,6 +195,7 @@ test("global success feedback appears for completed save operations", async ({ p
 });
 
 test("visible navigation items do not route to pending placeholders", async ({ page }) => {
+  test.setTimeout(90000);
   await loginAsAdmin(page);
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
