@@ -6,7 +6,7 @@ as permissive
 for all
 to authenticated
 using (
-  bucket_id = any(array['products','offers','stories','profiles']::text[])
+  bucket_id = any(array['products','offers','stories','profiles','supplier-offers']::text[])
   and exists (
     select 1 from public.erp_users u
     where u.auth_user_id::text = (storage.foldername(objects.name))[1]
@@ -21,7 +21,7 @@ using (
   )
 )
 with check (
-  bucket_id = any(array['products','offers','stories','profiles']::text[])
+  bucket_id = any(array['products','offers','stories','profiles','supplier-offers']::text[])
   and exists (
     select 1 from public.erp_users u
     where u.auth_user_id::text = (storage.foldername(objects.name))[1]
