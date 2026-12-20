@@ -8,8 +8,9 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test:e2e": "playwright test",
-    "test:ci": "npm run build && npm run test:parity && npm run test:e2e",
-    "test:parity": "node scripts/check-menu-parity.mjs"
+    "test:ci": "npm run build && npm run test:parity && npm run test:routes && npm run test:e2e",
+    "test:parity": "node scripts/check-menu-parity.mjs",
+    "test:routes": "node scripts/check-screen-routing.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
