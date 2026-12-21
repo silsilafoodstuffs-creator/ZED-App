@@ -101,6 +101,7 @@ function AppContent(){
  useEffect(()=>{
   const handleGlobalSearch=(event:KeyboardEvent)=>{
    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();setGlobalSearchOpen(true);}
+   if(event.key==="F1"){event.preventDefault();setGlobalSearchOpen(true);}
    if(event.key==="Escape")setGlobalSearchOpen(false);
   };
   const openGlobalSearch=()=>setGlobalSearchOpen(true);
