@@ -255,3 +255,15 @@ test("Ctrl+Delete removes the focused invoice line", async ({ page }) => {
   await page.keyboard.press("Control+Delete");
   await expect(lines).toHaveCount(1);
 });
+
+
+test("F1 from a document screen opens and focuses global search", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.locator(".nav-main-toggle").filter({ hasText: "المبيعات" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).click();
+  await page.locator(".nav-item").filter({ hasText: "فواتير البيع" }).click();
+  await page.keyboard.press("F1");
+  const search = page.getByRole("dialog", { name: "البحث العام في شاشات زد" }).getByPlaceholder("اكتب اسم الشاشة أو القسم...");
+  await expect(search).toBeVisible();
+  await expect(search).toBeFocused();
+});
