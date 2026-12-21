@@ -267,3 +267,47 @@ test("F1 from a document screen opens and focuses global search", async ({ page 
   await expect(search).toBeVisible();
   await expect(search).toBeFocused();
 });
+
+
+test("shipping company editor exposes temporary suspension and app visibility", async ({ page }) => {
+  await loginAsAdmin(page);
+  const settings = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" });
+  if (await settings.getAttribute("aria-expanded") !== "true") await settings.click();
+  const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
+  if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
+  await page.locator(".nav-item").filter({ hasText: "شركات الشحن" }).click();
+  await expect(page.getByText("إيقاف مؤقت", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("تاريخ نهاية الإيقاف")).toBeVisible();
+  await expect(page.getByText("يظهر في التطبيق", { exact: true })).toBeVisible();
+});
+
+
+
+test("supplier editor exposes suspension date and app visibility controls", async ({ page }) => {
+  await loginAsAdmin(page);
+  const purchases = page.locator(".nav-main-toggle").filter({ hasText: "المشتريات" });
+  if (await purchases.getAttribute("aria-expanded") !== "true") await purchases.click();
+  const purchaseBasic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
+  if (await purchaseBasic.getAttribute("aria-expanded") !== "true") await purchaseBasic.click();
+  await page.getByRole("button", { name: "الموردون", exact: true }).click();
+  await page.getByRole("button", { name: /إضافة مورد/ }).click();
+  const editor = page.getByRole("dialog", { name: "إضافة ملف" });
+  await expect(editor.getByLabel("تاريخ نهاية الإيقاف")).toBeVisible();
+  await expect(editor.getByText("يظهر في التطبيق", { exact: true })).toBeVisible();
+  const suspension = editor.locator("label").filter({ hasText: "إيقاف مؤقت" }).locator('input[type="checkbox"]');
+  await suspension.check();
+  await expect(editor.getByLabel("تاريخ نهاية الإيقاف")).toBeEnabled();
+});
+
+test("customer editor exposes suspension date and app visibility controls", async ({ page }) => {
+  await loginAsAdmin(page);
+  const sales = page.locator(".nav-main-toggle").filter({ hasText: "المبيعات" });
+  if (await sales.getAttribute("aria-expanded") !== "true") await sales.click();
+  const salesBasic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
+  if (await salesBasic.getAttribute("aria-expanded") !== "true") await salesBasic.click();
+  await page.getByRole("button", { name: "العملاء", exact: true }).click();
+  await page.getByRole("button", { name: /إضافة عميل/ }).click();
+  const editor = page.getByRole("dialog", { name: "إضافة ملف" });
+  await expect(editor.getByLabel("تاريخ نهاية الإيقاف")).toBeVisible();
+  await expect(editor.getByText("يظهر في التطبيق", { exact: true })).toBeVisible();
+});
