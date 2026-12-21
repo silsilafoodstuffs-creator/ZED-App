@@ -291,7 +291,7 @@ test("supplier and customer editors expose suspension dates and app visibility",
   await page.locator(".nav-item").filter({ hasText: "الموردون" }).click();
   await page.getByRole("button", { name: /إضافة مورد/ }).click();
   await expect(page.getByLabel("تاريخ نهاية الإيقاف")).toBeVisible();
-  await expect(page.getByText("يظهر في التطبيق", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "إضافة ملف" }).getByText("يظهر في التطبيق", { exact: true })).toBeVisible();
   const suspension = page.locator("label").filter({ hasText: "إيقاف مؤقت" }).locator('input[type="checkbox"]');
   await suspension.check();
   await expect(page.getByLabel("تاريخ نهاية الإيقاف")).toBeEnabled();
@@ -304,5 +304,5 @@ test("supplier and customer editors expose suspension dates and app visibility",
   await page.locator(".nav-item").filter({ hasText: "العملاء" }).click();
   await page.getByRole("button", { name: /إضافة عميل/ }).click();
   await expect(page.getByLabel("تاريخ نهاية الإيقاف")).toBeVisible();
-  await expect(page.getByText("يظهر في التطبيق", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "إضافة ملف" }).getByText("يظهر في التطبيق", { exact: true })).toBeVisible();
 });
