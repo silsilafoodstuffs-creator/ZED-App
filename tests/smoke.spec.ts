@@ -267,3 +267,14 @@ test("F1 from a document screen opens and focuses global search", async ({ page 
   await expect(search).toBeVisible();
   await expect(search).toBeFocused();
 });
+
+
+test("shipping company editor exposes temporary suspension and app visibility", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" }).click();
+  await page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
+  await page.locator(".nav-item").filter({ hasText: "شركات الشحن" }).click();
+  await expect(page.getByText("إيقاف مؤقت", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("تاريخ نهاية الإيقاف")).toBeVisible();
+  await expect(page.getByText("يظهر في التطبيق", { exact: true })).toBeVisible();
+});
