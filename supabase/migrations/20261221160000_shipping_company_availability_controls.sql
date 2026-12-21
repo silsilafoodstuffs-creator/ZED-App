@@ -136,6 +136,14 @@ begin
     returning id into v_id;
   end if;
 
+  if p_profile_id is not null then
+    update public.profiles
+    set is_suspended = v_suspended,
+        suspension_ends_at = case when v_suspended then p_suspension_ends_at else null end,
+        show_in_app = (coalesce(p_show_in_app, true) and coalesce(p_is_active, true))
+    where id = p_profile_id;
+  end if;
+
   if v_id is null then
     insert into public.shipping_companies(
       name, phone, is_active, classification, governorate, district,
