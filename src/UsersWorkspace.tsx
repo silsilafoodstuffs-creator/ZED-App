@@ -43,9 +43,9 @@ const permissionLabels: [PermissionField, string][] = [
 ];
 const emptyForm: UserForm = { user_code: "", name_ar: "", login_email: "", name_en: "", username_short: "", user_type_id: "", classification_id: "", employee_id: "", cashbox_id: "", has_sub_warehouse: false, image_data: "", permission_template_id: "", member_role: "viewer", member_active: true, is_active: true };
 
-export default function UsersWorkspace() {
+export default function UsersWorkspace({ initialTab = "users", managementMode = false }: { initialTab?: Tab; managementMode?: boolean }) {
   const companyId = sessionStorage.getItem("zed-company-id") || "";
-  const [tab, setTab] = useState<Tab>("users");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -1122,7 +1122,7 @@ export default function UsersWorkspace() {
   return <div className="users-center" dir="rtl">
     <section className="users-hero">
       <div className="users-hero-icon"><Users size={25} /></div>
-      <div className="users-hero-copy"><small>بيانات المستخدمين الموحدة · سلسلة وزد</small><h2>المستخدمين والصلاحيات</h2><p>الأسماء والسجلات تُقرأ من قاعدة بيانات سلسلة المشتركة، وتظهر في زد دون إنشاء نسخ منفصلة.</p></div>
+      <div className="users-hero-copy"><small>{managementMode ? "مركز التحكم في تطبيق سلسلة · بيانات مشتركة" : "بيانات المستخدمين الموحدة · سلسلة وزد"}</small><h2>{managementMode ? "إدارة التطبيقات والصلاحيات" : "المستخدمين والصلاحيات"}</h2><p>{managementMode ? "إدارة أنواع المستخدمين وتصنيفاتهم وقوالبهم وصلاحيات كل مستخدم من مصدر بيانات واحد. تغييرات الصلاحيات تُحفظ في جداول الصلاحيات الحالية." : "الأسماء والسجلات تُقرأ من قاعدة بيانات سلسلة المشتركة، وتظهر في زد دون إنشاء نسخ منفصلة."}</p></div>
       <span className="users-hero-glow"><Database size={27} /></span>
     </section>
     <div className="users-summary">
