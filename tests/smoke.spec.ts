@@ -296,6 +296,7 @@ test("supplier and customer editors expose suspension dates and app visibility",
   await suspension.check();
   await expect(page.getByLabel("تاريخ نهاية الإيقاف")).toBeEnabled();
   await page.getByRole("button", { name: "إلغاء", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "نعم، إلغاء التعديل" }).click();
 
   const sales = page.locator(".nav-main-toggle").filter({ hasText: "المبيعات" });
   if (await sales.getAttribute("aria-expanded") !== "true") await sales.click();
