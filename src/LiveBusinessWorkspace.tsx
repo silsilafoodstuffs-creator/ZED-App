@@ -1,6 +1,7 @@
+import ExcelJS from "exceljs";
 import {useEffect,useMemo,useState} from "react";
 import {supabase} from "./supabase";
-import {Search,RefreshCw,Database,Users,BriefcaseBusiness,Activity,CalendarDays,Wallet,Star,Package,Factory,Building2,ReceiptText,ShieldCheck,Sparkles,ClipboardList,Download,RotateCcw} from "lucide-react";
+import {Search,RefreshCw,Database,Users,BriefcaseBusiness,Activity,CalendarDays,Wallet,Star,Package,Factory,Building2,ReceiptText,ShieldCheck,Sparkles,ClipboardList,Download,RotateCcw,ArrowUpDown,X} from "lucide-react";
 type Col={key:string;label:string;kind?:"money"|"date"|"status"|"percent"};
 type Def={title:string;table:string;cols:Col[];order:string;icon:any;note:string;filter?:{key:string;values:string[]}};
 const defs:Record<string,Def>={
@@ -89,33 +90,126 @@ for(const [name,title] of [["حملات تسويقية","الحملات التس
 for(const [name,title] of [["الشحن والنقل","سجلات الشحن والنقل"]])defs[name]={...defs["أذون التجهيز"],title,note:"عرض أذون تجهيز وتحميل وتسليم الطلبات. لا يتضمن تتبع المركبات أو مواقع السائقين."};
 
 for(const [name,title] of [["تقارير الفاتورة الإلكترونية","تقارير الفاتورة الإلكترونية"],["تقارير النشاط","تقارير النشاط"],["تشغيل النشاط","تشغيل النشاط"]])defs[name]={...defs[name==="تقارير الفاتورة الإلكترونية"?"الفاتورة الإلكترونية":"مركز النشاط"],title,note:name==="تقارير الفاتورة الإلكترونية"?"ملخص عمليات التكامل الإلكتروني المسجلة فقط — لا ينفذ إرسالًا أو إعادة إرسال.":"عرض سجلات النشاط والعمليات وتواريخ الاستحقاق المسجلة في مركز النشاط."};
-const relationLookups:Record<string,{table:string;labelField:string}>={
+const relationLookups:Record<string,{table:string;labelField:string;matchField?:string}>={
  supplier_id:{table:"erp_parties",labelField:"party_name"},customer_id:{table:"erp_parties",labelField:"party_name"},party_id:{table:"erp_parties",labelField:"party_name"},
  warehouse_id:{table:"erp_warehouses",labelField:"warehouse_name"},branch_id:{table:"erp_branches",labelField:"branch_name"},item_id:{table:"erp_items",labelField:"item_name"},
  project_id:{table:"erp_construction_projects",labelField:"name"},lead_id:{table:"erp_crm_leads",labelField:"title"},subcontractor_id:{table:"erp_subcontractors",labelField:"contractor_code"},
  vehicle_id:{table:"erp_fleet_vehicles",labelField:"plate_number"},work_center_id:{table:"erp_manufacturing_work_centers",labelField:"name"},employee_id:{table:"erp_employees",labelField:"full_name"},
- cashbox_id:{table:"erp_cashboxes",labelField:"cashbox_name"}
+ cashbox_id:{table:"erp_cashboxes",labelField:"cashbox_name"},
+ user_id:{table:"erp_users",labelField:"name_ar",matchField:"auth_user_id"},
+ actor_id:{table:"erp_users",labelField:"name_ar",matchField:"auth_user_id"},
+ created_by:{table:"erp_users",labelField:"name_ar",matchField:"auth_user_id"},
+ posted_by:{table:"erp_users",labelField:"name_ar",matchField:"auth_user_id"},
+ bom_id:{table:"erp_manufacturing_boms",labelField:"bom_code"},
+ production_order_id:{table:"erp_production_orders",labelField:"order_code"},
+ brand_id:{table:"erp_brands",labelField:"brand_name"}
 };
-const money=(v:any)=>v==null?"—":new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2}).format(Number(v))+" ج.م";
-const val=(v:any,c:Col)=>c.key==="is_active"?<input className="zed-bool-check" type="checkbox" checked={v===true} disabled readOnly aria-label={v===true?"نشط":"لا"}/>:v==null||v===""?"—":c.kind==="money"?money(v):c.kind==="date"?new Date(v).toLocaleDateString("ar-EG"):c.kind==="percent"?Number(v).toLocaleString("ar-EG")+"%":c.kind==="status"?(v===true?"نشط":v===false?"موقوف":String(v)):String(v);
+const arabicEnumMaps:Record<string,Record<string,string>>={
+ status:{
+  draft:"مسودة",submitted:"مقدّم للمراجعة",pending:"قيد الانتظار",approved:"معتمد",rejected:"مرفوض",posted:"مرحّل",cancelled:"ملغي",paid:"مدفوع",
+  active:"نشط",inactive:"موقوف",suspended:"موقوف مؤقتًا",closed:"مغلق",open:"مفتوحة",assigned:"مسندة",in_progress:"قيد التنفيذ",waiting_customer:"بانتظار العميل",
+  resolved:"تم الحل",completed:"مكتمل",done:"تم",confirmed:"مؤكد",planned:"مخطط",missed:"لم تتم",quality_check:"فحص الجودة",obsolete:"موقوف",
+  new:"جديد",qualified:"مؤهل",proposal:"عرض سعر",negotiation:"تفاوض",won:"مكسوب",lost:"مفقود",archived:"مؤرشف",
+  tender:"مناقصة",awarded:"تمت الترسية",terminated:"منتهي",under_maintenance:"تحت الصيانة",disposed:"مستبعد",written_off:"مشطوب",
+  calculated:"تم الاحتساب",fulfilled:"تم الصرف",connected:"متصل",disconnected:"غير متصل",error:"خطأ",disabled:"معطل",
+  succeeded:"ناجح",failed:"فشل",queued:"بالانتظار",processing:"جارٍ المعالجة",sent:"مرسل",accepted:"مقبول",invalid:"غير صالح",
+  returned:"مرتجع",assigned_out:"مسلّمة",in_custody:"في العهدة",damaged:"تالفة",expired:"منتهي",renewed:"مجدد",
+  applied:"متقدم",shortlisted:"مختار",interview:"مقابلة",offer:"عرض عمل",hired:"معين",withdrawn:"منسحب"
+ },
+ event_type:{check_in:"حضور",check_out:"انصراف",break_in:"بدء استراحة",break_out:"نهاية استراحة",unknown:"غير معروف"},
+ processing_status:{pending:"قيد المعالجة",processed:"تمت المعالجة",duplicate:"مكرر",error:"خطأ",ignored:"متجاهل"},
+ import_method:{device:"جهاز بصمة",manual:"يدوي",file:"ملف",api:"API",gateway:"بوابة ربط",csv:"CSV",excel:"Excel"},
+ movement_type:{issue:"صرف",return:"إرجاع",in:"وارد",out:"منصرف",transfer:"تحويل",adjustment:"تسوية",sale:"بيع",purchase:"شراء",production_issue:"صرف خامات",production_receipt:"استلام إنتاج",stocktake:"جرد"},
+ document_type:{quotation:"عرض سعر",order:"أمر",receipt:"استلام / توريد",delivery:"تسليم",invoice:"فاتورة",return:"مرتجع",einvoice:"فاتورة إلكترونية",ereceipt:"إيصال إلكتروني"},
+ cost_type:{material:"مواد",labor:"عمالة",equipment:"معدات",subcontract:"مقاولة من الباطن",overhead:"مصروفات غير مباشرة",other:"أخرى"},
+ variance_type:{scrap:"فاقد",byproduct:"ناتج ثانوي",disassembly:"تفكيك",rework:"إعادة تشغيل"},
+ result:{pass:"مطابق",conditional:"مطابق بشروط",fail:"غير مطابق"},
+ priority:{low:"منخفضة",normal:"عادية",high:"مرتفعة",urgent:"عاجلة"},
+ channel:{phone:"هاتف",email:"بريد إلكتروني",whatsapp:"واتساب",in_person:"مباشر",app:"التطبيق",website:"الموقع",other:"أخرى"},
+ category:{product:"الصنف",delivery:"التوصيل",billing:"الفواتير",quality:"الجودة",service:"الخدمة",other:"أخرى"},
+ campaign_type:{customer_magazine:"مجلة العملاء",promotion:"عرض ترويجي",slow_moving:"الرواكد"},
+ account_type:{asset:"أصول",liability:"التزامات",equity:"حقوق ملكية",revenue:"إيرادات",expense:"مصروفات"},
+ normal_balance:{debit:"مدين",credit:"دائن"},
+ connection_status:{connected:"متصل",disconnected:"غير متصل",error:"خطأ",pending:"قيد الإعداد",unconfigured:"غير مهيأ"},
+ employment_status:{active:"على رأس العمل",probation:"تحت التجربة",suspended:"موقوف",terminated:"منتهي الخدمة",resigned:"مستقيل",on_leave:"في إجازة"},
+ kind:{prep:"تجهيز",preparation:"تجهيز",loading:"تحميل",delivery:"تسليم",dispatch:"صرف"},
+ stage:{new:"جديد",qualified:"مؤهل",proposal:"عرض",negotiation:"تفاوض",won:"مكسوب",lost:"مفقود"},
+ activity_type:{call:"مكالمة",email:"بريد إلكتروني",whatsapp:"واتساب",meeting:"اجتماع",visit:"زيارة",task:"مهمة",reminder:"تذكير"},
+ source_type:{manual:"قيد يدوي",sales_accounting:"مبيعات",purchase_accounting:"مشتريات",cash_voucher:"سند نقدية",inventory:"مخزون",payroll:"رواتب",asset_depreciation:"إهلاك أصول",asset_disposal:"استبعاد أصول",cheque:"شيك",opening:"رصيد افتتاحي"},
+ last_sync_status:{success:"نجحت",succeeded:"نجحت",failed:"فشلت",error:"خطأ",pending:"بالانتظار",running:"جارٍ المزامنة"},
+ backup_type:{full:"نسخة كاملة",partial:"نسخة جزئية",manual:"يدوية",scheduled:"مجدولة"},
+ record_type:{insurance:"تأمينات",license:"ترخيص",certificate:"شهادة",medical:"فحص طبي",other:"أخرى"},
+ action_key:{submit:"إرسال",cancel:"إلغاء",reject:"رفض",sync:"مزامنة",status:"استعلام حالة",test:"اختبار اتصال",validate:"تحقق"}
+};
+const money=(v:any)=>v==null||v===""||!Number.isFinite(Number(v))?"—":new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2}).format(Number(v))+" ج.م";
+const formatDateSafe=(v:any)=>{if(v==null||v==="")return "—";const d=new Date(v);return Number.isNaN(d.getTime())?String(v):d.toLocaleDateString("ar-EG");};
+const formatPlainRaw=(v:any,c:Col):string=>{
+ if(v===null||v===undefined||v==="")return "—";
+ if(typeof v==="boolean"){
+  if(c.key==="is_active"||c.key==="allow_access"||c.key==="ticker_enabled"||c.key==="sync_enabled"||c.key==="crosses_midnight")return v?"نشط":"موقوف";
+  if(c.key.startsWith("can_"))return v?"مسموح":"ممنوع";
+  return v?"نعم":"لا";
+ }
+ if(Array.isArray(v))return v.length?v.map(x=>typeof x==="object"&&x!==null?JSON.stringify(x):String(x)).join("، "):"—";
+ if(typeof v==="object"){try{const entries=Object.entries(v);return entries.length?entries.map(([k,val])=>`${k}: ${val==null?"—":String(val)}`).join(" | "):"—";}catch{return String(v);}}
+ if(c.kind==="money")return money(v);
+ if(c.kind==="date")return formatDateSafe(v);
+ if(c.kind==="percent"){const n=Number(v);return Number.isFinite(n)?n.toLocaleString("ar-EG")+"%":String(v);}
+ const mapped=arabicEnumMaps[c.key]?.[String(v).toLowerCase()]??arabicEnumMaps[c.key]?.[String(v)];
+ if(mapped)return mapped;
+ if(c.kind==="status")return arabicEnumMaps.status?.[String(v).toLowerCase()]??String(v);
+ return String(v);
+};
+const val=(v:any,c:Col)=>{
+ if(c.key==="is_active")return <input className="zed-bool-check" type="checkbox" checked={v===true} disabled readOnly aria-label={v===true?"نشط":"موقوف"}/>;
+ return formatPlainRaw(v,c);
+};
+const isTimestampCol=(key:string)=>key.endsWith("_at");
+const safeFilename=(title:string)=>title.replace(/[\\/:*?"<>|]+/g,"-").replace(/\s+/g,"-").slice(0,60)||"zed-export";
 export default function LiveBusinessWorkspace({name}:{name:string}){
  const d=defs[name],Icon=d?.icon||Database,title=d?.title||name,note=d?.note||"لم يتم إعداد مصدر بيانات معتمد لهذه الشاشة بعد.",columns=d?.cols||[],companyId=sessionStorage.getItem("zed-company-id")||"";
- const [rows,setRows]=useState<any[]>([]),[query,setQuery]=useState(""),[columnFilters,setColumnFilters]=useState<Record<string,string>>({}),[loading,setLoading]=useState(true),[error,setError]=useState(""),[count,setCount]=useState(0),[page,setPage]=useState(0),[pageSize,setPageSize]=useState(100),[lookupLabels,setLookupLabels]=useState<Record<string,Record<string,string>>>({});
- const load=async()=>{const client=supabase;if(!d){setRows([]);setCount(0);setLoading(false);setError("لا يوجد تعريف موثّق لمصدر بيانات شاشة «"+name+"». تم إيقاف العرض بدلًا من إظهار بيانات وحدة أخرى.");return;}if(!client||!companyId){setLoading(false);setError("تسجيل دخول المنشأة مطلوب لعرض البيانات الفعلية.");return;}setLoading(true);setError("");
-  const base=client.from(d.table).select(columns.map(c=>c.key).join(","),{count:"exact"}).eq("company_id",companyId);
-  const scoped=d.filter?base.in(d.filter.key,d.filter.values):base;
-  const {data,error,count}=await scoped.order(d.order,{ascending:false,nullsFirst:false}).range(page*pageSize,page*pageSize+pageSize-1);
-  if(error){setRows([]);setLookupLabels({});setError("تعذر قراءة "+d.table+": "+error.message);}else{
+ const [rows,setRows]=useState<any[]>([]),[query,setQuery]=useState(""),[columnFilters,setColumnFilters]=useState<Record<string,string>>({}),[statusFilter,setStatusFilter]=useState("all"),[dateFrom,setDateFrom]=useState(""),[dateTo,setDateTo]=useState("");
+ const [sortKey,setSortKey]=useState<string>(""),[sortAsc,setSortAsc]=useState(false);
+ const [loading,setLoading]=useState(true),[error,setError]=useState(""),[count,setCount]=useState(0),[page,setPage]=useState(0),[pageSize,setPageSize]=useState(100),[lookupLabels,setLookupLabels]=useState<Record<string,Record<string,string>>>({});
+ const statusCol=useMemo(()=>columns.find(c=>c.key==="status"||c.key==="is_active")||null,[columns]);
+ const primaryDateCol=useMemo(()=>columns.find(c=>c.kind==="date")||null,[columns]);
+ const statusOptions=useMemo(()=>{
+  if(!statusCol)return [];
+  if(statusCol.key==="is_active")return [{value:"true",label:"نشط"},{value:"false",label:"موقوف"}];
+  const unique=[...new Set(rows.map(r=>r[statusCol.key]).filter(v=>v!==null&&v!==undefined&&v!==""))];
+  return unique.map(v=>({value:String(v),label:formatPlainRaw(v,statusCol)}));
+ },[rows,statusCol]);
+ useEffect(()=>{
+  setQuery("");setColumnFilters({});setStatusFilter("all");setDateFrom("");setDateTo("");setPage(0);setSortKey("");setSortAsc(false);
+ },[name]);
+ const load=async()=>{
+  const client=supabase;
+  if(!d){setRows([]);setCount(0);setLookupLabels({});setLoading(false);setError("لا يوجد تعريف موثّق لمصدر بيانات شاشة «"+name+"». تم إيقاف العرض بدلًا من إظهار بيانات وحدة أخرى.");return;}
+  if(!client||!companyId){setRows([]);setCount(0);setLookupLabels({});setLoading(false);setError("تسجيل دخول المنشأة مطلوب لعرض البيانات الفعلية.");return;}
+  setLoading(true);setError("");
+  let req=client.from(d.table).select(columns.map(c=>c.key).join(","),{count:"exact"}).eq("company_id",companyId);
+  if(d.filter)req=req.in(d.filter.key,d.filter.values);
+  if(statusCol&&statusFilter!=="all"){
+   req=statusCol.key==="is_active"?req.eq("is_active",statusFilter==="true"):req.eq(statusCol.key,statusFilter);
+  }
+  if(primaryDateCol){
+   if(dateFrom)req=req.gte(primaryDateCol.key,isTimestampCol(primaryDateCol.key)?dateFrom+"T00:00:00":dateFrom);
+   if(dateTo)req=req.lte(primaryDateCol.key,isTimestampCol(primaryDateCol.key)?dateTo+"T23:59:59.999Z":dateTo);
+  }
+  const activeOrder=sortKey||d.order;
+  const {data,error,count}=await req.order(activeOrder,{ascending:sortKey?sortAsc:false,nullsFirst:false}).range(page*pageSize,page*pageSize+pageSize-1);
+  if(error){setRows([]);setLookupLabels({});setCount(0);setError("تعذر قراءة "+d.table+": "+error.message);}else{
    const loadedRows=(data||[]) as any[],nextLabels:Record<string,Record<string,string>>={};
    const linkedColumns=columns.filter(col=>relationLookups[col.key]&&loadedRows.some(row=>row[col.key]));
    const linkedResults=await Promise.all(linkedColumns.map(async col=>{
     const spec=relationLookups[col.key];
     if(!spec)return {key:col.key,labels:{} as Record<string,string>,error:null};
+    const matchField=spec.matchField||"id";
     const ids=[...new Set(loadedRows.map(row=>row[col.key]).filter(Boolean).map(String))];
     if(!ids.length)return {key:col.key,labels:{} as Record<string,string>,error:null};
-    const result=await client.from(spec.table).select("id,"+spec.labelField).eq("company_id",companyId).in("id",ids);
+    const result=await client.from(spec.table).select(matchField+","+spec.labelField).eq("company_id",companyId).in(matchField,ids);
     const linkedRows=(result.data||[]) as any[],labels:Record<string,string>={};
-    for(const linkedRow of linkedRows){const label=String(linkedRow[spec.labelField]||"");if(label)labels[String(linkedRow.id)]=label;}
+    for(const linkedRow of linkedRows){const label=String(linkedRow[spec.labelField]||"");if(label)labels[String(linkedRow[matchField])]=label;}
     return {key:col.key,labels,error:result.error};
    }));
    for(const linked of linkedResults)nextLabels[linked.key]=linked.labels;
@@ -124,19 +218,63 @@ export default function LiveBusinessWorkspace({name}:{name:string}){
    if(lookupError)setError("تم تحميل السجلات لكن تعذر تحميل بعض أسماء السجلات المرتبطة: "+lookupError.message);
   }setLoading(false);
  };
- useEffect(()=>{void load();},[d?.table,companyId,page,pageSize,name]);
+ useEffect(()=>{void load();},[d?.table,companyId,page,pageSize,name,statusFilter,dateFrom,dateTo,sortKey,sortAsc]);
+ const plainCell=(row:any,col:Col):string=>{const raw=row[col.key];const linked=raw==null?"":lookupLabels[col.key]?.[String(raw)];if(linked)return linked;if(relationLookups[col.key]&&raw)return "غير متاح";return formatPlainRaw(raw,col);};
  const displayCell=(row:any,col:Col)=>{const raw=row[col.key];const linked=raw==null?"":lookupLabels[col.key]?.[String(raw)];if(linked)return linked;if(relationLookups[col.key]&&raw)return "غير متاح";return val(raw,col);};
- const visible=useMemo(()=>rows.filter(r=>columns.some(c=>String(lookupLabels[c.key]?.[String(r[c.key])]??r[c.key]??"").toLowerCase().includes(query.toLowerCase()))&&columns.every(c=>String(lookupLabels[c.key]?.[String(r[c.key])]??r[c.key]??"").toLowerCase().includes((columnFilters[c.key]||"").toLowerCase()))),[rows,query,columns,columnFilters,lookupLabels]);
- const exportCsv=()=>{const csv=[columns.map(c=>c.label),...visible.map(r=>columns.map(c=>displayCell(r,c)))].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="zed-export.csv";a.click();URL.revokeObjectURL(url);};
- const stats=columns.filter(c=>c.kind==="money"||c.kind==="percent").slice(0,2);
+ const visible=useMemo(()=>{
+  const q=query.trim().toLowerCase();
+  return rows.filter(r=>{
+   const matchesQuery=!q||columns.some(c=>{const raw=String(r[c.key]??"").toLowerCase();const plain=plainCell(r,c).toLowerCase();return raw.includes(q)||plain.includes(q);});
+   if(!matchesQuery)return false;
+   return columns.every(c=>{const f=(columnFilters[c.key]||"").trim().toLowerCase();if(!f)return true;const raw=String(r[c.key]??"").toLowerCase();const plain=plainCell(r,c).toLowerCase();return raw.includes(f)||plain.includes(f);});
+  });
+ },[rows,query,columns,columnFilters,lookupLabels]);
+ const hasActiveFilters=Boolean(query.trim()||statusFilter!=="all"||dateFrom||dateTo||Object.values(columnFilters).some(v=>v.trim()));
+ const clearFilters=()=>{setQuery("");setColumnFilters({});setStatusFilter("all");setDateFrom("");setDateTo("");setPage(0);};
+ const toggleSort=(key:string)=>{setPage(0);if(sortKey===key)setSortAsc(a=>!a);else{setSortKey(key);setSortAsc(true);}};
+ const exportCsv=()=>{
+  const csv=[columns.map(c=>c.label),...visible.map(r=>columns.map(c=>plainCell(r,c)))].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+  const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement("a");a.href=url;a.download=safeFilename(title)+".csv";a.click();URL.revokeObjectURL(url);
+ };
+ const exportExcel=async()=>{
+  if(!visible.length)return;
+  const workbook=new ExcelJS.Workbook();
+  const sheet=workbook.addWorksheet(title.slice(0,31)||"تقرير");
+  sheet.addRow(columns.map(c=>c.label));
+  for(const row of visible)sheet.addRow(columns.map(c=>plainCell(row,c)));
+  sheet.getRow(1).font={bold:true,color:{argb:"FFFFFFFF"}};
+  sheet.getRow(1).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF3E007D"}};
+  sheet.views=[{state:"frozen",ySplit:1,rightToLeft:true}];
+  const buffer=await workbook.xlsx.writeBuffer();
+  const blob=new Blob([buffer as BlobPart],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=safeFilename(title)+".xlsx";a.click();URL.revokeObjectURL(url);
+ };
+ const kpiStats=useMemo(()=>{
+  const moneyCols=columns.filter(c=>c.kind==="money").slice(0,3);
+  const percentCols=columns.filter(c=>c.kind==="percent").slice(0,1);
+  const items:{label:string;value:string}[]=[];
+  for(const c of moneyCols){const sum=visible.reduce((s,r)=>s+(Number.isFinite(Number(r[c.key]))?Number(r[c.key]):0),0);items.push({label:"إجمالي "+c.label,value:money(sum)});}
+  for(const c of percentCols){const nums=visible.map(r=>Number(r[c.key])).filter(n=>Number.isFinite(n));if(nums.length){const avg=nums.reduce((a,b)=>a+b,0)/nums.length;items.push({label:"متوسط "+c.label,value:avg.toLocaleString("ar-EG",{maximumFractionDigits:1})+"%"});}}
+  return items;
+ },[columns,visible]);
  if(!d)return <section className="live-business" dir="rtl"><header className="live-business-head"><div><h2>{name}</h2></div></header><div className="live-business-error" role="alert">{error||"لم يتم إعداد مصدر بيانات معتمد لهذه الشاشة."}</div></section>;
  return <section className="live-business" dir="rtl">
   <header className="live-business-head"><span><Icon size={23}/></span><div><small>وحدة تشغيلية متصلة بقاعدة بيانات المنشأة</small><h2>{title}</h2><p>{note}</p></div><b>{count.toLocaleString("ar-EG")} سجل</b></header>
-  <div className="live-business-tools"><div><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="بحث داخل السجلات المعروضة..."/></div><button onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> تحديث</button><button onClick={exportCsv} disabled={!visible.length}><Download size={15}/> تصدير CSV</button></div>
-  {error&&<div className="live-business-error">{error}</div>}
-  <div className="live-business-caption"><span><Database size={14}/> بيانات المنشأة الفعلية — قراءة مباشرة</span><span>عرض {visible.length} من {count}</span></div>
-  <div className="live-business-table"><table><thead><tr className="column-filter-row"><th aria-hidden="true"></th>{columns.map(c=><th key={c.key}><input aria-label={"بحث "+c.label} placeholder={"بحث "+c.label} value={columnFilters[c.key]||""} onChange={e=>setColumnFilters(v=>({...v,[c.key]:e.target.value}))}/></th>)}</tr><tr><th>م</th>{columns.map(c=><th key={c.key}>{c.label}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={r.id||i}><td>{page*pageSize+i+1}</td>{columns.map(c=><td key={c.key}>{displayCell(r,c)}</td>)}</tr>)}{!loading&&!visible.length&&<tr><td colSpan={columns.length+1} className="live-business-empty">لا توجد سجلات في هذا العرض.</td></tr>}</tbody></table>{loading&&<div className="live-business-empty">جارٍ تحميل البيانات...</div>}</div>
-  <footer className="live-business-pager"><label>عدد الصفوف <select aria-label="عدد الصفوف في الصفحة" value={pageSize} onChange={e=>{setPageSize(Number(e.target.value));setPage(0);}}><option value={25}>25</option><option value={50}>50</option><option value={100}>100</option></select></label><button disabled={!page} onClick={()=>setPage(p=>p-1)}>السابق</button><span>صفحة {page+1} · عرض {count?Math.min(page*pageSize+1,count):0}–{Math.min((page+1)*pageSize,count)} من {count}</span><button disabled={(page+1)*pageSize>=count} onClick={()=>setPage(p=>p+1)}>التالي</button></footer>
+  {kpiStats.length>0&&visible.length>0&&<div className="live-business-kpis" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:10}}>{kpiStats.map(item=><article key={item.label} style={{background:"#fff",border:"1px solid #e8def1",borderRadius:11,padding:"10px 13px"}}><small style={{display:"block",color:"#7c698d",fontSize:11}}>{item.label}</small><strong style={{display:"block",color:"#3e007d",fontSize:16,marginTop:3}}>{item.value}</strong></article>)}</div>}
+  <div className="live-business-tools" style={{flexWrap:"wrap"}}>
+   <div><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="بحث داخل السجلات المعروضة..."/></div>
+   {statusCol&&<select aria-label={"تصفية حسب "+statusCol.label} value={statusFilter} onChange={e=>{setStatusFilter(e.target.value);setPage(0);}} style={{height:36,border:"1px solid #e8deef",borderRadius:8,padding:"0 9px",font:"inherit",fontSize:11,color:"#452663",background:"#fff"}}><option value="all">كل الحالات</option>{statusCol.key==="is_active"?<><option value="true">نشط</option><option value="false">موقوف</option></>:statusOptions.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>}
+   {primaryDateCol&&<div style={{flex:"0 0 auto",display:"flex",gap:6,alignItems:"center",fontSize:11}}><input type="date" aria-label="من تاريخ" value={dateFrom} onChange={e=>{setDateFrom(e.target.value);setPage(0);}} style={{height:34,border:"1px solid #e8deef",borderRadius:8,padding:"0 6px",width:"auto"}}/><span style={{color:"#8a7b97"}}>إلى</span><input type="date" aria-label="إلى تاريخ" value={dateTo} onChange={e=>{setDateTo(e.target.value);setPage(0);}} style={{height:34,border:"1px solid #e8deef",borderRadius:8,padding:"0 6px",width:"auto"}}/></div>}
+   {hasActiveFilters&&<button type="button" onClick={clearFilters}><X size={14}/> مسح الفلاتر</button>}
+   <button type="button" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> تحديث</button>
+   <button type="button" onClick={exportCsv} disabled={!visible.length}><Download size={15}/> تصدير CSV</button>
+   <button type="button" onClick={()=>void exportExcel()} disabled={!visible.length}><Download size={15}/> تصدير Excel</button>
+  </div>
+  {error&&<div className="live-business-error" role="alert">{error}</div>}
+  <div className="live-business-caption"><span><Database size={14}/> بيانات المنشأة الفعلية — قراءة مباشرة</span><span>عرض {visible.length} من {count}{kpiStats.length>0?" · الإجماليات تخص السجلات الظاهرة في الصفحة":""}</span></div>
+  <div className="live-business-table"><table><thead><tr className="column-filter-row"><th aria-hidden="true"></th>{columns.map(c=><th key={c.key}><input aria-label={"بحث "+c.label} placeholder={"بحث "+c.label} value={columnFilters[c.key]||""} onChange={e=>setColumnFilters(v=>({...v,[c.key]:e.target.value}))}/></th>)}</tr><tr><th>م</th>{columns.map(c=><th key={c.key}><button type="button" onClick={()=>toggleSort(c.key)} aria-label={"ترتيب حسب "+c.label} style={{background:"transparent",border:0,color:"inherit",font:"inherit",fontWeight:700,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:4,padding:0}}><span>{c.label}</span><ArrowUpDown size={12} opacity={sortKey===c.key?1:0.45}/></button></th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={r.id||i}><td>{page*pageSize+i+1}</td>{columns.map(c=><td key={c.key}>{displayCell(r,c)}</td>)}</tr>)}{!loading&&!visible.length&&<tr><td colSpan={columns.length+1} className="live-business-empty">لا توجد سجلات مطابقة في هذا العرض.</td></tr>}</tbody></table>{loading&&<div className="live-business-empty">جارٍ تحميل البيانات...</div>}</div>
+  <footer className="live-business-pager"><label>عدد الصفوف <select aria-label="عدد الصفوف في الصفحة" value={pageSize} onChange={e=>{setPageSize(Number(e.target.value));setPage(0);}}><option value={25}>25</option><option value={50}>50</option><option value={100}>100</option></select></label><button type="button" disabled={!page} onClick={()=>setPage(p=>p-1)}>السابق</button><span>صفحة {page+1} · عرض {count?Math.min(page*pageSize+1,count):0}–{Math.min((page+1)*pageSize,count)} من {count}</span><button type="button" disabled={(page+1)*pageSize>=count} onClick={()=>setPage(p=>p+1)}>التالي</button></footer>
   <p className="live-business-guard">هذه شاشة عرض وربط بيانات. لا تُنشئ أو تعدّل أو ترحّل سجلات إنتاجية تلقائيًا. اعتماد العمليات المالية والضريبية والمخزنية يتطلب استكمال دورة الموافقات والتحقق من صلاحياتها.</p>
  </section>;
 }
