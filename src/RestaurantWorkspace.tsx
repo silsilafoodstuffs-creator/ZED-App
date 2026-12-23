@@ -107,7 +107,7 @@ export default function RestaurantWorkspace({name}:{name:string}){
  const updateOrderLine=(index:number,patch:Record<string,any>)=>setForm((old:any)=>{const lines=Array.isArray(old["تفاصيل الأصناف"])?[...old["تفاصيل الأصناف"]]:[];lines[index]={...lines[index],...patch};return {...old,"تفاصيل الأصناف":lines};});
  const addOrderLine=()=>{const first=menuItems()[0];if(!first){setError("أضف أصناف المطعم وقائمة الطعام أولاً قبل تسجيل الطلب.");return;}setForm((old:any)=>({...old,"تفاصيل الأصناف":[...(Array.isArray(old["تفاصيل الأصناف"])?old["تفاصيل الأصناف"]:[]),{item_id:first.id,item_name:first["اسم الصنف"],quantity:1,price:Number(first["سعر البيع"])||0,notes:""}]}));setError("");};
  const chooseOrderItem=(index:number,itemName:string)=>{const item=menuItems().find((r:any)=>r["اسم الصنف"]===itemName);if(item)updateOrderLine(index,{item_id:item.id,item_name:itemName,price:Number(item["سعر البيع"])||0});};
- const removeOrderLine=(index:number)=>setForm((old:any)=>({...old,"تفاصيل الأصناف"]:(Array.isArray(old["تفاصيل الأصناف"])?old["تفاصيل الأصناف"]:[]).filter((_:any,i:number)=>i!==index)}));
+ const removeOrderLine=(index:number)=>setForm((old:any)=>({...old,"تفاصيل الأصناف":(Array.isArray(old["تفاصيل الأصناف"])?old["تفاصيل الأصناف"]:[]).filter((_:any,i:number)=>i!==index)}));
  const persist=async(screen:string,row:RestaurantRow,existing:boolean)=>{
   if(!supabase)throw new Error("اتصال قاعدة البيانات غير متاح.");
   const payload={...row,screen};
