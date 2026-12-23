@@ -17,7 +17,7 @@ const screens:RestaurantScreen[]=[
 {name:"طرق الدفع",group:"بيانات أساسية",fields:["طريقة الدفع","نوع الوسيلة","الفرع","نشطة"],description:"النقدي والبطاقات والمحافظ والتحصيل عند التسليم.",kind:"master"},
 {name:"مناطق التوصيل",group:"بيانات أساسية",fields:["اسم المنطقة","رسوم التوصيل","الحد الأدنى للطلب","زمن التوصيل","الفرع"],description:"نطاقات التوصيل ورسومها والحد الأدنى والوقت المتوقع.",kind:"master"},
 {name:"الموظفون والورديات",group:"بيانات أساسية",fields:["اسم الموظف","الدور","الفرع","الوردية","الهاتف","نشط"],description:"تعريف فريق المطعم وتوزيع الأدوار والورديات.",kind:"master"},
-{name:"نقطة البيع POS",group:"حركات",fields:["رقم الطلب","الفرع","قناة الطلب","الطاولة","العميل","الإجمالي قبل الخصم","الخصم","رسوم الخدمة","الضريبة","الإجمالي","طريقة الدفع","ملاحظات","الحالة"],description:"إنشاء طلبات المطعم مع تفاصيل الأصناف والكميات والخصومات والضرائب والدفع.",kind:"transaction"},
+{name:"نقطة البيع POS",group:"حركات",fields:["رقم الطلب","الفرع","قناة الطلب","الطاولة","العميل","المنطقة","عنوان التوصيل","السائق","رسوم التوصيل","موعد الاستلام","الإجمالي قبل الخصم","الخصم","رسوم الخدمة","الضريبة","الإجمالي","طريقة الدفع","ملاحظات","الحالة"],description:"إنشاء طلبات المطعم مع تفاصيل الأصناف والكميات والخصومات والضرائب والدفع.",kind:"transaction"},
 {name:"طلبات المطعم",group:"حركات",fields:["رقم الطلب","الفرع","القناة","العميل","الإجمالي","طريقة الدفع","وقت الإنشاء","الحالة"],description:"دورة حياة الطلب من التسجيل حتى الإغلاق.",kind:"transaction"},
 {name:"إدارة الحجوزات",group:"حركات",fields:["رقم الحجز","الفرع","اسم العميل","الهاتف","التاريخ والوقت","عدد الضيوف","الطاولة","الحالة"],description:"الحجوزات وتأكيد الحضور وربطها بالطاولات.",kind:"transaction"},
 {name:"شاشة المطبخ KDS",group:"حركات",fields:["رقم الطلب","الفرع","القناة","الأصناف","وقت الإنشاء","الأولوية","الحالة"],description:"طابور التحضير المباشر وتحديث حالات تجهيز الطلبات.",kind:"transaction"},
@@ -136,7 +136,7 @@ export default function RestaurantWorkspace({name}:{name:string}){
     await persist("طلبات المطعم",order,Boolean(linkedOrder));
     if(row["قناة الطلب"]==="توصيل"){
      const prior=(rows["طلبات التوصيل"]||[]).find(d=>d.source_order_id===order.id);
-     const delivery={...(prior||{}),id:prior?.id||id(),source_order_id:order.id,"رقم التوصيل":prior?.["رقم التوصيل"]||"DLV-"+String((rows["طلبات التوصيل"]||[]).length+1).padStart(5,"0"),"رقم الطلب":order["رقم الطلب"],"الفرع":order["الفرع"],"رسوم التوصيل":Number(row["رسوم التوصيل"]||0),"الحالة":order["الحالة"]||"جديد",screen:"طلبات التوصيل"};
+     const delivery={...(prior||{}),id:prior?.id||id(),source_order_id:order.id,"رقم التوصيل":prior?.["رقم التوصيل"]||"DLV-"+String((rows["طلبات التوصيل"]||[]).length+1).padStart(5,"0"),"رقم الطلب":order["رقم الطلب"],"الفرع":order["الفرع"],"المنطقة":row["المنطقة"],"السائق":row["السائق"],"عنوان التوصيل":row["عنوان التوصيل"],"رسوم التوصيل":Number(row["رسوم التوصيل"]||0),"الحالة":order["الحالة"]||"جديد",screen:"طلبات التوصيل"};
      await persist("طلبات التوصيل",delivery,Boolean(prior));
      setRows(old=>({...old,["طلبات التوصيل"]:prior?(old["طلبات التوصيل"]||[]).map(d=>d.id===prior.id?delivery:d):[delivery,...(old["طلبات التوصيل"]||[])]}));
     }else if(row["قناة الطلب"]==="استلام من الفرع"){
@@ -161,8 +161,15 @@ export default function RestaurantWorkspace({name}:{name:string}){
  const updateStatus=async(screen:string,row:RestaurantRow,status:string)=>{
   if(readOnly||!supabase)return;
   const updated={...row,"الحالة":status,updated_at:new Date().toISOString()};
-  try{await persist(screen,updated,true);setRows(old=>({...old,[screen]:(old[screen]||[]).map(r=>r.id===row.id?updated:r)}));}
-  catch(e:any){setError("تعذر تحديث الحالة: "+(e?.message||String(e)));}
+  try{
+   await persist(screen,updated,true);
+   setRows(old=>({...old,[screen]:(old[screen]||[]).map(r=>r.id===row.id?updated:r)}));
+   if(screen==="طلبات المطعم"){
+    const pos=(rows["نقطة البيع POS"]||[]).find(p=>p.id===row.source_pos_id);
+    if(pos){const nextPos={...pos,"الحالة":status,updated_at:new Date().toISOString()};await persist("نقطة البيع POS",nextPos,true);setRows(old=>({...old,["نقطة البيع POS"]:(old["نقطة البيع POS"]||[]).map(p=>p.id===pos.id?nextPos:p)}));}
+    for(const linkedScreen of ["طلبات التوصيل","طلبات الاستلام"]){const linked=(rows[linkedScreen]||[]).find(item=>item.source_order_id===row.id);if(linked){const nextLinked={...linked,"الحالة":status,updated_at:new Date().toISOString()};await persist(linkedScreen,nextLinked,true);setRows(old=>({...old,[linkedScreen]:(old[linkedScreen]||[]).map(item=>item.id===linked.id?nextLinked:item)}));}}
+   }
+  }catch(e:any){setError("تعذر تحديث الحالة: "+(e?.message||String(e)));}
  };
  const csv=()=>{
   const fields=current.fields;const list=records;
