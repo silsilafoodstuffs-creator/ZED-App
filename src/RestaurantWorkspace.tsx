@@ -141,12 +141,12 @@ export default function RestaurantWorkspace({name}:{name:string}){
     if(row["قناة الطلب"]==="داخل المطعم"&&row["الطاولة"]&&!["مكتمل","ملغي"].includes(row["الحالة"]))await syncTableState(String(row["الفرع"]||""),String(row["الطاولة"]),"مشغولة");
     if(row["قناة الطلب"]==="توصيل"){
      const prior=(rows["طلبات التوصيل"]||[]).find(d=>d.source_order_id===order.id);
-     const delivery={...(prior||{}),id:prior?.id||id(),source_order_id:order.id,"رقم التوصيل":prior?.["رقم التوصيل"]||"DLV-"+String((rows["طلبات التوصيل"]||[]).length+1).padStart(5,"0"),"رقم الطلب":order["رقم الطلب"],"الفرع":order["الفرع"],"المنطقة":row["المنطقة"],"السائق":row["السائق"],"عنوان التوصيل":row["عنوان التوصيل"],"رسوم التوصيل":Number(row["رسوم التوصيل"]||0),"الحالة":order["الحالة"]||"جديد",screen:"طلبات التوصيل"};
+     const orderFields=order as Record<string,any>;const delivery:RestaurantRow={...(prior||{}),id:prior?.id||id(),source_order_id:order.id,"رقم التوصيل":prior?.["رقم التوصيل"]||"DLV-"+String((rows["طلبات التوصيل"]||[]).length+1).padStart(5,"0"),"رقم الطلب":orderFields["رقم الطلب"],"الفرع":orderFields["الفرع"],"المنطقة":row["المنطقة"],"السائق":row["السائق"],"عنوان التوصيل":row["عنوان التوصيل"],"رسوم التوصيل":Number(row["رسوم التوصيل"]||0),"الحالة":orderFields["الحالة"]||"جديد",screen:"طلبات التوصيل"};
      await persist("طلبات التوصيل",delivery,Boolean(prior));
      setRows(old=>({...old,["طلبات التوصيل"]:prior?(old["طلبات التوصيل"]||[]).map(d=>d.id===prior.id?delivery:d):[delivery,...(old["طلبات التوصيل"]||[])]}));
     }else if(row["قناة الطلب"]==="استلام من الفرع"){
      const prior=(rows["طلبات الاستلام"]||[]).find(d=>d.source_order_id===order.id);
-     const pickup={...(prior||{}),id:prior?.id||id(),source_order_id:order.id,"رقم الاستلام":prior?.["رقم الاستلام"]||"PUP-"+String((rows["طلبات الاستلام"]||[]).length+1).padStart(5,"0"),"رقم الطلب":order["رقم الطلب"],"العميل":order["العميل"],"موعد الاستلام":row["موعد الاستلام"]||"","الفرع":order["الفرع"],"الحالة":order["الحالة"]||"جديد",screen:"طلبات الاستلام"};
+     const pickup:RestaurantRow={...(prior||{}),id:prior?.id||id(),source_order_id:order.id,"رقم الاستلام":prior?.["رقم الاستلام"]||"PUP-"+String((rows["طلبات الاستلام"]||[]).length+1).padStart(5,"0"),"رقم الطلب":orderFields["رقم الطلب"],"العميل":orderFields["العميل"],"موعد الاستلام":row["موعد الاستلام"]||"","الفرع":orderFields["الفرع"],"الحالة":orderFields["الحالة"]||"جديد",screen:"طلبات الاستلام"};
      await persist("طلبات الاستلام",pickup,Boolean(prior));
      setRows(old=>({...old,["طلبات الاستلام"]:prior?(old["طلبات الاستلام"]||[]).map(d=>d.id===prior.id?pickup:d):[pickup,...(old["طلبات الاستلام"]||[])]}));
     }
