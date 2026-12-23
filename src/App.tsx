@@ -264,7 +264,7 @@ function AppContent(){
   const root=document.querySelector<HTMLElement>(".main .content");
   const notify=(message:string)=>window.dispatchEvent(new CustomEvent("zed:toast",{detail:{message}}));
   if(!root){notify("لا توجد شاشة نشطة لتنفيذ المهمة.");return;}
-  const normalize=(value:string)=>value.replace(/\\s+/g," ").trim();
+  const normalize=(value:string)=>value.replace(/\s+/g," ").trim();
   const visible=(element:HTMLElement)=>element.isConnected&&element.getClientRects().length>0&&!element.hasAttribute("disabled")&&element.getAttribute("aria-disabled")!=="true";
   const remembered=lastContentTarget.current&&root.contains(lastContentTarget.current)?lastContentTarget.current:null;
   const rememberedRow=remembered?.closest<HTMLElement>("tr,[role=row],.data-row,.grid-row");
