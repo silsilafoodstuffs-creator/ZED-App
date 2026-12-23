@@ -2860,3 +2860,13 @@ button[title^="إيقاف"]:hover::after,button[title^="إيقاف"]:focus-visib
 .zed-grid-editor-panel>.module-editor-head button{background:#ffffff20;color:#fff}
 .bgw-editor .bgw-dialog h3{position:sticky;top:-18px;z-index:3;background:#3E007D;color:#fff;margin:-18px -18px 14px;padding:16px 18px}
 button[title^="إيقاف"]{font-size:0}
+
+/* Catch existing Lucide row actions too, including screens not using the shared action class. */
+button:has(svg.lucide-pencil),button:has(svg.lucide-edit-3){font-size:0}
+button:has(svg.lucide-pencil):hover::after,button:has(svg.lucide-pencil):focus-visible::after,
+button:has(svg.lucide-edit-3):hover::after,button:has(svg.lucide-edit-3):focus-visible::after{
+ content:"تعديل";position:absolute;z-index:30;inset-block-end:calc(100% + 7px);inset-inline-start:50%;
+ transform:translateX(-50%);padding:4px 8px;border-radius:6px;background:#241735;color:#fff;
+ font:600 10px 'Tajawal',sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 3px 10px #24173533
+}
+button:has(svg.lucide-power){font-size:0}
