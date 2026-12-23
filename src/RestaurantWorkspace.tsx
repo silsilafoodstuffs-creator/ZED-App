@@ -153,10 +153,8 @@ export default function RestaurantWorkspace({name}:{name:string}){
      await persist("طلبات الاستلام",pickup,Boolean(prior));
      setRows(old=>({...old,["طلبات الاستلام"]:prior?(old["طلبات الاستلام"]||[]).map(d=>d.id===prior.id?pickup:d):[pickup,...(old["طلبات الاستلام"]||[])]}));
     }
-    if(row["قناة الطلب"]!=="توصيل"||row["قناة الطلب"]!=="استلام من الفرع"){
-     const obsoleteScreens=row["قناة الطلب"]==="توصيل"?["طلبات الاستلام"]:row["قناة الطلب"]==="استلام من الفرع"?["طلبات التوصيل"]:["طلبات التوصيل","طلبات الاستلام"];
-     for(const obsoleteScreen of obsoleteScreens){const obsolete=(rows[obsoleteScreen]||[]).find(item=>item.source_order_id===order.id);if(obsolete){const {error:deleteError}=await supabase!.from("erp_workspace_records").delete().eq("company_id",companyId).eq("page_key",pageKey).eq("record_key",obsolete.id);if(deleteError)throw deleteError;setRows(old=>({...old,[obsoleteScreen]:(old[obsoleteScreen]||[]).filter(item=>item.id!==obsolete.id)}));}}
-    }
+    const obsoleteScreens=row["قناة الطلب"]==="توصيل"?["طلبات الاستلام"]:row["قناة الطلب"]==="استلام من الفرع"?["طلبات التوصيل"]:["طلبات التوصيل","طلبات الاستلام"];
+    for(const obsoleteScreen of obsoleteScreens){const obsolete=(rows[obsoleteScreen]||[]).find(item=>item.source_order_id===order.id);if(obsolete){const {error:deleteError}=await supabase!.from("erp_workspace_records").delete().eq("company_id",companyId).eq("page_key",pageKey).eq("record_key",obsolete.id);if(deleteError)throw deleteError;setRows(old=>({...old,[obsoleteScreen]:(old[obsoleteScreen]||[]).filter(item=>item.id!==obsolete.id)}));}}
     setRows(old=>({...old,[active]:editor?(old[active]||[]).map(r=>r.id===editor.id?row:r):[row,...(old[active]||[])],["طلبات المطعم"]:linkedOrder?(old["طلبات المطعم"]||[]).map(r=>r.id===linkedOrder.id?order:r):[order,...(old["طلبات المطعم"]||[])]}));
    }else{
     if(active==="إدارة الحجوزات"){if(["مؤكد","قيد التأكيد"].includes(row["الحالة"]))await syncTableState(String(row["الفرع"]||""),String(row["الطاولة"]||""),"محجوزة");else if(["جلس","وصل العميل"].includes(row["الحالة"]))await syncTableState(String(row["الفرع"]||""),String(row["الطاولة"]||""),"مشغولة");else if(["ملغي","انتهى","لم يحضر"].includes(row["الحالة"]))await syncTableState(String(row["الفرع"]||""),String(row["الطاولة"]||""),"متاحة");}
@@ -168,10 +166,13 @@ export default function RestaurantWorkspace({name}:{name:string}){
  };
  const remove=async(row:RestaurantRow)=>{
   if(readOnly||!supabase)return;
-  if(!window.confirm("تأكيد حذف السجل؟"))return;
-  const {error}=await supabase.from("erp_workspace_records").delete().eq("company_id",companyId).eq("page_key",pageKey).eq("record_key",row.id);
+  if(!window.confirm("تأكيد حذف السجل؟ سيتم حذف سجلات التوصيل أو الاستلام المرتبطة بالطلب أيضًا."))return;
+  const linkedOrder=active==="نقطة البيع POS"?(rows["طلبات المطعم"]||[]).find(o=>o.source_pos_id===row.id):active==="طلبات المطعم"?row:null;
+  const keys=[row.id,...(linkedOrder?[linkedOrder.id,...["طلبات التوصيل","طلبات الاستلام"].flatMap(screen=>(rows[screen]||[]).filter(item=>item.source_order_id===linkedOrder.id).map(item=>item.id))]:[])];
+  const screensToRemove=active==="نقطة البيع POS"?["نقطة البيع POS","طلبات المطعم","طلبات التوصيل","طلبات الاستلام"]:active==="طلبات المطعم"?["طلبات المطعم","نقطة البيع POS","طلبات التوصيل","طلبات الاستلام"]:[active];
+  const {error}=await supabase.from("erp_workspace_records").delete().eq("company_id",companyId).eq("page_key",pageKey).in("record_key",keys);
   if(error){setError("تعذر حذف السجل: "+error.message);return;}
-  setRows(old=>({...old,[active]:(old[active]||[]).filter(r=>r.id!==row.id)}));setNotice("تم حذف السجل.");
+  setRows(old=>{const next={...old};for(const screen of screensToRemove)next[screen]=(old[screen]||[]).filter(item=>!keys.includes(item.id));return next;});setNotice("تم حذف السجل وسجلات الطلب المرتبطة به.");
  };
  const syncTableState=async(branch:string,tableNumber:string,state:string)=>{if(!branch||!tableNumber)return;const table=(rows["الصالات والطاولات"]||[]).find(t=>String(t["رقم الطاولة"])===String(tableNumber)&&String(t["الفرع"]||"")===String(branch));if(!table||table["الحالة"]===state)return;const updated:RestaurantRow={...table,"الحالة":state,updated_at:new Date().toISOString()};await persist("الصالات والطاولات",updated,true);setRows(old=>({...old,["الصالات والطاولات"]:(old["الصالات والطاولات"]||[]).map(t=>t.id===table.id?updated:t)}));};
  const updateStatus=async(screen:string,row:RestaurantRow,status:string)=>{
