@@ -209,3 +209,5 @@ comment on function public.admin_save_shipping_company_with_availability(uuid, u
 is 'Admin-only shipping-company trade terms, activity, temporary suspension and app visibility controls.';
 
 commit;
+
+notify pgrst, 'reload schema';
