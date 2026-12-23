@@ -60,7 +60,7 @@ export default function RestaurantWorkspace({name}:{name:string}){
  const [readOnly,setReadOnly]=useState(false);
  const [references,setReferences]=useState<{branches:any[];warehouses:any[];items:any[];parties:any[];employees:any[];payments:any[]}>({branches:[],warehouses:[],items:[],parties:[],employees:[],payments:[]});
  const current=screens.find(s=>s.name===active)||screens[0];
- const currentStatuses=active==="الصالات والطاولات"?["متاحة","مشغولة","محجوزة","تحتاج تنظيف","صيانة"]:active==="فروع المطاعم"?["نشط","مغلق مؤقتًا","موقوف"]:active==="الأصناف والإضافات"?["متاح","غير متاح","موقوف"]:statuses;
+ const currentStatuses=active==="الصالات والطاولات"?["متاحة","مشغولة","محجوزة","تحتاج تنظيف","صيانة"]:active==="فروع المطاعم"?["نشط","مغلق مؤقتًا","موقوف"]:active==="الأصناف والإضافات"?["متاح","غير متاح","موقوف"]:active==="إدارة الحجوزات"?["جديد","قيد التأكيد","مؤكد","وصل العميل","جلس","انتهى","ملغي","لم يحضر"]:active==="طلبات المطعم"||active==="نقطة البيع POS"?["جديد","قيد التأكيد","مؤكد","قيد التحضير","جاهز","خرج للتوصيل","مكتمل","ملغي"]:statuses;
  useEffect(()=>setActive(name),[name]);
  const load=async()=>{
   if(!supabase||!isSupabaseConfigured||!companyId){setError("تعذر الاتصال: سجّل الدخول إلى منشأة ZED أولاً.");setLoading(false);return;}
@@ -95,7 +95,7 @@ export default function RestaurantWorkspace({name}:{name:string}){
   return metrics;
  },[rows,filteredOrders,total,openOrders,waste,branches.length]);
  const visible=useMemo(()=>records.filter(r=>(!query||Object.values(r).join(" ").toLowerCase().includes(query.toLowerCase()))&&(branchFilter==="الكل"||!r["الفرع"]||r["الفرع"]===branchFilter)),[records,query,branchFilter]);
- const startAdd=()=>{if(readOnly)return;setEditor(null);setEditorOpen(true);setForm({id:id(),...Object.fromEntries(current.fields.map(f=>[f,""])),"الحالة":"جديد","الفرع":branches[0]||""});setError("");setNotice("");};
+ const startAdd=()=>{if(readOnly)return;const nextId=id();const prefixes:Record<string,string>={"نقطة البيع POS":"RST","طلبات المطعم":"RST","إدارة الحجوزات":"RSV","تذاكر وتجهيز الطلبات":"TKT","طلبات التوصيل":"DLV","طلبات الاستلام":"PUP","المشتريات والاستلام":"PUR","تحويلات مخزون المطاعم":"TRF","الجرد والتسويات":"CNT","الهدر والتالف":"WST","إقفال الورديات والخزائن":"CLS","المرتجعات والاسترداد":"RET"};const numberField=current.fields.find(f=>f.startsWith("رقم "));const serial=prefixes[active]?prefixes[active]+"-"+new Date().toISOString().slice(2,10).replace(/-/g,"")+"-"+nextId.slice(-5).toUpperCase():"";const defaults:Record<string,any>={...Object.fromEntries(current.fields.map(f=>[f,""])),id:nextId,"الحالة":"جديد","الفرع":branches[0]||"","قناة الطلب":"داخل المطعم","القناة":"داخل المطعم","قناة البيع":"داخل المطعم","متاح":"متاح","نشطة":"نعم","نشط":"نعم","حالة الفرع":"نشط"};if(numberField&&serial)defaults[numberField]=serial;setEditor(null);setEditorOpen(true);setForm(defaults);setError("");setNotice("");};
  const menuItems=()=>rows["الأصناف والإضافات"]||[];
  const orderLines=Array.isArray(form["تفاصيل الأصناف"])?form["تفاصيل الأصناف"]:[];
  const lineSubtotal=orderLines.reduce((sum:number,line:any)=>sum+Math.max(0,Number(line.quantity)||0)*Math.max(0,Number(line.price)||0),0);
@@ -124,7 +124,9 @@ export default function RestaurantWorkspace({name}:{name:string}){
  };
  const save=async()=>{
   if(readOnly){setError("صلاحية الحساب للعرض فقط.");return;}
-  if(current.fields.some(f=>["اسم الفرع","اسم الصنف","اسم القائمة","اسم المورد","رقم الطلب","اسم الوصفة"].includes(f)&&!String(form[f]||"").trim())){setError("أكمل الحقول الأساسية المطلوبة قبل الحفظ.");return;}
+  const requiredByScreen:Record<string,string[]>={"فروع المطاعم":["اسم الفرع"],"الصالات والطاولات":["الفرع","رقم الطاولة"],"قوائم الطعام":["اسم القائمة"],"الأصناف والإضافات":["اسم الصنف","القائمة","سعر البيع"],"الوصفات والتكاليف":["اسم الوصفة"],"مكونات الوصفات":["الوصفة","المكون","الكمية"],"الموردون":["اسم المورد"],"نقطة البيع POS":["رقم الطلب","الفرع","قناة الطلب"],"إدارة الحجوزات":["رقم الحجز","الفرع","اسم العميل","التاريخ والوقت","عدد الضيوف"],"المشتريات والاستلام":["رقم المستند","المورد","الفرع"],"طلبات التوصيل":["رقم التوصيل","رقم الطلب","السائق"],"طلبات الاستلام":["رقم الاستلام","رقم الطلب","الفرع"]};
+  const missing=(requiredByScreen[active]||[]).filter(field=>!String(form[field]??"").trim());if(missing.length){setError("أكمل الحقول المطلوبة: "+missing.join("، "));return;}
+  const duplicateKey=active==="فروع المطاعم"?"اسم الفرع":active==="الصالات والطاولات"?"رقم الطاولة":active==="الأصناف والإضافات"?"اسم الصنف":active==="قوائم الطعام"?"اسم القائمة":"";if(duplicateKey&&(rows[active]||[]).some(r=>r[duplicateKey]===form[duplicateKey]&&r.id!==editor?.id&&(active!=="الصالات والطاولات"||r["الفرع"]===form["الفرع"]))){setError("هذا الاسم أو الرقم مسجل بالفعل في نفس النطاق.");return;}
   if(active==="نقطة البيع POS"&&(!orderLines.length||orderLines.some((line:any)=>!line.item_name||Number(line.quantity)<=0||Number(line.price)<0))){setError("أضف صنفًا واحدًا على الأقل وتأكد من صحة الكميات والأسعار.");return;}
   setSaving(true);setError("");
   const now=new Date().toISOString();
