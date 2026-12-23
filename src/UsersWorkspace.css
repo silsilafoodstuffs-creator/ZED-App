@@ -449,3 +449,5 @@
 @keyframes users-drawer-enter-left{from{transform:translateX(-28px);opacity:.7}to{transform:translateX(0);opacity:1}}
 .users-row-actions .grid-icon-action{width:32px;min-width:32px;height:32px;padding:0;justify-content:center;font-size:0}
 .users-row-actions .grid-icon-action svg{width:14px;height:14px;flex:none}
+.users-row-actions button[title^="إيقاف"]{font-size:0}
+.users-row-actions button[title^="إيقاف"] svg{width:14px;height:14px}
