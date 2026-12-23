@@ -173,3 +173,44 @@ test("AdvancedOperationsWorkspace renders Arabic headers/enums, filters by looku
   await plDialog.getByRole("button", { name: "حفظ" }).click();
   await expect(page.getByRole("alert")).toContainText("تاريخ بداية قائمة الأسعار");
 });
+
+
+test("AdvancedOperationsWorkspace paginates fleet records beyond 1000 rows", async ({ page }) => {
+  await loginAsAdmin(page);
+  const requestedRanges: string[] = [];
+  await page.route("**/rest/v1/erp_fleet_vehicles*", async route => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    const range = route.request().headers()["range"] || "0-999";
+    requestedRanges.push(range);
+    const [startText, endText] = range.split("-");
+    const start = Number(startText) || 0;
+    const end = Number(endText) || start + 999;
+    const all = Array.from({ length: 1001 }, (_, index) => ({
+      id: `vehicle-${index}`,
+      vehicle_code: `VEH-${String(index).padStart(4, "0")}`,
+      plate_number: `لوحة ${index}`,
+      vehicle_type: "نقل",
+      make_model: "اختبار",
+      capacity_kg: 3000,
+      ownership_type: "owned",
+      current_odometer: 0,
+      status: "available",
+      notes: null
+    }));
+    const data = all.slice(start, end + 1);
+    await route.fulfill({
+      status: 206,
+      contentType: "application/json",
+      headers: { ...corsHeaders, "content-range": `${start}-${start + data.length - 1}/1001` },
+      body: JSON.stringify(data)
+    });
+  });
+
+  await openScreen(page, "المخازن", "حركات", "طاقة السيارات");
+  await expect(page.getByRole("heading", { name: "أسطول السيارات وطاقة النقل" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "VEH-1000" })).toBeVisible();
+  expect(requestedRanges).toEqual(["0-999", "1000-1999"]);
+});
