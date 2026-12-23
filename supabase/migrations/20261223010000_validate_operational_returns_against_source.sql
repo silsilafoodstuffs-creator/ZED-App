@@ -22,10 +22,12 @@ DECLARE
 BEGIN
   -- Only validate the transition that posts a draft return. The existing posting
   -- RPCs own the rest of the stock/accounting transaction.
-  IF TG_OP <> 'UPDATE'
-     OR OLD.status IS DISTINCT FROM 'draft'
-     OR NEW.status IS DISTINCT FROM 'posted'
+  IF NEW.status IS DISTINCT FROM 'posted'
      OR NEW.document_type IS DISTINCT FROM 'return' THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'UPDATE' AND OLD.status IS NOT DISTINCT FROM 'posted' THEN
     RETURN NEW;
   END IF;
 
@@ -178,14 +180,14 @@ COMMENT ON FUNCTION public.erp_validate_operational_return_source() IS
 
 DROP TRIGGER IF EXISTS trg_erp_validate_sales_return_source ON public.erp_sales_documents;
 CREATE TRIGGER trg_erp_validate_sales_return_source
-BEFORE UPDATE OF status ON public.erp_sales_documents
+BEFORE INSERT OR UPDATE OF status ON public.erp_sales_documents
 FOR EACH ROW
 WHEN (NEW.document_type = 'return' AND NEW.status = 'posted')
 EXECUTE FUNCTION public.erp_validate_operational_return_source();
 
 DROP TRIGGER IF EXISTS trg_erp_validate_purchase_return_source ON public.erp_purchase_documents;
 CREATE TRIGGER trg_erp_validate_purchase_return_source
-BEFORE UPDATE OF status ON public.erp_purchase_documents
+BEFORE INSERT OR UPDATE OF status ON public.erp_purchase_documents
 FOR EACH ROW
 WHEN (NEW.document_type = 'return' AND NEW.status = 'posted')
 EXECUTE FUNCTION public.erp_validate_operational_return_source();
