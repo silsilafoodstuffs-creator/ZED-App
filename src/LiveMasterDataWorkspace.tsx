@@ -106,7 +106,7 @@ export default function LiveMasterDataWorkspace({kind,initialLevel}:{kind:Kind;i
   </div>}
   {error&&<div className="live-master-error" role="alert">{error}</div>}
   {formOpen&&(
-   <form className="live-master-editor" onSubmit={save}>
+   <form className="live-master-editor zed-grid-editor-panel" onSubmit={save}>
     <div className="live-master-editor-head">
      <strong>{editingId?"تعديل سجل":"إضافة سجل جديد"}</strong>
      <button type="button" onClick={()=>setFormOpen(false)} aria-label="إغلاق"><X size={16}/></button>
