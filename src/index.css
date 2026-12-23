@@ -2845,3 +2845,12 @@ button[aria-label^="تعديل"]{font-size:0}
 .zed-grid-editor-modal>div:first-child{position:sticky;top:-20px;z-index:2;background:#3E007D;color:#fff;margin:-20px -20px 16px;padding:14px 20px}
 .zed-grid-editor-modal>div:first-child h3{color:#fff}
 @media(max-width:640px){.zed-grid-editor-modal{width:100vw;border-radius:0;padding:14px}.zed-grid-editor-modal>div:first-child{margin:-14px -14px 14px;padding:12px 14px}}
+
+.grid-icon-action{width:32px;min-width:32px;height:32px;padding:0;border:1px solid #e6dced;border-radius:8px;background:#fff;color:#3E007D;display:inline-flex;align-items:center;justify-content:center;position:relative}
+.grid-icon-action:hover{background:#f7f1fb;border-color:#cdb8df}
+.grid-icon-action:disabled{opacity:.45;cursor:not-allowed}
+.zed-grid-editor-backdrop{direction:ltr}
+.zed-grid-editor-modal{direction:rtl}
+.bgw-editor{direction:ltr}
+.bgw-editor .bgw-dialog{direction:rtl}
+button[title^="إيقاف"]:hover::after,button[title^="إيقاف"]:focus-visible::after{content:attr(title);position:absolute;z-index:30;inset-block-end:calc(100% + 7px);inset-inline-start:50%;transform:translateX(-50%);padding:4px 8px;border-radius:6px;background:#241735;color:#fff;font:600 10px 'Tajawal',sans-serif;white-space:nowrap;pointer-events:none}
