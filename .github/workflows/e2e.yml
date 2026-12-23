@@ -32,6 +32,8 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_y6pDeQ9rLq680rS7qqirPQ_LAo5ZcTu
       - name: Verify reference menu parity
         run: npm run test:parity
+      - name: Verify authoritative screen inventory
+        run: npm run test:inventory
       - name: Verify menu routing coverage
         run: npm run test:routes
       - name: Verify reference taxonomy data
