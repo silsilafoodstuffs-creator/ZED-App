@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "./supabase";
-import { Plus, Pencil, Trash2, RefreshCw, Search, Save, X, Download } from "lucide-react";
+import { Plus, Pencil, Power, Trash2, RefreshCw, Search, Save, X, Download } from "lucide-react";
 const localDateInput=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 
 type Lookup = { table:string; labelField:string; valueField?:string; companyScoped?:boolean };
