@@ -133,7 +133,7 @@ export default function RestaurantWorkspace({name}:{name:string}){
    await persist(active,row,Boolean(editor));
    if(active==="نقطة البيع POS"){
     const linkedOrder=orders.find(o=>o.source_pos_id===row.id);
-    const order={...row,id:linkedOrder?.id||id(),source_pos_id:row.id,screen:"طلبات المطعم","القناة":row["قناة الطلب"],"وقت الإنشاء":linkedOrder?.["وقت الإنشاء"]||new Date().toLocaleString("ar-EG"),"الحالة":row["الحالة"]||linkedOrder?.["الحالة"]||"جديد"};
+    const order:RestaurantRow={...row,id:linkedOrder?.id||id(),source_pos_id:row.id,screen:"طلبات المطعم","القناة":row["قناة الطلب"],"وقت الإنشاء":linkedOrder?.["وقت الإنشاء"]||new Date().toLocaleString("ar-EG"),"الحالة":row["الحالة"]||linkedOrder?.["الحالة"]||"جديد"};
     await persist("طلبات المطعم",order,Boolean(linkedOrder));
     if(row["قناة الطلب"]==="توصيل"){
      const prior=(rows["طلبات التوصيل"]||[]).find(d=>d.source_order_id===order.id);
