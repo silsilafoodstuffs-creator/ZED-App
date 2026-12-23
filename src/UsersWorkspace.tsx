@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ExcelJS from "exceljs";
-import { Users, UserRoundCog, Tags, ShieldCheck, KeyRound, Search, Download, RefreshCw, LockKeyhole, Database, Pencil, Plus, Save, X, UserRound, Building2, ClipboardCheck, Check, Ban } from "lucide-react";
+import { Users, UserRoundCog, Tags, ShieldCheck, KeyRound, Search, Download, RefreshCw, LockKeyhole, Database, Pencil, Power, Plus, Save, X, UserRound, Building2, ClipboardCheck, Check, Ban } from "lucide-react";
 import { supabase } from "./supabase";
 import "./UsersWorkspace.css";
 
