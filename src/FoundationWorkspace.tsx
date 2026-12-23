@@ -222,7 +222,7 @@ export default function FoundationWorkspace({kind}:{kind:Kind}){
    const bytes=new Uint8Array(await file.arrayBuffer());
    let hex="";
    for(let i=0;i<bytes.length;i++)hex+=bytes[i].toString(16).padStart(2,"0");
-   const logoData="\\\\x"+hex;
+   const logoData="\\x"+hex;
    const {data:updated,error:uploadError}=await supabase.from("erp_brands").update({logo_data:logoData,logo_mime_type:file.type}).eq("id",brand.id).eq("company_id",companyId).select("id").single();
    if(uploadError)throw uploadError;
    if(!updated)throw new Error("لم يتم تأكيد حفظ صورة البراند.");
