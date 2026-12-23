@@ -305,7 +305,7 @@ function AppContent(){
    if(items.length!==1){notify(items.length>1?"يوجد أكثر من إجراء مطابق. حدّد السجل أو افتح نموذج التعديل أولاً لتنفيذ المهمة على الشاشة الحالية بأمان.":"لا يوجد إجراء مطابق متاح في الشاشة الحالية.");return false;}
    items[0].click();return true;
   };
-  if(task==="add"){clickUnique("add",["إضافة","إضافة مستخدم","إضافة سجل مستخدم","جديد","إضافة جديد","إضافة بند","إنشاء","سجل جديد"]);return;}
+  if(task==="add"){clickUnique("add",["إضافة","إضافة مستخدم","إضافة سجل مستخدم","قيد جديد","إصدار","جديد","إضافة جديد","إضافة بند","إنشاء","سجل جديد"]);return;}
   if(task==="delete"){
    const row=preferredRow;
    const remove=row?.querySelector<HTMLButtonElement>('[data-quick-action="delete"],button[title*="حذف"],button[aria-label*="حذف"],button[title*="إزالة"],button[aria-label*="إزالة"]');
