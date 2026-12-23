@@ -10,7 +10,7 @@ if (navStart < 0 || navEnd <= navStart) {
 }
 
 const menuSource = app.slice(navStart, navEnd);
-const labels = [...menuSource.matchAll(/\\{name:"([^"]+)"/g)].map((match) => match[1]);
+const labels = [...menuSource.matchAll(/\{name:"([^"]+)"/g)].map((match) => match[1]);
 const counts = new Map();
 for (const label of labels) counts.set(label, (counts.get(label) || 0) + 1);
 const duplicates = [...counts.entries()]
