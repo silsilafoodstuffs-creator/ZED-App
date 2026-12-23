@@ -24,7 +24,7 @@ const permissionAliases:Record<Kind,string[]> = {
  activities:[],
  "activity-categories":[],
  "brand-groups":[],
- brands:[]
+ brands:["المخازن::بيانات أساسية::البراندات"]
 };
 export default function FoundationWorkspace({kind}:{kind:Kind}){
  const cfg=defs[kind],Icon=cfg.icon;
