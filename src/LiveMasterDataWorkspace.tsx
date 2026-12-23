@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useState,type FormEvent} from "react";
 import {supabase} from "./supabase";
-import {Search,RefreshCw,MapPin,Tags,Award,Layers3,ChevronLeft,Database,CheckCircle2,Download,Plus,Pencil,Trash2,Save,X,BookOpen} from "lucide-react";
+import {Search,RefreshCw,MapPin,Tags,Award,Layers3,ChevronLeft,Database,CheckCircle2,Download,Plus,Pencil,Trash2,Save,X,BookOpen,ImagePlus,Camera} from "lucide-react";
 import ReferenceTaxonomyWorkspace from "./ReferenceTaxonomyWorkspace";
 import {useReferenceItemContext} from "./ReferenceItemContext";
 
