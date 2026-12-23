@@ -631,7 +631,7 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
       const {data,error} = await supabase.from(table).update(payload).eq("id",masterEditor.row.id).eq("company_id",companyId).select("id").maybeSingle();
       if (error) throw error;
       if (!data) throw new Error("لم يتم تعديل السجل؛ راجع صلاحيات الوصول.");
-      setMasterEditor(null); await load(); setMessage("تم حفظ التعديلات.");
+      await load(); setMessage("تم حفظ التعديلات.");
       return true;
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تعديل السجل."); return false; }
     finally { setMasterBusy(false); }
