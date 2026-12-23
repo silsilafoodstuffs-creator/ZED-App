@@ -276,6 +276,7 @@ test("shipping company editor exposes temporary suspension and app visibility", 
   const basic = page.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
   if (await basic.getAttribute("aria-expanded") !== "true") await basic.click();
   await page.locator(".nav-item").filter({ hasText: "شركات الشحن" }).click();
+  await page.getByRole("button", { name: "إضافة شركة شحن" }).click();
   await expect(page.getByText("إيقاف مؤقت", { exact: true })).toBeVisible();
   await expect(page.getByLabel("تاريخ نهاية الإيقاف")).toBeVisible();
   await expect(page.getByText("يظهر في التطبيق", { exact: true })).toBeVisible();

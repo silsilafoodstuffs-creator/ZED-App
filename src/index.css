@@ -2807,3 +2807,68 @@ body :where(.zed-bool-check){width:13px!important;height:13px!important;min-widt
 .quick-task-toolbar button{min-width:62px;padding:7px 10px;border:1px solid #d9cce8;border-radius:8px;background:#fff;color:#3e007d;font-size:11px;font-weight:750;white-space:nowrap;transition:background .15s,border-color .15s}
 .quick-task-toolbar button:hover,.quick-task-toolbar button:focus-visible{background:#f1e8fb;border-color:#8f69b5;outline:0}
 @media(max-width:700px){.quick-task-toolbar{gap:4px;padding:6px 8px}.quick-task-toolbar button{min-width:calc(20% - 4px);padding:7px 4px;font-size:10px}}
+
+/* Unified grid actions and left-edge edit drawers */
+button[title="تعديل"],button[aria-label^="تعديل"]{position:relative}
+button[title="تعديل"]:hover::after,button[title="تعديل"]:focus-visible::after,
+button[aria-label^="تعديل"]:hover::after,button[aria-label^="تعديل"]:focus-visible::after{
+ content:"تعديل";position:absolute;z-index:30;inset-block-end:calc(100% + 7px);inset-inline-start:50%;
+ transform:translateX(-50%);padding:4px 8px;border-radius:6px;background:#241735;color:#fff;
+ font:600 10px 'Tajawal',sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 3px 10px #24173533
+}
+button[title="تعديل"]{font-size:0}
+button[title="تعديل"] svg,button[aria-label^="تعديل"] svg{flex:none}
+.zed-grid-editor-panel{
+ position:fixed!important;inset-block:0!important;left:0!important;right:auto!important;
+ z-index:1200!important;width:min(620px,94vw)!important;max-width:94vw!important;
+ max-height:100dvh!important;height:100dvh!important;overflow:auto!important;
+ margin:0!important;border-radius:0 14px 14px 0!important;
+ box-shadow:18px 0 55px #160b2240,0 0 0 100vmax #160b2266!important;
+ animation:zedGridDrawerIn .22s ease-out!important
+}
+@keyframes zedGridDrawerIn{from{transform:translateX(-28px);opacity:.7}to{transform:translateX(0);opacity:1}}
+.zed-grid-editor-panel>header,.zed-grid-editor-panel>.live-master-editor-head,
+.zed-grid-editor-panel>.business-editor-head,.zed-grid-editor-panel>.settings-editor-head{
+ position:sticky;top:0;z-index:2;background:#3E007D;color:#fff
+}
+.zed-grid-editor-panel .live-master-editor-head strong,
+.zed-grid-editor-panel .business-editor-head b,
+.zed-grid-editor-panel .settings-editor-head b{color:#fff}
+.zed-grid-editor-panel .live-master-editor-head button,
+.zed-grid-editor-panel .business-editor-head button,
+.zed-grid-editor-panel .settings-editor-head button{color:#fff}
+@media(max-width:640px){.zed-grid-editor-panel{width:100vw!important;max-width:100vw!important;border-radius:0!important}}
+
+button[aria-label^="تعديل"]{font-size:0}
+.zed-grid-editor-backdrop{position:fixed;inset:0;z-index:1200;background:#160b2266;display:flex;justify-content:flex-start;align-items:stretch;padding:0}
+.zed-grid-editor-modal{width:min(620px,94vw);height:100dvh;max-height:100dvh;overflow:auto;background:#fff;color:#21172c;border-radius:0 14px 14px 0;padding:20px;box-shadow:18px 0 55px #160b2240;animation:zedGridDrawerIn .22s ease-out}
+.zed-grid-editor-modal>div:first-child{position:sticky;top:-20px;z-index:2;background:#3E007D;color:#fff;margin:-20px -20px 16px;padding:14px 20px}
+.zed-grid-editor-modal>div:first-child h3{color:#fff}
+@media(max-width:640px){.zed-grid-editor-modal{width:100vw;border-radius:0;padding:14px}.zed-grid-editor-modal>div:first-child{margin:-14px -14px 14px;padding:12px 14px}}
+
+.grid-icon-action{width:32px;min-width:32px;height:32px;padding:0;border:1px solid #e6dced;border-radius:8px;background:#fff;color:#3E007D;display:inline-flex;align-items:center;justify-content:center;position:relative}
+.grid-icon-action:hover{background:#f7f1fb;border-color:#cdb8df}
+.grid-icon-action:disabled{opacity:.45;cursor:not-allowed}
+.zed-grid-editor-backdrop{direction:ltr}
+.zed-grid-editor-modal{direction:rtl}
+.bgw-editor{direction:ltr}
+.bgw-editor .bgw-dialog{direction:rtl}
+button[title^="إيقاف"]:hover::after,button[title^="إيقاف"]:focus-visible::after{content:attr(title);position:absolute;z-index:30;inset-block-end:calc(100% + 7px);inset-inline-start:50%;transform:translateX(-50%);padding:4px 8px;border-radius:6px;background:#241735;color:#fff;font:600 10px 'Tajawal',sans-serif;white-space:nowrap;pointer-events:none}
+
+.zed-grid-editor-panel>.module-editor-head{position:sticky;top:-16px;z-index:3;background:#3E007D;color:#fff;margin:-16px -16px 14px;padding:14px 16px}
+.zed-grid-editor-panel>.module-editor-head b,.zed-grid-editor-panel>.module-editor-head span{color:#fff}
+.zed-grid-editor-panel>.module-editor-head button{background:#ffffff20;color:#fff}
+.bgw-editor .bgw-dialog h3{position:sticky;top:-18px;z-index:3;background:#3E007D;color:#fff;margin:-18px -18px 14px;padding:16px 18px}
+button[title^="إيقاف"]{font-size:0}
+
+/* Catch existing Lucide row actions too, including screens not using the shared action class. */
+button:has(svg.lucide-pencil),button:has(svg.lucide-edit-3){font-size:0;position:relative}
+button:has(svg.lucide-pencil):hover::after,button:has(svg.lucide-pencil):focus-visible::after,
+button:has(svg.lucide-edit-3):hover::after,button:has(svg.lucide-edit-3):focus-visible::after{
+ content:"تعديل";position:absolute;z-index:30;inset-block-end:calc(100% + 7px);inset-inline-start:50%;
+ transform:translateX(-50%);padding:4px 8px;border-radius:6px;background:#241735;color:#fff;
+ font:600 10px 'Tajawal',sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 3px 10px #24173533
+}
+button:has(svg.lucide-power){font-size:0}
+
+button:has(svg.lucide-power):hover::after,button:has(svg.lucide-power):focus-visible::after{content:attr(title);position:absolute;z-index:30;inset-block-end:calc(100% + 7px);inset-inline-start:50%;transform:translateX(-50%);padding:4px 8px;border-radius:6px;background:#241735;color:#fff;font:600 10px 'Tajawal',sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 3px 10px #24173533}
