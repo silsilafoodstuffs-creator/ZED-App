@@ -388,7 +388,9 @@ test("user grid edit action is a pencil icon with an edit tooltip", async ({ pag
   const edit = page.locator(".users-row-actions .users-grid-icon-edit").first();
   await expect(edit).toBeVisible();
   await expect(edit).toHaveAttribute("title", "تعديل");
-  await expect(edit.locator("svg")).toBeVisible();
+  await expect(edit.locator("svg.lucide-pencil")).toBeVisible();
+  const stop = page.locator(".users-row-actions button[title^=\"إيقاف\"]").first();
+  await expect(stop.locator("svg.lucide-power")).toBeVisible();
   await expect(edit).not.toContainText("تعديل");
   await edit.hover();
   await expect.poll(() => edit.evaluate(el => getComputedStyle(el, "::after").content)).toBe('"تعديل"');
