@@ -283,13 +283,24 @@ function AppContent(){
   const clickUnique=(key:string,labels:string[],options:{preferRow?:boolean;preferForm?:boolean}={})=>{
    let items=explicit(key);
    if(!items.length){
-    items=Array.from(root.querySelectorAll<HTMLButtonElement>("button")).filter(button=>visible(button)&&labels.includes(normalize(button.innerText||button.getAttribute("aria-label")||button.title||"")));
+    const matches=(button:HTMLButtonElement)=>{
+     const label=normalize(button.innerText||button.getAttribute("aria-label")||button.title||"");
+     if(labels.includes(label))return true;
+     if(key==="add")return /^(إضافة|إنشاء)(\\s|$)/.test(label);
+     if(key==="save")return /^(حفظ|تسجيل)(\\s|$)/.test(label);
+     if(key==="edit")return /^(تعديل|تحرير)(\\s|$)/.test(label);
+     if(key==="refresh")return /^(تحديث|إعادة تحميل)(\\s|$)/.test(label);
+     if(key==="preview")return /^(معاينة|عرض التفاصيل)(\\s|$)/.test(label);
+     return false;
+    };
+    items=Array.from(root.querySelectorAll<HTMLButtonElement>("button")).filter(button=>visible(button)&&matches(button));
    }
    if(options.preferRow&&preferredRow){const inRow=items.filter(button=>preferredRow.contains(button));if(inRow.length)items=inRow;}
    if(options.preferForm){
     const form=remembered?.closest("form")||root.querySelector<HTMLElement>('[role="dialog"] form');
     if(form){const inForm=items.filter(button=>form.contains(button));if(inForm.length)items=inForm;}
    }
+   if(key==="add"&&items.length>1){const primary=items.filter(button=>button.classList.contains("primary")||button.classList.contains("btn-primary")||button.classList.contains("module-primary"));if(primary.length)items=primary;}
    if(items.length!==1){notify(items.length>1?"يوجد أكثر من إجراء مطابق. حدّد السجل أو افتح نموذج التعديل أولاً لتنفيذ المهمة على الشاشة الحالية بأمان.":"لا يوجد إجراء مطابق متاح في الشاشة الحالية.");return false;}
    items[0].click();return true;
   };
