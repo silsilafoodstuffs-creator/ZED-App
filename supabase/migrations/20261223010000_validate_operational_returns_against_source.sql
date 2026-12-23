@@ -99,7 +99,7 @@ BEGIN
         AND rl.item_id = v_item_id;
 
       IF v_requested_quantity <= 0
-         OR v_already_returned + v_requested_quantity > v_original_quantity + 0.0001 THEN
+         OR v_already_returned + v_requested_quantity > v_original_quantity + 0.000001 THEN
         RAISE EXCEPTION 'كمية المرتجع للصنف تتجاوز الكمية المتبقية من مستند البيع الأصلي'
           USING ERRCODE = '23514';
       END IF;
@@ -158,7 +158,7 @@ BEGIN
         AND rl.item_id = v_item_id;
 
       IF v_requested_quantity <= 0
-         OR v_already_returned + v_requested_quantity > v_original_quantity + 0.0001 THEN
+         OR v_already_returned + v_requested_quantity > v_original_quantity + 0.000001 THEN
         RAISE EXCEPTION 'كمية مرتجع الشراء للصنف تتجاوز الكمية المتبقية من مستند الشراء الأصلي'
           USING ERRCODE = '23514';
       END IF;
