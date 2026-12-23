@@ -231,3 +231,66 @@ test("Shipping company grid toggles active state through the existing availabili
   expect(savedPayloads[0].p_maximum_cartons).toBe(20);
   await expect(page.getByRole("button", { name: "تفعيل شركة النيل للشحن" })).toBeVisible();
 });
+
+
+test("Supplier directory paginates beyond the first 500 rows without dropping records", async ({ page }) => {
+  await loginAsAdmin(page);
+  const requestedRanges: string[] = [];
+  await page.route("**/rest/v1/erp_parties*", async route => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    const range = route.request().headers()["range"] || "0-499";
+    requestedRanges.push(range);
+    const [startText, endText] = range.split("-");
+    const start = Number(startText) || 0;
+    const end = Number(endText) || start + 499;
+    const all = Array.from({ length: 501 }, (_, index) => ({
+      id: `supplier-${index}`,
+      linked_profile_id: null,
+      party_code: `SUP-${String(index).padStart(3, "0")}`,
+      party_name: `شركة المورد ${index}`,
+      party_kind: "supplier",
+      can_be_customer: false,
+      can_be_supplier: true,
+      phone: null,
+      whatsapp: null,
+      email: null,
+      tax_number: null,
+      address: null,
+      governorate: null,
+      district: null,
+      credit_limit: 0,
+      opening_balance: 0,
+      is_active: true,
+      is_suspended: false,
+      suspension_ends_at: null,
+      show_in_app: true,
+      customer_type: null,
+      business_classification: "مواد غذائية",
+      minimum_invoice: null,
+      maximum_invoice: null,
+      minimum_cartons: null,
+      maximum_cartons: null,
+      price_policy: "fixed",
+      customer_credit_preference: null,
+      transaction_type: null,
+      country: "Egypt"
+    }));
+    const data = all.slice(start, end + 1);
+    await route.fulfill({
+      status: 206,
+      contentType: "application/json",
+      headers: { ...corsHeaders, "content-range": `${start}-${start + data.length - 1}/501` },
+      body: JSON.stringify(data)
+    });
+  });
+
+  await openScreen(page, "المشتريات", "بيانات أساسية", "الموردون");
+  await expect(page.getByRole("heading", { name: "ملفات الموردون" })).toBeVisible();
+  await expect(page.getByText("501 ملف")).toBeVisible();
+  await page.getByPlaceholder("ابحث بالكود أو الاسم أو الهاتف أو المنطقة...").fill("شركة المورد 500");
+  await expect(page.getByText("شركة المورد 500")).toBeVisible();
+  expect(requestedRanges).toEqual(["0-499", "500-999"]);
+});
