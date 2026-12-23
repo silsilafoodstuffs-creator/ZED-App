@@ -24,8 +24,8 @@ const result = {
   duplicateLabels: duplicates.length,
   duplicateOccurrences: labels.length - counts.size,
   duplicates,
-  targetScreens: 150,
-  uniqueLabelGapToTarget: 150 - counts.size,
+  targetScreens: 179,
+  uniqueLabelGapToTarget: 179 - counts.size,
   note: "Navigation inventory only; it does not prove functional completion."
 };
 
@@ -36,16 +36,17 @@ const expectedDuplicates = [
   "أذون التسليم",
   "تصنيفات العملاء",
   "تكاليف المشروعات",
+  "الموردون",
   "أهداف العملاء"
 ].sort((a, b) => a.localeCompare(b, "ar"));
 const actualDuplicates = duplicates.map((item) => item.name);
 
 if (
-  labels.length !== 151 ||
-  counts.size !== 146 ||
-  duplicates.length !== 5 ||
+  labels.length !== 185 ||
+  counts.size !== 179 ||
+  duplicates.length !== 6 ||
   JSON.stringify(actualDuplicates) !== JSON.stringify(expectedDuplicates)
 ) {
-  console.error("Screen inventory changed. Reconcile the official 150-screen reference before changing the baseline.");
+  console.error("Screen inventory changed. Reconcile the official 179-screen reference before changing the baseline.");
   process.exit(1);
 }

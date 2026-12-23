@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 const app = readFileSync(resolve("src/App.tsx"), "utf8");
 const navStart = app.indexOf("const nav = [");
 const navEnd = app.indexOf("const money", navStart);
-const routeStart = app.indexOf('{active==="عن البرنامج"');
+const routeStart = app.indexOf('active==="عن البرنامج"');
 const pendingRender = '<PendingWorkspace name={active}/>';
 const lastPending = app.lastIndexOf(pendingRender);
 const previousPending = app.lastIndexOf(pendingRender, lastPending - 1);
@@ -18,7 +18,12 @@ if (navStart < 0 || navEnd <= navStart || routeStart < 0 || lastPending <= route
 const menuSource = app.slice(navStart, navEnd);
 const routeSource = app.slice(routeStart, pendingArrayStart) + app.slice(previousPending + pendingRender.length, lastPending);
 const labels = [...new Set([...menuSource.matchAll(/\{name:"([^"]+)"/g)].map((match) => match[1]))];
-const missing = labels.filter((label) => !routeSource.includes(JSON.stringify(label)));
+const restaurantStart = menuSource.indexOf('{ title:"المطاعم"');
+const restaurantEnd = menuSource.indexOf(' { title:', restaurantStart + 1);
+const restaurantMenu = restaurantStart >= 0 ? menuSource.slice(restaurantStart, restaurantEnd > restaurantStart ? restaurantEnd : menuSource.length) : "";
+const restaurantLabels = new Set([...restaurantMenu.matchAll(/\{name:"([^"]+)"/g)].map((match) => match[1]));
+const hasRestaurantWorkspaceRoute = app.includes('nav.some(group=>group.title==="المطاعم"&&group.sections.some(section=>section.items.some(item=>item.name===active)))?<RestaurantWorkspace name={active}/>');
+const missing = labels.filter((label) => !routeSource.includes(JSON.stringify(label)) && !(hasRestaurantWorkspaceRoute && restaurantLabels.has(label)));
 
 console.log(JSON.stringify({
   menuScreens: labels.length,
