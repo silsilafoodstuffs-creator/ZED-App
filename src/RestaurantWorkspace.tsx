@@ -194,7 +194,8 @@ export default function RestaurantWorkspace({name}:{name:string}){
  const syncTableState=async(branch:string,tableNumber:string,state:string)=>{if(!branch||!tableNumber)return;const table=(rows["الصالات والطاولات"]||[]).find(t=>String(t["رقم الطاولة"])===String(tableNumber)&&String(t["الفرع"]||"")===String(branch));if(!table||table["الحالة"]===state)return;const updated:RestaurantRow={...table,"الحالة":state,updated_at:new Date().toISOString()};await persist("الصالات والطاولات",updated,true);setRows(old=>({...old,["الصالات والطاولات"]:(old["الصالات والطاولات"]||[]).map(t=>t.id===table.id?updated:t)}));};
  const updateStatus=async(screen:string,row:RestaurantRow,status:string)=>{
   if(readOnly||!supabase)return;
-  const updated={...row,"الحالة":status,updated_at:new Date().toISOString()};
+  const statusTime=new Date().toISOString();
+  const updated:RestaurantRow={...row,"الحالة":status,...(screen==="تذاكر وتجهيز الطلبات"&&status==="قيد التحضير"&&!row["وقت البدء"]?{"وقت البدء":statusTime}:{}),...(screen==="تذاكر وتجهيز الطلبات"&&status==="جاهز"?{"وقت الانتهاء":statusTime}:{}),updated_at:statusTime};
   try{
    await persist(screen,updated,true);
    setRows(old=>({...old,[screen]:(old[screen]||[]).map(r=>r.id===row.id?updated:r)}));
@@ -203,7 +204,7 @@ export default function RestaurantWorkspace({name}:{name:string}){
     else if(row["القناة"]==="داخل المطعم"&&row["الطاولة"])await syncTableState(String(row["الفرع"]||""),String(row["الطاولة"]||""),"مشغولة");
     const pos=(rows["نقطة البيع POS"]||[]).find(p=>p.id===row.source_pos_id);
     if(pos){const nextPos={...pos,"الحالة":status,updated_at:new Date().toISOString()};await persist("نقطة البيع POS",nextPos,true);setRows(old=>({...old,["نقطة البيع POS"]:(old["نقطة البيع POS"]||[]).map(p=>p.id===pos.id?nextPos:p)}));}
-    for(const linkedScreen of ["طلبات التوصيل","طلبات الاستلام","تذاكر وتجهيز الطلبات"]){const linked=(rows[linkedScreen]||[]).find(item=>item.source_order_id===row.id);if(linked){const nextLinked={...linked,"الحالة":status,updated_at:new Date().toISOString()};await persist(linkedScreen,nextLinked,true);setRows(old=>({...old,[linkedScreen]:(old[linkedScreen]||[]).map(item=>item.id===linked.id?nextLinked:item)}));}}
+    for(const linkedScreen of ["طلبات التوصيل","طلبات الاستلام","تذاكر وتجهيز الطلبات"]){const linked=(rows[linkedScreen]||[]).find(item=>item.source_order_id===row.id);if(linked){const linkedTime=new Date().toISOString();const nextLinked:RestaurantRow={...linked,"الحالة":status,...(linkedScreen==="تذاكر وتجهيز الطلبات"&&status==="قيد التحضير"&&!linked["وقت البدء"]?{"وقت البدء":linkedTime}:{}),...(linkedScreen==="تذاكر وتجهيز الطلبات"&&status==="جاهز"?{"وقت الانتهاء":linkedTime}:{}),updated_at:linkedTime};await persist(linkedScreen,nextLinked,true);setRows(old=>({...old,[linkedScreen]:(old[linkedScreen]||[]).map(item=>item.id===linked.id?nextLinked:item)}));}}
    }else if(screen==="إدارة الحجوزات"){
     if(["مؤكد","قيد التأكيد"].includes(status))await syncTableState(String(row["الفرع"]||""),String(row["الطاولة"]||""),"محجوزة");
     else if(status==="جلس"||status==="وصل العميل")await syncTableState(String(row["الفرع"]||""),String(row["الطاولة"]||""),"مشغولة");
