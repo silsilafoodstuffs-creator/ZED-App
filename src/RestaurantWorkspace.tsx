@@ -125,13 +125,14 @@ export default function RestaurantWorkspace({name}:{name:string}){
   if(current.fields.some(f=>["اسم الفرع","اسم الصنف","اسم القائمة","اسم المورد","رقم الطلب","اسم الوصفة"].includes(f)&&!String(form[f]||"").trim())){setError("أكمل الحقول الأساسية المطلوبة قبل الحفظ.");return;}
   setSaving(true);setError("");
   const now=new Date().toISOString();
-  const row:RestaurantRow={...form,...(active==="نقطة البيع POS"?{"الإجمالي قبل الخصم":lineSubtotal,"الضريبة":orderTax,"الإجمالي":orderTotal,"عدد الأصناف":orderLines.reduce((n:number,l:any)=>n+(Number(l.quantity)||0),0)}:{}),id:editor?.id||form.id||id(),created_at:editor?.created_at||now,updated_at:now};
+  const row:RestaurantRow={...form,...(active==="نقطة البيع POS"?{"رقم الطلب":form["رقم الطلب"]||"RST-"+String(orders.length+1).padStart(5,"0"),"الإجمالي قبل الخصم":lineSubtotal,"الضريبة":orderTax,"الإجمالي":orderTotal,"عدد الأصناف":orderLines.reduce((n:number,l:any)=>n+(Number(l.quantity)||0),0)}:{}),id:editor?.id||form.id||id(),created_at:editor?.created_at||now,updated_at:now};
   try{
    await persist(active,row,Boolean(editor));
    if(active==="نقطة البيع POS"){
-    const order={...row,id:id(),screen:"طلبات المطعم","رقم الطلب":row["رقم الطلب"]||"RST-"+String(orders.length+1).padStart(5,"0"),"القناة":row["قناة الطلب"],"وقت الإنشاء":new Date().toLocaleString("ar-EG"),"الحالة":"جديد"};
-    await persist("طلبات المطعم",order,false);
-    setRows(old=>({...old,[active]:[...(old[active]||[]),row],["طلبات المطعم"]:[order,...(old["طلبات المطعم"]||[])]}));
+    const linkedOrder=orders.find(o=>o.source_pos_id===row.id);
+    const order={...row,id:linkedOrder?.id||id(),source_pos_id:row.id,screen:"طلبات المطعم","القناة":row["قناة الطلب"],"وقت الإنشاء":linkedOrder?.["وقت الإنشاء"]||new Date().toLocaleString("ar-EG"),"الحالة":row["الحالة"]||linkedOrder?.["الحالة"]||"جديد"};
+    await persist("طلبات المطعم",order,Boolean(linkedOrder));
+    setRows(old=>({...old,[active]:editor?(old[active]||[]).map(r=>r.id===editor.id?row:r):[row,...(old[active]||[])],["طلبات المطعم"]:linkedOrder?(old["طلبات المطعم"]||[]).map(r=>r.id===linkedOrder.id?order:r):[order,...(old["طلبات المطعم"]||[])]}));
    }else setRows(old=>({...old,[active]:editor?(old[active]||[]).map(r=>r.id===editor.id?row:r):[row,...(old[active]||[])]}));
    setEditor(null);setEditorOpen(false);setForm({});setNotice("تم الحفظ بنجاح في قاعدة بيانات المنشأة."); 
   }catch(e:any){setError("لم يتم الحفظ: "+(e?.message||String(e)));}
