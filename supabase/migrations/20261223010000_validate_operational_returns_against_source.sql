@@ -27,8 +27,10 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  IF TG_OP = 'UPDATE' AND OLD.status IS NOT DISTINCT FROM 'posted' THEN
-    RETURN NEW;
+  IF TG_OP = 'UPDATE' THEN
+    IF OLD.status IS NOT DISTINCT FROM 'posted' THEN
+      RETURN NEW;
+    END IF;
   END IF;
 
   IF auth.uid() IS NULL THEN
