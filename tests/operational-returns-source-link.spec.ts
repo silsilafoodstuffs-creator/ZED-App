@@ -122,7 +122,7 @@ test("sales return draft must link to one posted original sales document", async
   await openScreen(page, "المبيعات", "حركات", "مرتجعات البيع");
   await expect(page.getByRole("heading", { name: "مرتجعات المبيعات" })).toBeVisible();
 
-  await page.getByLabel("العميل", { exact: true }).selectOption("party-1");
+  await page.locator(".operation-form-grid label").filter({ hasText: "العميل" }).locator("select").selectOption("party-1");
   await expect(page.getByLabel("المستند الأصلي")).toBeVisible();
   await expect(page.getByLabel("المستند الأصلي").locator("option", { hasText: "SAL-ORIGINAL-01" })).toHaveCount(1);
 
