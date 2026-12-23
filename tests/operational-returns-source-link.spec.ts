@@ -5,7 +5,7 @@ const companyId = "47278c99-7743-4dd4-9ce6-d11f28e02504";
 const corsHeaders = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
-  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, accept, accept-profile, accept-profile, content-profile, prefer, range, range-unit, x-upsert",
+  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, accept, accept-profile, content-profile, prefer, range, range-unit, x-upsert",
   "access-control-expose-headers": "content-range, x-total-count"
 };
 
@@ -111,8 +111,13 @@ test("sales return draft must link to one posted original sales document", async
     });
   });
 
-  await page.goto("/");
-  await page.getByRole("button", { name: "مرتجعات البيع" }).click();
+  await page.reload();
+  const salesGroup = page.locator(".nav-group").filter({ has: page.locator(".nav-main-toggle").filter({ hasText: "المبيعات" }) }).first();
+  const salesToggle = salesGroup.locator(".nav-main-toggle").first();
+  if ((await salesToggle.getAttribute("aria-expanded")) !== "true") await salesToggle.click();
+  const movements = salesGroup.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).first();
+  if ((await movements.getAttribute("aria-expanded")) !== "true") await movements.click();
+  await salesGroup.locator(".nav-item").filter({ hasText: "مرتجعات البيع" }).click();
   await expect(page.getByRole("heading", { name: "مرتجعات المبيعات" })).toBeVisible();
 
   await page.getByLabel("العميل").selectOption("party-1");
