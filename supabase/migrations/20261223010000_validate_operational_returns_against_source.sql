@@ -15,9 +15,9 @@ DECLARE
   v_source_type text;
   v_source_status text;
   v_item_id uuid;
-  v_requested_quantity numeric(18,4);
-  v_original_quantity numeric(18,4);
-  v_already_returned numeric(18,4);
+  v_requested_quantity numeric;
+  v_original_quantity numeric;
+  v_already_returned numeric;
   v_line_count integer := 0;
 BEGIN
   -- Only validate the transition that posts a draft return. The existing posting
@@ -68,7 +68,7 @@ BEGIN
 
     FOR v_item_id, v_requested_quantity IN
       SELECT l.item_id,
-             SUM(COALESCE(l.base_quantity, l.quantity * l.conversion_factor))::numeric(18,4)
+             SUM(COALESCE(l.base_quantity, l.quantity * l.conversion_factor))::numeric
       FROM public.erp_sales_lines AS l
       WHERE l.document_id = NEW.id
       GROUP BY l.item_id
@@ -127,7 +127,7 @@ BEGIN
 
     FOR v_item_id, v_requested_quantity IN
       SELECT l.item_id,
-             SUM(COALESCE(l.base_quantity, l.quantity * l.conversion_factor))::numeric(18,4)
+             SUM(COALESCE(l.base_quantity, l.quantity * l.conversion_factor))::numeric
       FROM public.erp_purchase_lines AS l
       WHERE l.document_id = NEW.id
       GROUP BY l.item_id
