@@ -286,11 +286,11 @@ function AppContent(){
     const matches=(button:HTMLButtonElement)=>{
      const label=normalize(button.innerText||button.getAttribute("aria-label")||button.title||"");
      if(labels.includes(label))return true;
-     if(key==="add")return /^(إضافة|إنشاء)(\\s|$)/.test(label);
-     if(key==="save")return /^(حفظ|تسجيل)(\\s|$)/.test(label);
-     if(key==="edit")return /^(تعديل|تحرير)(\\s|$)/.test(label);
-     if(key==="refresh")return /^(تحديث|إعادة تحميل)(\\s|$)/.test(label);
-     if(key==="preview")return /^(معاينة|عرض التفاصيل)(\\s|$)/.test(label);
+     if(key==="add")return /^(إضافة|إنشاء)(\s|$)/.test(label);
+     if(key==="save")return /^(حفظ|تسجيل)(\s|$)/.test(label);
+     if(key==="edit")return /^(تعديل|تحرير)(\s|$)/.test(label);
+     if(key==="refresh")return /^(تحديث|إعادة تحميل)(\s|$)/.test(label);
+     if(key==="preview")return /^(معاينة|عرض التفاصيل)(\s|$)/.test(label);
      return false;
     };
     items=Array.from(root.querySelectorAll<HTMLButtonElement>("button")).filter(button=>visible(button)&&matches(button));
