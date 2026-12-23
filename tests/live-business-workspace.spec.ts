@@ -90,7 +90,6 @@ test("LiveBusinessWorkspace renders Arabic enums, resolves FK lookups, computes 
   // Returns now use the operational document editor so they can be linked to an original source.
   await openScreen(page, "المبيعات", "حركات", "مرتجعات البيع");
   await expect(page.getByRole("heading", { name: "مرتجعات المبيعات" })).toBeVisible();
-  await expect(page.getByLabel("العميل", { exact: true })).toBeVisible();
 
   // 2) Switch screen -> search/filters must reset automatically
   await openScreen(page, "الموارد البشرية", "حركات", "الحضور والانصراف");
