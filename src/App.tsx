@@ -298,7 +298,8 @@ function AppContent(){
    }
    if(options.preferRow&&preferredRow){const inRow=items.filter(button=>preferredRow.contains(button));if(inRow.length)items=inRow;}
    if(options.preferForm){
-    const form=remembered?.closest("form")||root.querySelector<HTMLElement>('[role="dialog"] form');
+    const dialog=remembered?.closest<HTMLElement>('[role="dialog"]')||root.querySelector<HTMLElement>('[role="dialog"]');
+    const form=remembered?.closest<HTMLElement>("form")||dialog?.querySelector<HTMLElement>("form")||dialog;
     if(form){const inForm=items.filter(button=>form.contains(button));if(inForm.length)items=inForm;}
    }
    if(key==="add"&&items.length>1){const primary=items.filter(button=>button.classList.contains("primary")||button.classList.contains("btn-primary")||button.classList.contains("module-primary"));if(primary.length)items=primary;}
