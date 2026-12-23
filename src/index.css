@@ -2854,3 +2854,8 @@ button[aria-label^="تعديل"]{font-size:0}
 .bgw-editor{direction:ltr}
 .bgw-editor .bgw-dialog{direction:rtl}
 button[title^="إيقاف"]:hover::after,button[title^="إيقاف"]:focus-visible::after{content:attr(title);position:absolute;z-index:30;inset-block-end:calc(100% + 7px);inset-inline-start:50%;transform:translateX(-50%);padding:4px 8px;border-radius:6px;background:#241735;color:#fff;font:600 10px 'Tajawal',sans-serif;white-space:nowrap;pointer-events:none}
+
+.zed-grid-editor-panel>.module-editor-head{position:sticky;top:-16px;z-index:3;background:#3E007D;color:#fff;margin:-16px -16px 14px;padding:14px 16px}
+.zed-grid-editor-panel>.module-editor-head b,.zed-grid-editor-panel>.module-editor-head span{color:#fff}
+.zed-grid-editor-panel>.module-editor-head button{background:#ffffff20;color:#fff}
+.bgw-editor .bgw-dialog h3{position:sticky;top:-18px;z-index:3;background:#3E007D;color:#fff;margin:-18px -18px 14px;padding:16px 18px}
