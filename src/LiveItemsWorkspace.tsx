@@ -20,11 +20,12 @@ export default function LiveItemsWorkspace(){
  const [referenceSource,setReferenceSource]=useState<typeof referenceItem>(null);
  const [draft,setDraft]=useState({item_name:"",barcode:"",category_id:"",brand_id:"",base_unit:"وحدة",purchase_price:"0",sale_price:"0",tax_rate:"0",reorder_level:"0"});
  const load=useCallback(async()=>{
-  if(!supabase||!companyId){setLoading(false);setError("سجّل الدخول إلى المنشأة لعرض سجل الأصناف الفعلي. وضع المعاينة لا يعرض بيانات منشأة.");return;}
+  const client=supabase;
+  if(!client||!companyId){setLoading(false);setError("سجّل الدخول إلى المنشأة لعرض سجل الأصناف الفعلي. وضع المعاينة لا يعرض بيانات منشأة.");return;}
   setLoading(true);setError("");
   const fetchAll=async(table:string,selection:string,orderField:string,ascending=true,activeOnly=false)=>{
    const all:any[]=[];let offset=0;const pageSize=500;
-   while(true){let request=supabase.from(table).select(selection).eq("company_id",companyId);if(activeOnly)request=request.eq("is_active",true);const {data,error}=await request.order(orderField,{ascending}).order("id",{ascending:true}).range(offset,offset+pageSize-1);if(error)return {data:null,error};const page=(data||[]) as any[];all.push(...page);if(page.length<pageSize)break;offset+=pageSize;}
+   while(true){let request=client.from(table).select(selection).eq("company_id",companyId);if(activeOnly)request=request.eq("is_active",true);const {data,error}=await request.order(orderField,{ascending}).order("id",{ascending:true}).range(offset,offset+pageSize-1);if(error)return {data:null,error};const page=(data||[]) as any[];all.push(...page);if(page.length<pageSize)break;offset+=pageSize;}
    return {data:all,error:null};
   };
   const [ir,ur,cr,br,wr]=await Promise.all([
