@@ -287,7 +287,7 @@ function AppContent(){
     const matches=(button:HTMLButtonElement)=>{
      const label=normalize(button.innerText||button.getAttribute("aria-label")||button.title||"");
      if(labels.includes(label))return true;
-     if(key==="add")return /^(إضافة|إنشاء)(\s|$)/.test(label);
+     if(key==="add")return !label.startsWith("إضافة كل ")&&/^(إضافة|إنشاء)(\s|$)/.test(label);
      if(key==="save")return /^(حفظ|تسجيل)(\s|$)/.test(label);
      if(key==="edit")return /^(تعديل|تحرير)(\s|$)/.test(label);
      if(key==="refresh")return /^(تحديث|إعادة تحميل)(\s|$)/.test(label);
