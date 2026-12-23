@@ -58,5 +58,5 @@ test("quick add delegates to the currently open workspace form", async ({ page }
   await openUsersScreen(page);
   const toolbar = page.getByRole("navigation", { name: "المهام السريعة" });
   await toolbar.getByRole("button", { name: "مهمة سريعة: إضافة", exact: true }).click();
-  await expect(page.getByText(/إضافة مستخدم|إضافة عضو|مستخدم جديد|إضافة حساب/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "إضافة سجل مستخدم", exact: true })).toBeVisible();
 });
