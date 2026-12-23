@@ -34,8 +34,7 @@ as $function$
   );
 $function$;
 
-revoke all on function public.erp_user_can_manage_shipping_directory() from public, anon;
-grant execute on function public.erp_user_can_manage_shipping_directory() to authenticated;
+revoke all on function public.erp_user_can_manage_shipping_directory() from public, anon, authenticated;
 
 -- Admin controls for shipping-company temporary suspension and app visibility.
 -- This is additive and uses the availability columns introduced by the shared migration.
