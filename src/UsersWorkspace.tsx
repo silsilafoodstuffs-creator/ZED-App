@@ -624,7 +624,7 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
     const name = masterEditor.name.trim();
     if (!name) { setError("الاسم العربي مطلوب."); return false; }
     const table = masterEditor.kind === "types" ? "erp_user_types" : masterEditor.kind === "classes" ? "erp_user_classifications" : "erp_permission_templates";
-    const payload: Record<string, unknown> = {name_ar:name,updated_at:new Date().toISOString()};
+    const payload: Record<string, any> = {name_ar:name,updated_at:new Date().toISOString()};
     if (masterEditor.kind === "types") payload.description = masterEditor.description.trim().split(/\\s+/).filter(Boolean).slice(0,10).join(" ");
     setMasterBusy(true); setError(""); setMessage("");
     try {
