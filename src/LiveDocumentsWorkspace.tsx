@@ -307,7 +307,8 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
    }
   }
   setSaving(true);setMessage("");
-  const header:any={company_id:companyId,branch_id:selectedWarehouse.branch_id,warehouse_id:warehouseId,document_date:date,document_type:documentType,status:"draft",subtotal:0,discount_total:0,tax_total:0,grand_total:0,paid_total:0,created_by:userId,is_demo_data:false,notes:notes.trim()||null};
+  const now=Date.now();
+  const header:any={company_id:companyId,branch_id:selectedWarehouse.branch_id,warehouse_id:warehouseId,document_date:date,document_type:documentType,status:"draft",subtotal:0,discount_total:0,tax_total:0,grand_total:0,paid_total:0,auto_number:now,created_by:userId,is_demo_data:false,notes:notes.trim()||null};
   if(isReturn)header.source_document_ids=[sourceDocumentId];
   if(kind==="sale"){header.customer_id=partyId;header.source_channel=invoiceSource;header.is_tax_invoice=false;header.payment_type=selectedParty?.transaction_type||"آجل";if(documentType==="invoice"){header.is_tax_invoice=isTaxInvoice;header.delivery_period_id=deliveryPeriodId||null;header.delivery_date=deliveryDate||null;header.invoice_expenses=invoiceExpensesValue;header.invoice_discount_amount=invoiceDiscountValue;header.invoice_discount_percent=subtotal?invoiceDiscountValue*100/subtotal:0;}}
   else {header.supplier_id=partyId;if(requiresPurchaseOrder)header.source_document_ids=[purchaseOrderId];}
