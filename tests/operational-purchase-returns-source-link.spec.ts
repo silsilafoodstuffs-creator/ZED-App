@@ -121,7 +121,7 @@ test("purchase return draft must link to one posted original purchase receipt", 
   await openScreen(page, "المشتريات", "حركات", "مرتجعات الشراء");
 
   await expect(page.getByRole("heading", { name: "مرتجعات المشتريات" })).toBeVisible();
-  await page.getByLabel("المورد", { exact: true }).selectOption("supplier-1");
+  await page.locator(".operation-form-grid label").filter({ hasText: "المورد" }).locator("select").selectOption("supplier-1");
   await expect(page.getByLabel("المستند الأصلي")).toBeVisible();
   await expect(page.getByLabel("المستند الأصلي").locator("option", { hasText: "PUR-ORIGINAL-01" })).toHaveCount(1);
 
