@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from "react";
-import {MapPin,Save,Edit3,Trash2,Power,X,Download} from "lucide-react";
+import {MapPin,Edit3,Power,Download} from "lucide-react";
 import {supabase} from "./supabase";
 import EditDrawer from "./EditDrawer";
 type R=Record<string,any>;
