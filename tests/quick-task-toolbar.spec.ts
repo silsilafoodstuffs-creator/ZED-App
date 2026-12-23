@@ -45,11 +45,18 @@ test("quick task toolbar is present on every non-executive screen, including inf
   await expect(toolbar).toBeVisible();
   await page.getByRole("button", { name: "الملخص التنفيذي", exact: true }).first().click();
   await expect(toolbar).toHaveCount(0);
-  await page.getByRole("button", { name: "عن البرنامج", exact: true }).first().click();
+  const aboutGroup = page.locator(".nav-group").filter({ has: page.locator(".nav-main-toggle").filter({ hasText: "عن البرنامج" }) }).first();
+  await aboutGroup.locator(".nav-main-toggle").click();
+  await aboutGroup.locator(".nav-subgroup-toggle").filter({ hasText: "معلومات البرنامج" }).click();
+  await aboutGroup.locator(".nav-item").filter({ hasText: /^عن البرنامج$/ }).click();
   await expect(toolbar).toBeVisible();
-  await page.getByRole("button", { name: "بيانات البرنامج", exact: true }).first().click();
+  const settingsGroup = page.locator(".nav-group").filter({ has: page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" }) }).first();
+  await settingsGroup.locator(".nav-main-toggle").click();
+  await settingsGroup.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
+  await settingsGroup.locator(".nav-item").filter({ hasText: /^بيانات البرنامج$/ }).click();
   await expect(toolbar).toBeVisible();
-  await page.getByRole("button", { name: "تقرير بيانات الشركة", exact: true }).first().click();
+  await settingsGroup.locator(".nav-subgroup-toggle").filter({ hasText: "تقارير" }).click();
+  await settingsGroup.locator(".nav-item").filter({ hasText: /^تقرير بيانات الشركة$/ }).click();
   await expect(toolbar).toBeVisible();
 });
 
