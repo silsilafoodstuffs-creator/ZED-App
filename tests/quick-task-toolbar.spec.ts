@@ -38,3 +38,25 @@ test("preview quick task reports unavailable action instead of simulating F5", a
   await page.getByRole("navigation", { name: "المهام السريعة" }).getByRole("button", { name: "مهمة سريعة: معاينة", exact: true }).click();
   await expect(page.getByText("لا يوجد إجراء مطابق متاح في الشاشة الحالية.", { exact: true })).toBeVisible();
 });
+
+test("quick task toolbar is present on every non-executive screen, including informational and report screens", async ({ page }) => {
+  await loginAsAdmin(page);
+  const toolbar = page.getByRole("navigation", { name: "المهام السريعة" });
+  await expect(toolbar).toBeVisible();
+  await page.getByRole("button", { name: "الملخص التنفيذي", exact: true }).first().click();
+  await expect(toolbar).toHaveCount(0);
+  await page.getByRole("button", { name: "عن البرنامج", exact: true }).first().click();
+  await expect(toolbar).toBeVisible();
+  await page.getByRole("button", { name: "بيانات البرنامج", exact: true }).first().click();
+  await expect(toolbar).toBeVisible();
+  await page.getByRole("button", { name: "تقرير بيانات الشركة", exact: true }).first().click();
+  await expect(toolbar).toBeVisible();
+});
+
+test("quick add delegates to the currently open workspace form", async ({ page }) => {
+  await loginAsAdmin(page);
+  await openUsersScreen(page);
+  const toolbar = page.getByRole("navigation", { name: "المهام السريعة" });
+  await toolbar.getByRole("button", { name: "مهمة سريعة: إضافة", exact: true }).click();
+  await expect(page.getByText(/إضافة مستخدم|إضافة عضو|مستخدم جديد|إضافة حساب/)).toBeVisible();
+});
