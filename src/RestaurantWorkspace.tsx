@@ -186,7 +186,7 @@ export default function RestaurantWorkspace({name}:{name:string}){
   const linkedOrder=active==="نقطة البيع POS"?(rows["طلبات المطعم"]||[]).find(o=>o.source_pos_id===row.id):active==="طلبات المطعم"?row:null;
   const linkedPos=active==="طلبات المطعم"?(rows["نقطة البيع POS"]||[]).find(p=>p.id===row.source_pos_id):null;
   const keys=[row.id,...(linkedOrder?[linkedOrder.id,...(linkedPos?[linkedPos.id]:[]),...["طلبات التوصيل","طلبات الاستلام","تذاكر وتجهيز الطلبات"].flatMap(screen=>(rows[screen]||[]).filter(item=>item.source_order_id===linkedOrder.id).map(item=>item.id))]:[])];
-  const screensToRemove=active==="نقطة البيع POS"?["نقطة البيع POS","طلبات المطعم","طلبات التوصيل","طلبات الاستلام","تذاكر وتجهيز الطلبات"]:active==="طلبات المطعم"?["طلبات المطعم","نقطة البيع POS","طلبات التوصيل","طلبات الاستلام"]:[active];
+  const screensToRemove=active==="نقطة البيع POS"?["نقطة البيع POS","طلبات المطعم","طلبات التوصيل","طلبات الاستلام","تذاكر وتجهيز الطلبات"]:active==="طلبات المطعم"?["طلبات المطعم","نقطة البيع POS","طلبات التوصيل","طلبات الاستلام","تذاكر وتجهيز الطلبات"]:[active];
   const {error}=await supabase.from("erp_workspace_records").delete().eq("company_id",companyId).eq("page_key",pageKey).in("record_key",keys);
   if(error){setError("تعذر حذف السجل: "+error.message);return;}
   setRows(old=>{const next={...old};for(const screen of screensToRemove)next[screen]=(old[screen]||[]).filter(item=>!keys.includes(item.id));return next;});setNotice("تم حذف السجل وسجلات الطلب المرتبطة به.");
