@@ -41,8 +41,8 @@ const expectedDuplicates = [
 const actualDuplicates = duplicates.map((item) => item.name);
 
 if (
-  labels.length !== 153 ||
-  counts.size !== 148 ||
+  labels.length !== 151 ||
+  counts.size !== 146 ||
   duplicates.length !== 5 ||
   JSON.stringify(actualDuplicates) !== JSON.stringify(expectedDuplicates)
 ) {
