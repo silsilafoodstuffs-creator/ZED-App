@@ -12,13 +12,13 @@ test("reference taxonomy is browsable and remains separate from company data", a
   await loginAsAdmin(page);
 
   const settingsGroup = page.locator(".nav-group").filter({
-    has: page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" })
+    has: page.locator(".nav-main-toggle").filter({ hasText: "المخازن" })
   });
   const settingsMenu = settingsGroup.locator(".nav-main-toggle");
   if (await settingsMenu.getAttribute("aria-expanded") !== "true") await settingsMenu.click();
   const basicData = settingsGroup.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" });
   if (await basicData.getAttribute("aria-expanded") !== "true") await basicData.click();
-  await settingsGroup.locator(".nav-item").filter({ hasText: /^الفئات$/ }).click();
+  await settingsGroup.locator(".nav-item").filter({ hasText: /^فئات الأصناف$/ }).click();
 
   await page.getByRole("button", { name: "الدليل المرجعي الهرمي" }).click();
   await expect(page.getByRole("heading", { name: "الدليل المرجعي للأنشطة والفئات" })).toBeVisible();
