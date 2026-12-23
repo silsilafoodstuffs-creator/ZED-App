@@ -175,3 +175,59 @@ test("LiveBusinessWorkspace displays server error safely without fake data", asy
   await expect(page.getByRole("button", { name: "تصدير CSV" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "تصدير Excel" })).toBeDisabled();
 });
+
+
+test("Shipping company grid toggles active state through the existing availability RPC", async ({ page }) => {
+  await loginAsAdmin(page);
+  let active = true;
+  const savedPayloads: Array<Record<string, unknown>> = [];
+  page.on("dialog", dialog => dialog.accept());
+
+  await page.route("**/rest/v1/rpc/admin_list_shipping_companies_with_availability", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: corsHeaders,
+      body: JSON.stringify([{
+        id: "shipping-1",
+        profile_id: "profile-shipping-1",
+        name: "شركة النيل للشحن",
+        phone: "01000000000",
+        is_active: active,
+        is_suspended: false,
+        suspension_ends_at: null,
+        show_in_app: true,
+        classification: "محلي",
+        governorate: "القاهرة",
+        district: "مدينة نصر",
+        minimum_invoice: 100,
+        maximum_invoice: 5000,
+        minimum_cartons: 1,
+        maximum_cartons: 20,
+        pricing_method: "by_cartons"
+      }])
+    });
+  });
+
+  await page.route("**/rest/v1/rpc/admin_save_shipping_company_with_availability", async route => {
+    const payload = route.request().postDataJSON() as Record<string, unknown>;
+    savedPayloads.push(payload);
+    active = Boolean(payload.p_is_active);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: corsHeaders,
+      body: JSON.stringify({ id: "shipping-1" })
+    });
+  });
+
+  await openScreen(page, "إعدادات عامة", "بيانات أساسية", "شركات الشحن");
+  await expect(page.getByRole("heading", { name: "شركات الشحن" })).toBeVisible();
+  await page.getByRole("button", { name: "إيقاف شركة النيل للشحن" }).click();
+  await expect.poll(() => savedPayloads.length).toBe(1);
+  expect(savedPayloads[0].p_is_active).toBe(false);
+  expect(savedPayloads[0].p_profile_id).toBe("profile-shipping-1");
+  expect(savedPayloads[0].p_minimum_invoice).toBe(100);
+  expect(savedPayloads[0].p_maximum_cartons).toBe(20);
+  await expect(page.getByRole("button", { name: "تفعيل شركة النيل للشحن" })).toBeVisible();
+});
