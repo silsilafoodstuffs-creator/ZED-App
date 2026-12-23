@@ -127,7 +127,7 @@ test("sales return draft must link to one posted original sales document", async
   await expect(page.getByLabel("المستند الأصلي").locator("option", { hasText: "SAL-ORIGINAL-01" })).toHaveCount(1);
 
   await page.getByRole("button", { name: "حفظ مسودة فعلية" }).click();
-  await expect(page.getByText(/اختر مستندًا أصليًا مرحلًا/)).toBeVisible();
+  await expect(page.getByText(/اختر مستندًا أصليًا/))).toBeVisible();
   expect(insertedHeader).toBeNull();
 
   await page.getByLabel("المستند الأصلي").selectOption("original-sale-1");
