@@ -258,7 +258,8 @@ function AppContent(){
    if(target.closest(".main .content"))lastContentTarget.current=target;
   };
   document.addEventListener("focusin",rememberTarget,true);
-  return()=>document.removeEventListener("focusin",rememberTarget,true);
+  document.addEventListener("pointerdown",rememberTarget,true);
+  return()=>{document.removeEventListener("focusin",rememberTarget,true);document.removeEventListener("pointerdown",rememberTarget,true);};
  },[]);
  const runQuickTask=async(task:"add"|"delete"|"save"|"edit"|"preview"|"refresh"|"excel"|"pdf"|"cancel-preview"|"print")=>{
   const root=document.querySelector<HTMLElement>(".main .content");
