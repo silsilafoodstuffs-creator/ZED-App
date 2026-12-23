@@ -119,7 +119,6 @@ test("sales return draft must link to one posted original sales document", async
     });
   });
 
-  await page.reload();
   await openScreen(page, "المبيعات", "حركات", "مرتجعات البيع");
   await expect(page.getByRole("heading", { name: "مرتجعات المبيعات" })).toBeVisible();
 
