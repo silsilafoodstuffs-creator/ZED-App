@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { loginAsAdmin } from "./helpers/auth";
 
+async function openScreen(page: import("@playwright/test").Page, group: string, section: string, item: string) {
+  const mainGroup = page.locator(".nav-main-toggle").filter({ hasText: group }).first();
+  if ((await mainGroup.getAttribute("aria-expanded")) !== "true") await mainGroup.click();
+  const sub = page.locator(".nav-group").filter({ hasText: group }).first().locator(".nav-subgroup-toggle").filter({ hasText: section }).first();
+  if ((await sub.getAttribute("aria-expanded")) !== "true") await sub.click();
+  await page.locator(".nav-item").filter({ has: page.locator("text=" + item) }).first().click();
+}
+
 const companyId = "47278c99-7743-4dd4-9ce6-d11f28e02504";
 const corsHeaders = {
   "access-control-allow-origin": "*",
@@ -112,12 +120,7 @@ test("sales return draft must link to one posted original sales document", async
   });
 
   await page.reload();
-  const salesGroup = page.locator(".nav-group").filter({ has: page.locator(".nav-main-toggle").filter({ hasText: "المبيعات" }) }).first();
-  const salesToggle = salesGroup.locator(".nav-main-toggle").first();
-  if ((await salesToggle.getAttribute("aria-expanded")) !== "true") await salesToggle.click();
-  const movements = salesGroup.locator(".nav-subgroup-toggle").filter({ hasText: "حركات" }).first();
-  if ((await movements.getAttribute("aria-expanded")) !== "true") await movements.click();
-  await salesGroup.locator(".nav-item").filter({ hasText: "مرتجعات البيع" }).click();
+  await openScreen(page, "المبيعات", "حركات", "مرتجعات البيع");
   await expect(page.getByRole("heading", { name: "مرتجعات المبيعات" })).toBeVisible();
 
   await page.getByLabel("العميل", { exact: true }).selectOption("party-1");
