@@ -1122,7 +1122,7 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
   return <div className="users-center" dir="rtl">
     <section className="users-hero">
       <div className="users-hero-icon"><Users size={25} /></div>
-      <div className="users-hero-copy"><small>{managementMode ? "مركز التحكم في تطبيق سلسلة · بيانات مشتركة" : "بيانات المستخدمين الموحدة · سلسلة وزد"}</small><h2>{managementMode ? "إدارة التطبيقات والصلاحيات" : "المستخدمين والصلاحيات"}</h2><p>{managementMode ? "إدارة أنواع المستخدمين وتصنيفاتهم وقوالبهم وصلاحيات كل مستخدم من مصدر بيانات واحد." : "الأسماء والسجلات تُقرأ من قاعدة بيانات سلسلة المشتركة، وتظهر في زد دون إنشاء نسخ منفصلة."}</p></div>
+      <div className="users-hero-copy"><small>{managementMode ? "مركز التحكم في تطبيق سلسلة · بيانات مشتركة" : "بيانات المستخدمين الموحدة · سلسلة وزد"}</small><h2>{managementMode ? "إدارة التطبيقات والصلاحيات" : "المستخدمين والصلاحيات"}</h2><p>{managementMode ? "إدارة أنواع المستخدمين وتصنيفاتهم وقوالبهم وصلاحيات كل مستخدم من مصدر بيانات واحد. تغييرات الصلاحيات تُحفظ في جداول الصلاحيات الحالية." : "الأسماء والسجلات تُقرأ من قاعدة بيانات سلسلة المشتركة، وتظهر في زد دون إنشاء نسخ منفصلة."}</p></div>
       <span className="users-hero-glow"><Database size={27} /></span>
     </section>
     <div className="users-summary">
