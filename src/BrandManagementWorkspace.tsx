@@ -6,7 +6,7 @@ import FoundationWorkspace from "./FoundationWorkspace";
 type BrandTab = "groups" | "brands";
 
 export default function BrandManagementWorkspace() {
-  const [activeTab, setActiveTab] = useState<BrandTab>("groups");
+  const [activeTab, setActiveTab] = useState<BrandTab>("brands");
 
   return (
     <section className="brand-management-workspace" dir="rtl">
