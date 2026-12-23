@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from "react";
-import {MapPin,Edit3,Power,Download} from "lucide-react";
+import {MapPin,Pencil,Power,Download} from "lucide-react";
 import {supabase} from "./supabase";
 import EditDrawer from "./EditDrawer";
 type R=Record<string,any>;
@@ -59,7 +59,7 @@ export default function CountryMasterWorkspace(){
  {items.map((r,i)=><tr key={r.id}><td>{page*100+i+1}</td><td style={{fontWeight:800,color:"#3e007d"}}>{r.country_display_code}</td>
  {fields.map(([k])=><td key={k}>{editCell(r,k)}</td>)}
  <td><input type="checkbox" checked={r.is_active===true} disabled readOnly aria-label={r.is_active?"نشط":"لا"}/></td><td><input type="checkbox" checked={r.show_in_app===true} disabled readOnly aria-label={r.show_in_app?"يظهر في التطبيق":"مخفي"}/></td>
- <td><div style={{display:"flex",gap:4}}><button type="button" className="grid-icon-action" onClick={()=>{setEdit(r.id);setDraft({...r});setEditOriginal({...r});setAdding(false)}} disabled={!canEdit} title="تعديل" aria-label={"تعديل "+r.full_name_ar}><Edit3 size={14}/></button><button type="button" className="grid-icon-action" onClick={()=>void disable(r)} disabled={!canDelete||r.country_display_code==="Con001"} title="إيقاف الدولة" aria-label={"إيقاف "+r.full_name_ar}><Power size={14}/></button></div></td></tr>)}
+ <td><div style={{display:"flex",gap:4}}><button type="button" className="grid-icon-action" onClick={()=>{setEdit(r.id);setDraft({...r});setEditOriginal({...r});setAdding(false)}} disabled={!canEdit} title="تعديل" aria-label={"تعديل "+r.full_name_ar}><Pencil size={14}/></button><button type="button" className="grid-icon-action" onClick={()=>void disable(r)} disabled={!canDelete||r.country_display_code==="Con001"} title="إيقاف الدولة" aria-label={"إيقاف "+r.full_name_ar}><Power size={14}/></button></div></td></tr>)}
  {!loading&&!items.length&&<tr><td colSpan={fields.length+5}>لا توجد دول مطابقة.</td></tr>}
  </tbody></table>{loading&&<div className="live-master-empty">جارٍ تحميل الدول...</div>}</div>
  {edit&&<EditDrawer title={"تعديل بيانات الدولة · "+(draft.full_name_ar||draft.name_ar||"")} initialMode="edit" dirty={JSON.stringify(draft)!==JSON.stringify(editOriginal)} saving={saving} error={error} onSave={saveEdit} onDiscard={()=>setDraft({...editOriginal})} onClose={()=>{setEdit(null);setDraft({});setEditOriginal({});setError("");}}><div className="live-master-editor-grid">{fields.map(([key,label])=><label className="live-master-field" key={key}><span>{label}</span>{key==="level_classification"?<select value={draft[key]||"دولة"} onChange={e=>setDraft(d=>({...d,[key]:e.target.value}))}>{types.map(t=><option key={t}>{t}</option>)}</select>:<input value={draft[key]??""} onChange={e=>setDraft(d=>({...d,[key]:e.target.value}))}/>}</label>)}<label className="live-master-field"><span>نشط أو لا</span><input type="checkbox" checked={draft.is_active===true} onChange={e=>setDraft(d=>({...d,is_active:e.target.checked}))}/></label><label className="live-master-field"><span>يظهر في التطبيق</span><input type="checkbox" checked={draft.show_in_app===true} onChange={e=>setDraft(d=>({...d,show_in_app:e.target.checked}))}/></label></div></EditDrawer>}
