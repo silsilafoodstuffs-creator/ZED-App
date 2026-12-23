@@ -6,7 +6,15 @@ async function openScreen(page: import("@playwright/test").Page, group: string, 
   if ((await mainGroup.getAttribute("aria-expanded")) !== "true") await mainGroup.click();
   const sub = page.locator(".nav-group").filter({ hasText: group }).first().locator(".nav-subgroup-toggle").filter({ hasText: section }).first();
   if ((await sub.getAttribute("aria-expanded")) !== "true") await sub.click();
-  await page.locator(".nav-item").filter({ has: page.locator("text=" + item) }).first().click();
+  await page.locator(".nav-item").filter({ hasText: new RegExp(`^${item}import { expect, test } from "@playwright/test";
+import { loginAsAdmin } from "./helpers/auth";
+
+async function openScreen(page: import("@playwright/test").Page, group: string, section: string, item: string) {
+  const mainGroup = page.locator(".nav-main-toggle").filter({ hasText: group }).first();
+  if ((await mainGroup.getAttribute("aria-expanded")) !== "true") await mainGroup.click();
+  const sub = page.locator(".nav-group").filter({ hasText: group }).first().locator(".nav-subgroup-toggle").filter({ hasText: section }).first();
+  if ((await sub.getAttribute("aria-expanded")) !== "true") await sub.click();
+  await page.locator(".nav-item")) }).first().click();
 }
 
 const companyId = "47278c99-7743-4dd4-9ce6-d11f28e02504";
