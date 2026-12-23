@@ -120,7 +120,7 @@ test("sales return draft must link to one posted original sales document", async
   await salesGroup.locator(".nav-item").filter({ hasText: "مرتجعات البيع" }).click();
   await expect(page.getByRole("heading", { name: "مرتجعات المبيعات" })).toBeVisible();
 
-  await page.getByLabel("العميل").selectOption("party-1");
+  await page.getByLabel("العميل", { exact: true }).selectOption("party-1");
   await expect(page.getByLabel("المستند الأصلي")).toBeVisible();
   await expect(page.getByLabel("المستند الأصلي").locator("option", { hasText: "SAL-ORIGINAL-01" })).toHaveCount(1);
 
