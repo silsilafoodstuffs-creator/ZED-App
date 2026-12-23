@@ -29,7 +29,7 @@ test("Excel quick task downloads a real XLSX workbook", async ({ page }) => {
     page.waitForEvent("download"),
     page.getByRole("navigation", { name: "المهام السريعة" }).getByRole("button", { name: "مهمة سريعة: Excel", exact: true }).click(),
   ]);
-  expect(download.suggestedFilename()).toMatch(/\\.xlsx$/i);
+  expect(download.suggestedFilename()).toMatch(/\.xlsx$/i);
 });
 
 test("preview quick task reports unavailable action instead of simulating F5", async ({ page }) => {
