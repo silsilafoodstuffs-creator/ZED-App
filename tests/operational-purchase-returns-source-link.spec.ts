@@ -118,7 +118,6 @@ test("purchase return draft must link to one posted original purchase receipt", 
     });
   });
 
-  await page.reload();
   await openScreen(page, "المشتريات", "حركات", "مرتجعات الشراء");
 
   await expect(page.getByRole("heading", { name: "مرتجعات المشتريات" })).toBeVisible();
