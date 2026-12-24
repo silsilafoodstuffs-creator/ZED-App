@@ -50,7 +50,7 @@ test("Users modal asks before discarding dirty changes; continue and Escape pres
   await expect(dialog).toBeVisible();
   const name = dialog.getByLabel("اسم المستخدم *");
   await name.fill("اختبار عدم فقد التعديلات");
-  await dialog.getByLabel("إغلاق").click();
+  await dialog.locator(".users-editor-head .users-modal-close").click();
   const confirm = page.getByRole("alertdialog", { name: "هل ترغب في حفظ التعديلات؟" });
   await expect(confirm).toBeVisible();
   await confirm.getByRole("button", { name: "إلغاء الأمر" }).click();
