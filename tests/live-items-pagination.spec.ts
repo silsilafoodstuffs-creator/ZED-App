@@ -77,3 +77,39 @@ test("Item master loads every item beyond the first 500 records", async ({ page 
   await expect(page.getByText("صنف 500", { exact: true })).toBeVisible();
   expect([...new Set(itemRanges)]).toEqual(["0-499", "500-999"]);
 });
+
+
+test("item grid column search resolves the linked Arabic category name", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.unroute("**/rest/v1/**");
+  await page.route("**/rest/v1/**", async route => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") { await route.fulfill({ status: 204, headers: corsHeaders }); return; }
+    const table = new URL(request.url()).pathname.split("/").pop() || "";
+    let data: any[] = [];
+    if (table === "erp_items") {
+      data = [{
+        id: "item-category-1", company_id: "47278c99-7743-4dd4-9ce6-d11f28e02504",
+        item_code: "ITM-CAT-001", item_name: "مكرونة اختبار", barcode: null, base_unit: "كرتونة",
+        purchase_price: 100, sale_price: 120, reorder_level: 0, tax_rate: 0, discount_limit: 0,
+        category_id: "category-pasta", brand_id: null, brand_name: null, is_active: true,
+        expiry_tracking: false, show_in_app: true
+      }];
+    } else if (table === "erp_item_categories") {
+      data = [{ id: "category-pasta", category_name: "مكرونة وأرز", category_code: "CAT-PASTA" }];
+    }
+    await route.fulfill({
+      status: 200, contentType: "application/json",
+      headers: { ...corsHeaders, "content-range": `0-${Math.max(0, data.length - 1)}/${data.length}` },
+      body: JSON.stringify(data)
+    });
+  });
+
+  await openScreen(page);
+  await expect(page.getByRole("heading", { name: "المخازن والأصناف" })).toBeVisible();
+  await expect(page.getByText("مكرونة وأرز", { exact: true })).toBeVisible();
+  await page.getByLabel("بحث الفئة").fill("مكرونة");
+  await expect(page.getByText("مكرونة اختبار", { exact: true })).toBeVisible();
+  await page.getByLabel("بحث الفئة").fill("تصنيف غير موجود");
+  await expect(page.getByText("لا توجد أصناف مطابقة في سجل المنشأة.")).toBeVisible();
+});

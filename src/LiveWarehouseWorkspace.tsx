@@ -17,7 +17,7 @@ export default function LiveWarehouseWorkspace(){
   if(!supabase||!companyId){setLoading(false);setError("سجّل الدخول إلى المنشأة لعرض المخازن الفعلية.");return;}
   setLoading(true);setError("");
   const [w,b,s]=await Promise.all([
-   supabase.from("erp_warehouses").select("id,branch_id,warehouse_code,warehouse_name,address,location,phone,is_active").eq("company_id",companyId).order("warehouse_code").limit(500),
+   (async()=>{const all:Warehouse[]=[];for(let offset=0;;offset+=500){const {data,error}=await supabase.from("erp_warehouses").select("id,branch_id,warehouse_code,warehouse_name,address,location,phone,is_active").eq("company_id",companyId).order("warehouse_code").range(offset,offset+499);if(error)return {data:null,error};const page=(data||[]) as Warehouse[];all.push(...page);if(page.length<500)break;}return {data:all,error:null};})(),
    supabase.from("erp_branches").select("id,branch_code,branch_name,is_active").eq("company_id",companyId).order("branch_code"),
    supabase.from("erp_stock_balances").select("warehouse_id,quantity_on_hand,inventory_value").eq("company_id",companyId)
   ]);

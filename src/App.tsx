@@ -312,17 +312,14 @@ function AppContent(){
    if(remove&&visible(remove)){remove.click();return;}
    notify("حدد السجل المطلوب من الجدول أولاً، ثم اضغط حذف.");return;
   }
-  if(task==="save"){clickUnique("save",["حفظ","حفظ التغييرات","حفظ السجل","تسجيل","اعتماد"],{preferForm:true});return;}
+  if(task==="save"){clickUnique("save",["حفظ","حفظ التغييرات","حفظ السجل","تسجيل"],{preferForm:true});return;}
   if(task==="edit"){clickUnique("edit",["تعديل","تحرير","تعديل السجل"],{preferRow:true});return;}
-  if(task==="preview"){clickUnique("preview",["معاينة","عرض التفاصيل","عرض","تفاصيل"],{preferRow:true});return;}
-  if(task==="refresh"){
-   if(clickUnique("refresh",["تحديث","تحديث البيانات","تحديث القائمة","إعادة تحميل","تحديث الشاشة"]))return;
-   window.location.reload();return;
-  }
+  if(task==="preview"){clickUnique("preview",["معاينة","عرض التفاصيل"],{preferRow:true});return;}
+  if(task==="refresh"){clickUnique("refresh",["تحديث","تحديث البيانات","تحديث القائمة","إعادة تحميل","تحديث الشاشة"]);return;}
   if(task==="cancel-preview"){
    const dialogs=Array.from(root.querySelectorAll<HTMLElement>('[role="dialog"],.invoice-picker-backdrop,.preview-modal,.modal-backdrop')).filter(visible);
    const dialog=dialogs[dialogs.length-1];
-   const close=dialog?.querySelector<HTMLButtonElement>('button[aria-label*="إغلاق"],button[title*="إغلاق"],button[aria-label*="إلغاء"],button[title*="إلغاء"],button[data-quick-action="cancel-preview"]');
+   const close=dialog?.querySelector<HTMLButtonElement>('button[aria-label*="إغلاق"],button[title*="إغلاق"],button[data-quick-action="cancel-preview"]');
    if(close&&visible(close)){close.click();return;}
    notify("لا توجد نافذة معاينة أو نافذة مفتوحة يمكن إغلاقها.");return;
   }
