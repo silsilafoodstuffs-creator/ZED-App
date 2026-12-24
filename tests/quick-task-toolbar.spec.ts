@@ -76,6 +76,7 @@ test("quick task toolbar is present on every non-executive screen, including inf
 test("quick add delegates to the currently open workspace form", async ({ page }) => {
   await loginAsAdmin(page);
   await openUsersScreen(page);
+  await expect(page.getByRole("button", { name: "إضافة مستخدم", exact: true })).toBeEnabled();
   const toolbar = page.getByRole("navigation", { name: "المهام السريعة" });
   await toolbar.getByRole("button", { name: "مهمة سريعة: إضافة", exact: true }).click();
   await expect(page.getByRole("heading", { name: "إضافة سجل مستخدم", exact: true })).toBeVisible();
