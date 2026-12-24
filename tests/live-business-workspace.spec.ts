@@ -243,6 +243,7 @@ test("Shipping company grid toggles active state through the existing availabili
 
 test("Supplier directory paginates beyond the first 500 rows without dropping records", async ({ page }) => {
   await loginAsAdmin(page);
+  await page.unroute("**/rest/v1/**");
   const requestedRanges: string[] = [];
   await page.route("**/rest/v1/erp_parties*", async route => {
     if (route.request().method() === "OPTIONS") {
