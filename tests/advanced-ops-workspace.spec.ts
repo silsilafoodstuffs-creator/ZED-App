@@ -177,6 +177,8 @@ test("AdvancedOperationsWorkspace renders Arabic headers/enums, filters by looku
 
 test("AdvancedOperationsWorkspace paginates fleet records beyond 1000 rows", async ({ page }) => {
   await loginAsAdmin(page);
+  // Replace the shared auth fixture's catch-all REST mock with this test's data fixture.
+  await page.unroute("**/rest/v1/**");
   const requestedRanges: string[] = [];
   await page.route("**/rest/v1/erp_fleet_vehicles*", async route => {
     if (route.request().method() === "OPTIONS") {
