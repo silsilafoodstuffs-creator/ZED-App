@@ -107,3 +107,28 @@ test("Advanced operations editor asks before discarding a changed draft", async 
   await expect(dialog).toBeHidden();
   expect(writes).toEqual([]);
 });
+
+
+test("Shared EditDrawer asks to save dirty customer data before Escape closes it", async ({ page }) => {
+  await loginAsAdmin(page);
+  const writes: string[] = [];
+  await mockReadOnlyRest(page, false, writes);
+  await openScreen(page, "المبيعات", "بيانات أساسية", "العملاء");
+  await expect(page.getByRole("heading", { name: "ملفات العملاء" })).toBeVisible();
+  await page.getByRole("button", { name: "إضافة عميل" }).click();
+  const drawer = page.getByRole("dialog", { name: "إضافة عميل" });
+  await expect(drawer).toBeVisible();
+  const name = drawer.getByLabel("الاسم *");
+  await name.fill("عميل اختبار النافذة المشتركة");
+  await page.keyboard.press("Escape");
+  const confirm = page.getByRole("alertdialog", { name: "هل ترغب في حفظ التعديلات؟" });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "إلغاء الأمر" }).click();
+  await expect(drawer).toBeVisible();
+  await expect(name).toHaveValue("عميل اختبار النافذة المشتركة");
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "لا، تجاهل التعديلات" }).click();
+  await expect(drawer).toBeHidden();
+  expect(writes).toEqual([]);
+});
