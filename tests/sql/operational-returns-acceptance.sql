@@ -16,7 +16,7 @@ CREATE TABLE public.erp_sales_lines (
 );
 CREATE TABLE public.erp_purchase_lines (LIKE public.erp_sales_lines INCLUDING ALL);
 
-\i supabase/migrations/20261224050000_validate_operational_returns_against_source.sql
+\i supabase/migrations/20261224035708_validate_operational_returns_against_source.sql
 SELECT set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
 
 DO $$
