@@ -45,7 +45,7 @@ test("warehouse search includes records beyond the first 500 rows", async ({ pag
   if ((await section.getAttribute("aria-expanded")) !== "true") await section.click();
   await page.locator(".nav-item").filter({ hasText: /^إدارة المخازن$/ }).first().click();
   await expect(page.getByRole("heading", { name: "إدارة المخازن" })).toBeVisible();
-  await expect(page.getByText("501 مخزن")).toBeVisible();
+  await expect(page.getByText(/(?:501|٥٠١) مخزن/)).toBeVisible();
   await page.getByPlaceholder("ابحث بكود المخزن أو اسمه أو الفرع...").fill("مخزن الاختبار بعد الصفحة الأولى");
   await expect(page.getByText("مخزن الاختبار بعد الصفحة الأولى", { exact: true })).toBeVisible();
   expect([...new Set(requestedRanges)]).toEqual(["0-499", "500-999"]);
