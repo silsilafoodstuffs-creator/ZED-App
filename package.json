@@ -15,19 +15,19 @@
     "test:catalog": "node scripts/check-reference-taxonomy.mjs"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "latest",
-    "vite": "latest",
-    "typescript": "latest",
-    "react": "latest",
-    "react-dom": "latest",
+    "@vitejs/plugin-react": "6.4.0",
+    "vite": "8.4.5",
+    "typescript": "7.1.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "lucide-react": "^0.468.0",
     "@supabase/supabase-js": "2.119.2",
     "exceljs": "^4.4.0"
   },
   "devDependencies": {
-    "@types/react": "latest",
-    "@types/react-dom": "latest",
-    "@playwright/test": "latest"
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@playwright/test": "1.66.1"
   },
   "stackblitz": {
     "installDependencies": true,
