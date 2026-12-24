@@ -1,6 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { loginAsAdmin } from "./helpers/auth";
 
+const COMPANY_ID = "47278c99-7743-4dd4-9ce6-d11f28e02504";
+const corsHeaders = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
+  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, accept, accept-profile, content-profile, prefer, range, range-unit, x-upsert",
+  "access-control-expose-headers": "content-range, x-total-count"
+};
+
 async function openUsersScreen(page: Page) {
   const group = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" }).first();
   if ((await group.getAttribute("aria-expanded")) !== "true") await group.click();
@@ -46,16 +54,21 @@ test("quick task toolbar is present on every non-executive screen, including inf
   await page.getByRole("button", { name: "الملخص التنفيذي", exact: true }).first().click();
   await expect(toolbar).toHaveCount(0);
   const aboutGroup = page.locator(".nav-group").filter({ has: page.locator(".nav-main-toggle").filter({ hasText: "عن البرنامج" }) }).first();
-  await aboutGroup.locator(".nav-main-toggle").click();
-  await aboutGroup.locator(".nav-subgroup-toggle").filter({ hasText: "معلومات البرنامج" }).click();
+  const aboutToggle = aboutGroup.locator(".nav-main-toggle");
+  if ((await aboutToggle.getAttribute("aria-expanded")) !== "true") await aboutToggle.click();
+  const aboutSection = aboutGroup.locator(".nav-subgroup-toggle").filter({ hasText: "معلومات البرنامج" }).first();
+  if ((await aboutSection.getAttribute("aria-expanded")) !== "true") await aboutSection.click();
   await aboutGroup.locator(".nav-item").filter({ hasText: /^عن البرنامج$/ }).click();
   await expect(toolbar).toBeVisible();
   const settingsGroup = page.locator(".nav-group").filter({ has: page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" }) }).first();
-  await settingsGroup.locator(".nav-main-toggle").click();
-  await settingsGroup.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).click();
+  const settingsToggle = settingsGroup.locator(".nav-main-toggle");
+  if ((await settingsToggle.getAttribute("aria-expanded")) !== "true") await settingsToggle.click();
+  const basicSection = settingsGroup.locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).first();
+  if ((await basicSection.getAttribute("aria-expanded")) !== "true") await basicSection.click();
   await settingsGroup.locator(".nav-item").filter({ hasText: /^بيانات البرنامج$/ }).click();
   await expect(toolbar).toBeVisible();
-  await settingsGroup.locator(".nav-subgroup-toggle").filter({ hasText: "تقارير" }).click();
+  const reportsSection = settingsGroup.locator(".nav-subgroup-toggle").filter({ hasText: "تقارير" }).first();
+  if ((await reportsSection.getAttribute("aria-expanded")) !== "true") await reportsSection.click();
   await settingsGroup.locator(".nav-item").filter({ hasText: /^تقرير بيانات الشركة$/ }).click();
   await expect(toolbar).toBeVisible();
 });
@@ -63,6 +76,7 @@ test("quick task toolbar is present on every non-executive screen, including inf
 test("quick add delegates to the currently open workspace form", async ({ page }) => {
   await loginAsAdmin(page);
   await openUsersScreen(page);
+  await page.locator(".users-tabs").getByRole("button", { name: /المستخدمين/ }).click();
   const toolbar = page.getByRole("navigation", { name: "المهام السريعة" });
   await toolbar.getByRole("button", { name: "مهمة سريعة: إضافة", exact: true }).click();
   await expect(page.getByRole("heading", { name: "إضافة سجل مستخدم", exact: true })).toBeVisible();
