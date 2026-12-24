@@ -89,7 +89,7 @@ test("Brand grid column filters query the full brand dataset and return matching
         if (filter?.startsWith("ilike.%") && filter.endsWith("%")) { const term = filter.slice(7, -1); data = data.filter(row => String(row[key] || "").toLowerCase().includes(term.toLowerCase())); }
       }
       const groupOr = url.searchParams.get("or") || "";
-      if (groupOr.includes("brand_group.ilike.")) { const term = groupOr.split("brand_group.ilike.%")[1]?.split("%")[0] || ""; const ids = groupOr.match(/brand_group_id\\.in\\.\\(([^)]+)\\)/)?.[1]?.split(",") || []; data = data.filter(row => String(row.brand_group || "").toLowerCase().includes(term.toLowerCase()) || ids.includes(row.brand_group_id)); }
+      if (groupOr.includes("brand_group.ilike.")) { const term = groupOr.split("brand_group.ilike.%")[1]?.split("%")[0] || ""; const ids = groupOr.split("brand_group_id.in.(")[1]?.split(")")[0]?.split(",") || []; data = data.filter(row => String(row.brand_group || "").toLowerCase().includes(term.toLowerCase()) || ids.includes(row.brand_group_id)); }
       const active = url.searchParams.get("is_active");
       if (active) data = data.filter(row => String(row.is_active) === active.replace("eq.", ""));
       const app = url.searchParams.get("show_in_app");
