@@ -1,5 +1,5 @@
 import ExcelJS from "exceljs";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 const PendingWorkspace = lazy(() => import("./PendingWorkspace"));
 const AdvancedOperationsWorkspace = lazy(() => import("./AdvancedOperationsWorkspace"));
 const OperationsWorkspace = lazy(() => import("./OperationsWorkspace"));
@@ -249,39 +249,87 @@ function AppContent(){
  useEffect(()=>{if(!editDirty&&pendingActive!==null){setActiveState(pendingActive);setPendingActive(null);}},[editDirty,pendingActive]);
  useEffect(()=>{if(!editDirty&&pendingExit){setExitDialog(true);setPendingExit(false);}},[editDirty,pendingExit]);
  const [quickOpen,setQuickOpen]=useState(false); const [favorites,setFavorites]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem("zed-favorites")||"[]")}catch{return []}}); const toggleFavorite=(name:string)=>setFavorites(current=>{const next=current.includes(name)?current.filter(x=>x!==name):[...current,name];try{localStorage.setItem("zed-favorites",JSON.stringify(next))}catch{}return next;}); const [dashboardFilters,setDashboardFilters]=useState<string[]>(Array(5).fill(""));
+ const lastContentTarget=useRef<HTMLElement|null>(null);
+ useEffect(()=>{
+  const rememberTarget=(event:FocusEvent)=>{
+   const target=event.target;
+   if(!(target instanceof HTMLElement))return;
+   if(target.closest(".quick-task-toolbar"))return;
+   if(target.closest(".main .content"))lastContentTarget.current=target;
+  };
+  document.addEventListener("focusin",rememberTarget,true);
+  document.addEventListener("pointerdown",rememberTarget,true);
+  return()=>{document.removeEventListener("focusin",rememberTarget,true);document.removeEventListener("pointerdown",rememberTarget,true);};
+ },[]);
  const runQuickTask=async(task:"add"|"delete"|"save"|"edit"|"preview"|"refresh"|"excel"|"pdf"|"cancel-preview"|"print")=>{
-  const root=document.querySelector<HTMLElement>(".main .content")||document.querySelector<HTMLElement>(".main");
+  const root=document.querySelector<HTMLElement>(".main .content");
   const notify=(message:string)=>window.dispatchEvent(new CustomEvent("zed:toast",{detail:{message}}));
   if(!root){notify("لا توجد شاشة نشطة لتنفيذ المهمة.");return;}
-  const visible=(element:HTMLElement)=>element.offsetParent!==null&&!element.hasAttribute("disabled");
   const normalize=(value:string)=>value.replace(/\s+/g," ").trim();
-  const clickUnique=(labels:string[])=>{
-   const explicit=Array.from(root.querySelectorAll<HTMLButtonElement>("[data-quick-action]")).filter(button=>visible(button)&&labels.includes(button.dataset.quickAction||""));
-   const candidates=explicit.length?explicit:Array.from(root.querySelectorAll<HTMLButtonElement>("button")).filter(button=>visible(button)&&labels.includes(normalize(button.innerText||button.getAttribute("aria-label")||button.title||"")));
-   if(candidates.length!==1){notify(candidates.length>1?"يوجد أكثر من إجراء مطابق؛ اختر الإجراء من داخل الشاشة لتجنب تنفيذ غير مقصود.":"لا يوجد إجراء مطابق متاح في الشاشة الحالية.");return false;}
-   candidates[0].click();return true;
+  const visible=(element:HTMLElement)=>element.isConnected&&element.getClientRects().length>0&&!element.hasAttribute("disabled")&&element.getAttribute("aria-disabled")!=="true";
+  const remembered=lastContentTarget.current&&root.contains(lastContentTarget.current)?lastContentTarget.current:null;
+  const rememberedRow=remembered?.closest<HTMLElement>("tr,[role=row],.data-row,.grid-row");
+  const selectedRow=root.querySelector<HTMLElement>('tr[aria-selected="true"],tr.selected,tr.is-selected,tr.row-selected,[role="row"][aria-selected="true"],.data-row.selected,.grid-row.selected');
+  const preferredRow=rememberedRow||selectedRow;
+  const actionValue=(button:HTMLElement)=>button.dataset.quickAction||"";
+  const aliases:Record<string,string[]>={
+   add:["add","create","new"],delete:["delete","remove"],save:["save","submit"],edit:["edit","update"],preview:["preview","view"],refresh:["refresh","reload"],"cancel-preview":["cancel-preview","close-preview"],excel:["excel","export-excel"],pdf:["pdf","export-pdf"],print:["print"]
   };
-  if(task==="add"){clickUnique(["إضافة","جديد","إضافة جديد","إضافة بند","إنشاء"]);return;}
+  const explicit=(key:string)=>{
+   const keys=aliases[key]||[key];
+   let items=Array.from(root.querySelectorAll<HTMLButtonElement>("[data-quick-action]")).filter(button=>visible(button)&&keys.includes(actionValue(button)));
+   if(preferredRow){const inRow=items.filter(button=>preferredRow.contains(button));if(inRow.length)items=inRow;}
+   return items;
+  };
+  const clickUnique=(key:string,labels:string[],options:{preferRow?:boolean;preferForm?:boolean}={})=>{
+   let items=explicit(key);
+   if(!items.length){
+    const matches=(button:HTMLButtonElement)=>{
+     const label=normalize(button.innerText||button.getAttribute("aria-label")||button.title||"");
+     if(labels.includes(label))return true;
+     if(key==="add")return !label.startsWith("إضافة كل ")&&/^(إضافة|إنشاء)(\s|$)/.test(label);
+     if(key==="save")return /^(حفظ|تسجيل)(\s|$)/.test(label);
+     if(key==="edit")return /^(تعديل|تحرير)(\s|$)/.test(label);
+     if(key==="refresh")return /^(تحديث|إعادة تحميل)(\s|$)/.test(label);
+     if(key==="preview")return /^(معاينة|عرض التفاصيل)(\s|$)/.test(label);
+     return false;
+    };
+    items=Array.from(root.querySelectorAll<HTMLButtonElement>("button")).filter(button=>visible(button)&&matches(button));
+   }
+   if(options.preferRow&&preferredRow){const inRow=items.filter(button=>preferredRow.contains(button));if(inRow.length)items=inRow;}
+   if(options.preferForm){
+    const dialog=remembered?.closest<HTMLElement>('[role="dialog"]')||root.querySelector<HTMLElement>('[role="dialog"]');
+    const form=remembered?.closest<HTMLElement>("form")||dialog?.querySelector<HTMLElement>("form")||dialog;
+    if(form){const inForm=items.filter(button=>form.contains(button));if(inForm.length)items=inForm;}
+   }
+   if(key==="add"&&items.length>1){const primary=items.filter(button=>button.classList.contains("primary")||button.classList.contains("btn-primary")||button.classList.contains("module-primary"));if(primary.length)items=primary;}
+   if(items.length!==1){notify(items.length>1?"يوجد أكثر من إجراء مطابق. حدّد السجل أو افتح نموذج التعديل أولاً لتنفيذ المهمة على الشاشة الحالية بأمان.":"لا يوجد إجراء مطابق متاح في الشاشة الحالية.");return false;}
+   items[0].click();return true;
+  };
+  if(task==="add"){clickUnique("add",["إضافة","إضافة مستخدم","إضافة سجل مستخدم","قيد جديد","إصدار","فتح المحضر","موظف جديد","جديد","إضافة جديد","إضافة بند","إنشاء","سجل جديد"]);return;}
   if(task==="delete"){
-   const row=(document.activeElement as HTMLElement|null)?.closest("tr");
-   const remove=row?.querySelector<HTMLButtonElement>('button[title*="حذف"],button[aria-label*="حذف"]');
+   const row=preferredRow;
+   const remove=row?.querySelector<HTMLButtonElement>('[data-quick-action="delete"],button[title*="حذف"],button[aria-label*="حذف"],button[title*="إزالة"],button[aria-label*="إزالة"]');
    if(remove&&visible(remove)){remove.click();return;}
-   notify("حدد سطراً قابلاً للحذف أولاً.");return;
+   notify("حدد السجل المطلوب من الجدول أولاً، ثم اضغط حذف.");return;
   }
-  if(task==="save"){clickUnique(["حفظ","تسجيل"]);return;}
-  if(task==="edit"){clickUnique(["تعديل","تحرير"]);return;}
-  if(task==="preview"){clickUnique(["معاينة","عرض التفاصيل"]);return;}
-  if(task==="refresh"){const refresh=document.querySelector<HTMLButtonElement>(".screen-title-refresh");if(refresh){refresh.click();return;}window.location.reload();return;}
+  if(task==="save"){clickUnique("save",["حفظ","حفظ التغييرات","حفظ السجل","تسجيل","اعتماد"],{preferForm:true});return;}
+  if(task==="edit"){clickUnique("edit",["تعديل","تحرير","تعديل السجل"],{preferRow:true});return;}
+  if(task==="preview"){clickUnique("preview",["معاينة","عرض التفاصيل","عرض","تفاصيل"],{preferRow:true});return;}
+  if(task==="refresh"){
+   if(clickUnique("refresh",["تحديث","تحديث البيانات","تحديث القائمة","إعادة تحميل","تحديث الشاشة"]))return;
+   window.location.reload();return;
+  }
   if(task==="cancel-preview"){
-   const dialogs=Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"],.invoice-picker-backdrop')).filter(visible);
+   const dialogs=Array.from(root.querySelectorAll<HTMLElement>('[role="dialog"],.invoice-picker-backdrop,.preview-modal,.modal-backdrop')).filter(visible);
    const dialog=dialogs[dialogs.length-1];
-   const close=dialog?.querySelector<HTMLButtonElement>('button[aria-label*="إغلاق"],button[title*="إغلاق"]');
+   const close=dialog?.querySelector<HTMLButtonElement>('button[aria-label*="إغلاق"],button[title*="إغلاق"],button[aria-label*="إلغاء"],button[title*="إلغاء"],button[data-quick-action="cancel-preview"]');
    if(close&&visible(close)){close.click();return;}
-   notify("لا توجد نافذة مفتوحة بها زر إغلاق واضح.");return;
+   notify("لا توجد نافذة معاينة أو نافذة مفتوحة يمكن إغلاقها.");return;
   }
   if(task==="excel"){
    const table=Array.from(root.querySelectorAll<HTMLTableElement>("table")).find(visible);
-   if(!table){notify("لا يوجد جدول ظاهر لتصديره.");return;}
+   if(!table){notify("لا يوجد جدول ظاهر لتصديره إلى Excel.");return;}
    const workbook=new ExcelJS.Workbook();
    const worksheet=workbook.addWorksheet("تصدير زد");
    const rows=Array.from(table.querySelectorAll("tr")).map(row=>Array.from(row.querySelectorAll("th,td")).map(cell=>normalize(cell.textContent||"")));
@@ -290,11 +338,11 @@ function AppContent(){
    const buffer=await workbook.xlsx.writeBuffer();
    const blob=new Blob([buffer as BlobPart],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
    const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="zed-export.xlsx";link.click();URL.revokeObjectURL(url);
-   notify("تم تصدير الجدول إلى ملف Excel بصيغة XLSX.");return;
+   notify("تم تصدير جدول الشاشة الحالية إلى ملف Excel بصيغة XLSX.");return;
   }
   if(task==="pdf"||task==="print"){window.print();return;}
  };
- const showQuickTasks=!["الملخص التنفيذي","عن البرنامج","إعدادات عامة","إعدادات مصلحة الضرائب","زد ستوديو","شاشات الاستوديو المنشورة"].includes(active)&&!active.startsWith("تقرير");
+ const showQuickTasks=active!=="الملخص التنفيذي";
 
  return <ReferenceItemContext.Provider value={{referenceItem,useReferenceItem:selectReferenceItem,clearReferenceItem}}><div className="shell">
   <aside className={"sidebar"+(collapsed?" collapsed":"")+(mobileMenuOpen?" mobile-open":"")}>

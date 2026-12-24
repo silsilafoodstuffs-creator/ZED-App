@@ -189,6 +189,17 @@ export default function LiveBusinessWorkspace({name}:{name:string}){
   setLoading(true);setError("");
   let req=client.from(d.table).select(columns.map(c=>c.key).join(","),{count:"exact"}).eq("company_id",companyId);
   if(d.filter)req=req.in(d.filter.key,d.filter.values);
+  let columnFilterHasNoMatches=false;
+  for(const col of columns){const term=(columnFilters[col.key]||"").trim();if(!term)continue;
+   const relation=relationLookups[col.key];
+   if(relation){const matchField=relation.matchField||"id";const related=await client.from(relation.table).select(matchField).eq("company_id",companyId).ilike(relation.labelField,`%${term.replace(/[\\%_(),]/g,ch=>"\\"+ch)}%`);if(related.error){setRows([]);setCount(0);setError("تعذر تطبيق بحث العمود "+col.label+": "+related.error.message);setLoading(false);return;}const ids=[...new Set((related.data||[]).map((row:any)=>String(row[matchField])).filter(Boolean))];if(!ids.length){columnFilterHasNoMatches=true;break;}req=req.in(col.key,ids);continue;}
+   if(col.kind==="date"){if(/^\d{4}-\d{2}-\d{2}$/.test(term)){req=req.gte(col.key,term).lte(col.key,term+"T23:59:59.999Z");}else if(/^\d{4}-\d{2}$/.test(term)){const [year,month]=term.split("-").map(Number);const first=new Date(Date.UTC(year,month-1,1)).toISOString().slice(0,10);const last=new Date(Date.UTC(year,month,0)).toISOString().slice(0,10);req=req.gte(col.key,first).lte(col.key,last+"T23:59:59.999Z");}else req=req.eq(col.key,term);continue;}
+   if(col.key.endsWith("_id")){req=req.eq(col.key,term);continue;}
+   if(["scopes","selected_pages"].includes(col.key))continue;
+   if(col.kind==="money"||col.kind==="percent"||/^(quantity|count|hours|score|version|slot_no|record_count|employee_count|target_orders|probability|capacity_per_hour|labor_count|weight_kg|load_kg|planned_quantity|produced_quantity|scrap_quantity|output_quantity|actual_hours|measured_value|minimum_value|maximum_value|rejected_quantity|conversion_factor)$/.test(col.key)){const numeric=Number(term.replace(/[,،]/g,""));if(Number.isFinite(numeric))req=req.eq(col.key,numeric);else{columnFilterHasNoMatches=true;break;}continue;}
+   if(col.kind==="status"){const normalized=term.toLocaleLowerCase();if(["is_active","sync_enabled","ticker_enabled","crosses_midnight"].includes(col.key)){if(["نعم","نشط","مفعل","متصل","true","1"].some(v=>normalized===v||normalized.startsWith(v)))req=req.eq(col.key,true);else if(["لا","موقوف","معطل","غير نشط","false","0"].some(v=>normalized===v||normalized.startsWith(v)))req=req.eq(col.key,false);else req=req.eq(col.key,term);}else{const mapping=arabicEnumMaps[col.key]||{};const match=Object.entries(mapping).find(([raw,label])=>label.toLocaleLowerCase().includes(normalized)||normalized.includes(label.toLocaleLowerCase()));req=req.eq(col.key,match?.[0]||term);}continue;}
+   req=req.ilike(col.key,`%${term.replace(/[\\%_(),]/g,ch=>"\\"+ch)}%`);
+  }
   if(statusCol&&statusFilter!=="all"){
    req=statusCol.key==="is_active"?req.eq("is_active",statusFilter==="true"):req.eq(statusCol.key,statusFilter);
   }
@@ -197,7 +208,7 @@ export default function LiveBusinessWorkspace({name}:{name:string}){
    if(dateTo)req=req.lte(primaryDateCol.key,isTimestampCol(primaryDateCol.key)?dateTo+"T23:59:59.999Z":dateTo);
   }
   const activeOrder=sortKey||d.order;
-  const {data,error,count}=await req.order(activeOrder,{ascending:sortKey?sortAsc:false,nullsFirst:false}).range(page*pageSize,page*pageSize+pageSize-1);
+  const {data,error,count}=columnFilterHasNoMatches?{data:[],error:null,count:0}:await req.order(activeOrder,{ascending:sortKey?sortAsc:false,nullsFirst:false}).range(page*pageSize,page*pageSize+pageSize-1);
   if(error){setRows([]);setLookupLabels({});setCount(0);setError("تعذر قراءة "+d.table+": "+error.message);}else{
    const loadedRows=(data||[]) as any[],nextLabels:Record<string,Record<string,string>>={};
    const linkedColumns=columns.filter(col=>relationLookups[col.key]&&loadedRows.some(row=>row[col.key]));
@@ -218,7 +229,7 @@ export default function LiveBusinessWorkspace({name}:{name:string}){
    if(lookupError)setError("تم تحميل السجلات لكن تعذر تحميل بعض أسماء السجلات المرتبطة: "+lookupError.message);
   }setLoading(false);
  };
- useEffect(()=>{void load();},[d?.table,companyId,page,pageSize,name,statusFilter,dateFrom,dateTo,sortKey,sortAsc]);
+ useEffect(()=>{void load();},[d?.table,companyId,page,pageSize,name,statusFilter,dateFrom,dateTo,sortKey,sortAsc,columnFilters]);
  const plainCell=(row:any,col:Col):string=>{const raw=row[col.key];const linked=raw==null?"":lookupLabels[col.key]?.[String(raw)];if(linked)return linked;if(relationLookups[col.key]&&raw)return "غير متاح";return formatPlainRaw(raw,col);};
  const displayCell=(row:any,col:Col)=>{const raw=row[col.key];const linked=raw==null?"":lookupLabels[col.key]?.[String(raw)];if(linked)return linked;if(relationLookups[col.key]&&raw)return "غير متاح";return val(raw,col);};
  const visible=useMemo(()=>{
@@ -273,7 +284,7 @@ export default function LiveBusinessWorkspace({name}:{name:string}){
   </div>
   {error&&<div className="live-business-error" role="alert">{error}</div>}
   <div className="live-business-caption"><span><Database size={14}/> بيانات المنشأة الفعلية — قراءة مباشرة</span><span>عرض {visible.length} من {count}{kpiStats.length>0?" · الإجماليات تخص السجلات الظاهرة في الصفحة":""}</span></div>
-  <div className="live-business-table"><table><thead><tr className="column-filter-row"><th aria-hidden="true"></th>{columns.map(c=><th key={c.key}><input aria-label={"بحث "+c.label} placeholder={"بحث "+c.label} value={columnFilters[c.key]||""} onChange={e=>setColumnFilters(v=>({...v,[c.key]:e.target.value}))}/></th>)}</tr><tr><th>م</th>{columns.map(c=><th key={c.key}><button type="button" onClick={()=>toggleSort(c.key)} aria-label={"ترتيب حسب "+c.label} style={{background:"transparent",border:0,color:"inherit",font:"inherit",fontWeight:700,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:4,padding:0}}><span>{c.label}</span><ArrowUpDown size={12} opacity={sortKey===c.key?1:0.45}/></button></th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={r.id||i}><td>{page*pageSize+i+1}</td>{columns.map(c=><td key={c.key}>{displayCell(r,c)}</td>)}</tr>)}{!loading&&!visible.length&&<tr><td colSpan={columns.length+1} className="live-business-empty">لا توجد سجلات مطابقة في هذا العرض.</td></tr>}</tbody></table>{loading&&<div className="live-business-empty">جارٍ تحميل البيانات...</div>}</div>
+  <div className="live-business-table"><table><thead><tr className="column-filter-row"><th aria-hidden="true"></th>{columns.map(c=><th key={c.key}><input aria-label={"بحث "+c.label} placeholder={"بحث "+c.label} value={columnFilters[c.key]||""} onChange={e=>{setPage(0);setColumnFilters(v=>({...v,[c.key]:e.target.value}));}}/></th>)}</tr><tr><th>م</th>{columns.map(c=><th key={c.key}><button type="button" onClick={()=>toggleSort(c.key)} aria-label={"ترتيب حسب "+c.label} style={{background:"transparent",border:0,color:"inherit",font:"inherit",fontWeight:700,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:4,padding:0}}><span>{c.label}</span><ArrowUpDown size={12} opacity={sortKey===c.key?1:0.45}/></button></th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={r.id||i}><td>{page*pageSize+i+1}</td>{columns.map(c=><td key={c.key}>{displayCell(r,c)}</td>)}</tr>)}{!loading&&!visible.length&&<tr><td colSpan={columns.length+1} className="live-business-empty">لا توجد سجلات مطابقة في هذا العرض.</td></tr>}</tbody></table>{loading&&<div className="live-business-empty">جارٍ تحميل البيانات...</div>}</div>
   <footer className="live-business-pager"><label>عدد الصفوف <select aria-label="عدد الصفوف في الصفحة" value={pageSize} onChange={e=>{setPageSize(Number(e.target.value));setPage(0);}}><option value={25}>25</option><option value={50}>50</option><option value={100}>100</option></select></label><button type="button" disabled={!page} onClick={()=>setPage(p=>p-1)}>السابق</button><span>صفحة {page+1} · عرض {count?Math.min(page*pageSize+1,count):0}–{Math.min((page+1)*pageSize,count)} من {count}</span><button type="button" disabled={(page+1)*pageSize>=count} onClick={()=>setPage(p=>p+1)}>التالي</button></footer>
   <p className="live-business-guard">هذه شاشة عرض وربط بيانات. لا تُنشئ أو تعدّل أو ترحّل سجلات إنتاجية تلقائيًا. اعتماد العمليات المالية والضريبية والمخزنية يتطلب استكمال دورة الموافقات والتحقق من صلاحياتها.</p>
  </section>;

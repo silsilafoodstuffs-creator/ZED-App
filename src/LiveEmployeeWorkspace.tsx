@@ -45,8 +45,9 @@ export default function LiveEmployeeWorkspace(){
  const load=async()=>{
   if(!live||!supabase){setLoading(false);return;}
   setLoading(true);setError("");
+  const employeePromise=(async()=>{const all:Employee[]=[];for(let offset=0;;offset+=1000){const result=await supabase.from("erp_employees").select("id,employee_code,full_name,national_id,phone,job_title,department_name,hire_date,employment_status,is_active,base_salary,branch_id,department_id,job_id,work_location_id").eq("company_id",companyId).order("employee_code").range(offset,offset+999);if(result.error)return {data:null,error:result.error};const batch=(result.data||[]) as Employee[];all.push(...batch);if(batch.length<1000)break;}return {data:all,error:null};})();
   const [e,b,d,j,l]=await Promise.all([
-   supabase.from("erp_employees").select("id,employee_code,full_name,national_id,phone,job_title,department_name,hire_date,employment_status,is_active,base_salary,branch_id,department_id,job_id,work_location_id").eq("company_id",companyId).order("employee_code").range(0,1999),
+   employeePromise,
    supabase.from("erp_branches").select("id,branch_code,branch_name").eq("company_id",companyId).eq("is_active",true).order("branch_code"),
    supabase.from("erp_hr_departments").select("id,department_code,name_ar").eq("company_id",companyId).eq("is_active",true).order("department_code"),
    supabase.from("erp_hr_jobs").select("id,job_code,name_ar,department_id").eq("company_id",companyId).eq("is_active",true).order("job_code"),
