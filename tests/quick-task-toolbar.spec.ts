@@ -67,3 +67,72 @@ test("quick add delegates to the currently open workspace form", async ({ page }
   await toolbar.getByRole("button", { name: "مهمة سريعة: إضافة", exact: true }).click();
   await expect(page.getByRole("heading", { name: "إضافة سجل مستخدم", exact: true })).toBeVisible();
 });
+
+
+test("Brand grid column filters query the full brand dataset and return matching rows", async ({ page }) => {
+  await loginAsAdmin(page);
+  const brandRequests: string[] = [];
+  const brands = [
+    { id: "brand-1", company_id: COMPANY_ID, brand_code: "BR-001", brand_name: "براند تجريبي ألف", brand_group: "مجموعة ألف", brand_group_id: "group-1", activity_code: "Act01", is_active: true, show_in_app: false, display_order: 1, logo_data: null, logo_mime_type: null },
+    { id: "brand-2", company_id: COMPANY_ID, brand_code: "BR-002", brand_name: "براند تجريبي باء", brand_group: "مجموعة باء", brand_group_id: "group-2", activity_code: "Act02", is_active: false, show_in_app: true, display_order: 2, logo_data: null, logo_mime_type: null }
+  ];
+  await page.route("**/rest/v1/**", async route => {
+    if (route.request().method() === "OPTIONS") { await route.fulfill({ status: 204, headers: corsHeaders }); return; }
+    const url = new URL(route.request().url());
+    const table = url.pathname.split("/").pop() || "";
+    let data: any[] = [];
+    if (table === "erp_brands") {
+      brandRequests.push(url.searchParams.toString());
+      data = [...brands];
+      for (const key of ["brand_code", "brand_name", "brand_group", "activity_code"]) {
+        const filter = url.searchParams.get(key);
+        const match = filter?.match(/^ilike\\.%(.+)%$/);
+        if (match) data = data.filter(row => String(row[key] || "").toLowerCase().includes(decodeURIComponent(match[1]).toLowerCase()));
+      }
+      const active = url.searchParams.get("is_active");
+      if (active) data = data.filter(row => String(row.is_active) === active.replace("eq.", ""));
+      const app = url.searchParams.get("show_in_app");
+      if (app) data = data.filter(row => String(row.show_in_app) === app.replace("eq.", ""));
+    } else if (table === "erp_brand_groups") {
+      data = [{ id: "group-1", group_code: "BG-01", group_name: "مجموعة ألف" }, { id: "group-2", group_code: "BG-02", group_name: "مجموعة باء" }];
+    } else if (table === "activity_types") {
+      data = [{ code: "Act01", name: "مواد غذائية" }, { code: "Act02", name: "ملابس" }];
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { ...corsHeaders, "content-range": `0-${Math.max(0, data.length - 1)}/${data.length}` }, body: JSON.stringify(data) });
+  });
+
+  const group = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" }).first();
+  if ((await group.getAttribute("aria-expanded")) !== "true") await group.click();
+  const section = page.locator(".nav-group").filter({ hasText: "إعدادات عامة" }).first().locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).first();
+  if ((await section.getAttribute("aria-expanded")) !== "true") await section.click();
+  await page.locator(".nav-item").filter({ hasText: /^البراندات$/ }).first().click();
+  await expect(page.getByRole("heading", { name: "البراندات" })).toBeVisible();
+
+  await page.getByLabel("بحث الكود").fill("BR-002");
+  await expect.poll(() => brandRequests.some(q => q.includes("brand_code=ilike.%25BR-002%25"))).toBeTruthy();
+  await expect(page.getByText("براند تجريبي باء", { exact: true })).toBeVisible();
+  await expect(page.getByText("براند تجريبي ألف", { exact: true })).toHaveCount(0);
+
+  await page.getByLabel("بحث الكود").fill("");
+  await page.getByLabel("بحث البراند").fill("باء");
+  await expect.poll(() => brandRequests.some(q => q.includes("brand_name=ilike.%25%D8%A8%D8%A7%D8%A1%25"))).toBeTruthy();
+  await expect(page.getByText("براند تجريبي باء", { exact: true })).toBeVisible();
+
+  await page.getByLabel("بحث البراند").fill("");
+  await page.getByLabel("بحث المجموعة").fill("مجموعة ألف");
+  await expect.poll(() => brandRequests.some(q => q.includes("brand_group=ilike."))).toBeTruthy();
+  await expect(page.getByText("براند تجريبي ألف", { exact: true })).toBeVisible();
+  await expect(page.getByText("براند تجريبي باء", { exact: true })).toHaveCount(0);
+
+  await page.getByLabel("بحث المجموعة").fill("");
+  await page.getByLabel("بحث نشط أو لا").fill("لا");
+  await expect.poll(() => brandRequests.some(q => q.includes("is_active=eq.false"))).toBeTruthy();
+  await expect(page.getByText("براند تجريبي باء", { exact: true })).toBeVisible();
+  await expect(page.getByText("براند تجريبي ألف", { exact: true })).toHaveCount(0);
+
+  await page.getByLabel("بحث نشط أو لا").fill("");
+  await page.getByLabel("بحث عرض بالتطبيق").fill("نعم");
+  await expect.poll(() => brandRequests.some(q => q.includes("show_in_app=eq.true"))).toBeTruthy();
+  await expect(page.getByText("براند تجريبي باء", { exact: true })).toBeVisible();
+  expect(brandRequests.length).toBeGreaterThanOrEqual(6);
+});
