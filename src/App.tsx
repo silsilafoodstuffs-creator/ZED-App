@@ -1,4 +1,3 @@
-import ExcelJS from "exceljs";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 const PendingWorkspace = lazy(() => import("./PendingWorkspace"));
 const AdvancedOperationsWorkspace = lazy(() => import("./AdvancedOperationsWorkspace"));
@@ -84,7 +83,7 @@ const nav = [
  ]},
  { title:"الفاتورة الإلكترونية",icon:ReceiptText,sections:[{title:"بيانات أساسية",items:[{name:"إعدادات مصلحة الضرائب",icon:Settings2},{name:"حالة الربط والتكامل",icon:GitBranch}]},{title:"حركات",items:[{name:"الفاتورة الإلكترونية",icon:ReceiptText},{name:"الإيصال الإلكتروني",icon:ReceiptText}]},{title:"تقارير",items:[{name:"تقارير الفاتورة الإلكترونية",icon:FileBarChart}]}]},
  { title:"التصنيع",icon:Layers3,sections:[{title:"بيانات أساسية",items:[{name:"قوائم المواد BOM",icon:Boxes},{name:"مكونات قوائم المواد",icon:Boxes},{name:"مراحل التشغيل",icon:GitBranch},{name:"مراكز العمل",icon:Building2}]},{title:"حركات",items:[{name:"أوامر الإنتاج",icon:ClipboardList},{name:"صرف خامات الإنتاج",icon:Package},{name:"استلام الإنتاج التام",icon:Package},{name:"تكاليف الإنتاج",icon:Wallet},{name:"جودة الإنتاج",icon:ShieldCheck},{name:"انحرافات الإنتاج",icon:FileBarChart}]},{title:"تقارير",items:[{name:"تقارير التصنيع",icon:FileBarChart}]}]},
- { title:"المقاولات",icon:Building2,sections:[{title:"بيانات أساسية",items:[{name:"المشروعات",icon:Building2},{name:"المواقع والمراحل",icon:GitBranch},{name:"المقايسات وجداول الكميات",icon:ClipboardList},{name:"المقاولين والموردين",icon:Users}]},{title:"حركات",items:[{name:"المستخلصات",icon:ReceiptText},{name:"تكاليف المشروعات",icon:Wallet},{name:"أوامر الإسناد",icon:BriefcaseBusiness},{name:"المشتريات والمخازن للمشروعات",icon:Boxes},{name:"طلبات مواد المشروعات",icon:ClipboardList},{name:"تفاصيل طلبات المواد",icon:ClipboardList},{name:"حركات مواد المشروعات",icon:Package},{name:"تكاليف المشروعات",icon:Wallet}]},{title:"تقارير",items:[{name:"تقارير المقاولات",icon:FileBarChart}]}]},
+ { title:"المقاولات",icon:Building2,sections:[{title:"بيانات أساسية",items:[{name:"المشروعات",icon:Building2},{name:"المواقع والمراحل",icon:GitBranch},{name:"المقايسات وجداول الكميات",icon:ClipboardList},{name:"المقاولين والموردين",icon:Users}]},{title:"حركات",items:[{name:"المستخلصات",icon:ReceiptText},{name:"تكاليف المشروعات",icon:Wallet},{name:"أوامر الإسناد",icon:BriefcaseBusiness},{name:"المشتريات والمخازن للمشروعات",icon:Boxes},{name:"طلبات مواد المشروعات",icon:ClipboardList},{name:"تفاصيل طلبات المواد",icon:ClipboardList},{name:"حركات مواد المشروعات",icon:Package}]},{title:"تقارير",items:[{name:"تقارير المقاولات",icon:FileBarChart}]}]},
  { title:"المطاعم",icon:Utensils,sections:[
   {title:"بيانات أساسية",items:[{name:"لوحة المطاعم",icon:LayoutDashboard},{name:"فروع المطاعم",icon:GitBranch},{name:"الصالات والطاولات",icon:Building2},{name:"قوائم الطعام",icon:Utensils},{name:"الأصناف والإضافات",icon:Package},{name:"الوصفات والتكاليف",icon:ClipboardList},{name:"مكونات الوصفات",icon:Boxes},{name:"الموردون",icon:Truck},{name:"قواعد الضرائب والخدمة",icon:Scale},{name:"طرق الدفع",icon:CreditCard},{name:"مناطق التوصيل",icon:MapPin},{name:"الموظفون والورديات",icon:Users}]},
   {title:"حركات",items:[{name:"نقطة البيع POS",icon:ShoppingCart},{name:"طلبات المطعم",icon:ClipboardList},{name:"إدارة الحجوزات",icon:CalendarDays},{name:"شاشة المطبخ KDS",icon:Activity},{name:"تذاكر وتجهيز الطلبات",icon:ClipboardList},{name:"طلبات التوصيل",icon:Truck},{name:"طلبات الاستلام",icon:Package},{name:"المشتريات والاستلام",icon:ShoppingBag},{name:"تحويلات مخزون المطاعم",icon:GitBranch},{name:"الجرد والتسويات",icon:Scale},{name:"الهدر والتالف",icon:Boxes},{name:"إقفال الورديات والخزائن",icon:Wallet},{name:"المرتجعات والاسترداد",icon:ReceiptText}]},
@@ -329,6 +328,7 @@ function AppContent(){
   }
   if(task==="excel"){
    const table=Array.from(root.querySelectorAll<HTMLTableElement>("table")).find(visible);
+   const {default:ExcelJS}=await import("exceljs");
    if(!table){notify("لا يوجد جدول ظاهر لتصديره إلى Excel.");return;}
    const workbook=new ExcelJS.Workbook();
    const worksheet=workbook.addWorksheet("تصدير زد");
