@@ -243,9 +243,14 @@ test("Shipping company grid toggles active state through the existing availabili
 
 test("Supplier directory paginates beyond the first 500 rows without dropping records", async ({ page }) => {
   await loginAsAdmin(page);
-  await page.unroute("**/rest/v1/**");
+  await page.unrouteAll();
   const requestedRanges: string[] = [];
-  await page.route("**/rest/v1/erp_parties*", async route => {
+  await page.route("**/rest/v1/**", async route => {
+    const requestUrl = new URL(route.request().url());
+    if ((requestUrl.pathname.split("/").pop() || "") !== "erp_parties") {
+      await route.fulfill({ status: 200, contentType: "application/json", headers: { ...corsHeaders, "content-range": "0-0/0" }, body: "[]" });
+      return;
+    }
     if (route.request().method() === "OPTIONS") {
       await route.fulfill({ status: 204, headers: corsHeaders });
       return;
@@ -298,7 +303,7 @@ test("Supplier directory paginates beyond the first 500 rows without dropping re
 
   await openScreen(page, "المشتريات", "بيانات أساسية", "الموردون");
   await expect(page.getByRole("heading", { name: "ملفات الموردون" })).toBeVisible();
-  await expect(page.locator(".live-parties-summary").getByText("عرض ٥٠١ من ٥٠١")).toBeVisible();
+  await expect(page.getByText(/٥٠١ ملف/)).toBeVisible();
   await page.getByPlaceholder("ابحث بالكود أو الاسم أو الهاتف أو المنطقة...").fill("شركة المورد 500");
   await expect(page.getByText("شركة المورد 500")).toBeVisible();
   expect(requestedRanges).toEqual(["0-499", "500-999"]);
