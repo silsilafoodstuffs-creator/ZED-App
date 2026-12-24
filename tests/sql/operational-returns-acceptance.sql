@@ -56,7 +56,7 @@ BEGIN
  INSERT INTO erp_sales_documents VALUES ('60000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002',p,'return','draft',ARRAY[src]);
  INSERT INTO erp_sales_lines(document_id,item_id,quantity) VALUES ('60000000-0000-4000-8000-000000000002',item,1);
  BEGIN UPDATE erp_sales_documents SET status='posted' WHERE id='60000000-0000-4000-8000-000000000002'; RAISE EXCEPTION 'FAIL: wrong company accepted'; EXCEPTION WHEN check_violation THEN NULL; END;
- INSERT INTO erp_sales_documents VALUES ('60000000-0000-4000-8000-000000000003',c,p,'return','draft',ARRAY['70000000-0000-4000-8000-000000000001']);
+ INSERT INTO erp_sales_documents VALUES ('60000000-0000-4000-8000-000000000003',c,p,'return','draft',ARRAY['70000000-0000-4000-8000-000000000001']::uuid[]);
  INSERT INTO erp_sales_lines(document_id,item_id,quantity) VALUES ('60000000-0000-4000-8000-000000000003',item,1);
  BEGIN UPDATE erp_sales_documents SET status='posted' WHERE id='60000000-0000-4000-8000-000000000003'; RAISE EXCEPTION 'FAIL: missing source accepted'; EXCEPTION WHEN foreign_key_violation THEN NULL; END;
  INSERT INTO erp_sales_documents VALUES ('60000000-0000-4000-8000-000000000004',c,p,'return','draft',ARRAY[]::uuid[]);
