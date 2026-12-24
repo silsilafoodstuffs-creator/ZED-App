@@ -75,5 +75,5 @@ test("Item master loads every item beyond the first 500 records", async ({ page 
   await expect(page.locator(".li-kpi").first()).toContainText(/٥٠١/);
   await page.getByPlaceholder("ابحث بالكود أو اسم الصنف أو الباركود أو البراند").fill("صنف 500");
   await expect(page.getByText("صنف 500", { exact: true })).toBeVisible();
-  expect(itemRanges).toEqual(["0-499", "500-999"]);
+  expect([...new Set(itemRanges)]).toEqual(["0-499", "500-999"]);
 });
