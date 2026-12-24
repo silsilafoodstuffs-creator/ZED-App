@@ -1,0 +1,46 @@
+name: Free SQL Acceptance - Operational Returns
+on:
+  push:
+    branches: [ci/free-returns-sql-acceptance]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  postgres-acceptance:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: returns_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d returns_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Run SQL acceptance matrix
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d returns_test -v ON_ERROR_STOP=1 -f tests/sql/operational-returns-acceptance.sql
+      - name: Verify concurrent returns serialize and cannot over-return
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          psql -h localhost -U postgres -d returns_test -v ON_ERROR_STOP=1 -c "BEGIN; SELECT set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true); UPDATE erp_sales_documents SET status='posted' WHERE id='90000000-0000-4000-8000-000000000002'; SELECT pg_sleep(2); COMMIT;" > /tmp/return-a.log 2>&1 &
+          first_pid=$!
+          sleep 0.3
+          if psql -h localhost -U postgres -d returns_test -v ON_ERROR_STOP=1 -c "BEGIN; SELECT set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true); UPDATE erp_sales_documents SET status='posted' WHERE id='90000000-0000-4000-8000-000000000003'; COMMIT;" > /tmp/return-b.log 2>&1; then
+            echo "FAIL: both concurrent returns were posted"
+            cat /tmp/return-b.log
+            exit 1
+          fi
+          wait "$first_pid"
+          grep -q "تتجاوز الكمية المتبقية" /tmp/return-b.log
+          echo "PASS: source row lock serialized the competing returns"
