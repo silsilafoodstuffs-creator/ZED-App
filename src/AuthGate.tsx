@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode, type Fo
 import type { Session } from "@supabase/supabase-js";
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Building2 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./supabase";
+import { assertPasswordNotBreached, isStrongPassword } from "./lib/passwordSecurity";
 import zed_LOGO, { ZED_LOGO_WHITE } from "./brand";
 
 type Company = { id: string; name: string; role: string };
@@ -344,14 +345,15 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     if (registerKind === "join_activity" && !registerActivity) { setRegisterError("اختر النشاط القائم الذي تريد الانضمام إليه."); return; }
     if (registerKind === "new_activity" && registerActivityName.trim().length < 2) { setRegisterError("اكتب اسم النشاط الجديد."); return; }
     if (phoneDigits.length < 10 || phoneDigits.length > 15) { setRegisterError("أدخل رقم هاتف صحيحًا من 10 إلى 15 رقمًا."); return; }
-    if (registerPassword.length < 8 || !/[A-Z]/.test(registerPassword) || !/[a-z]/.test(registerPassword) || !/[0-9]/.test(registerPassword) || !/[^A-Za-z0-9]/.test(registerPassword)) {
-      setRegisterError("كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل، وحرف كبير وصغير ورقم ورمز.");
+    if (!isStrongPassword(registerPassword)) {
+      setRegisterError("كلمة المرور يجب أن تحتوي على 12 حرفًا على الأقل، وحرف كبير وصغير ورقم ورمز.");
       return;
     }
     if (registerPassword !== registerConfirm) { setRegisterError("كلمتا المرور غير متطابقتين."); return; }
     setRegisterBusy(true);
     setRegisterError("");
     try {
+      await assertPasswordNotBreached(registerPassword);
       const { data, error } = await client.auth.signUp({
         email: registerEmail.trim().toLowerCase(),
         password: registerPassword,
@@ -403,10 +405,17 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     event.preventDefault();
     const client = supabase;
     if (!client) { setMessage("اتصال قاعدة البيانات غير متاح."); return; }
-    if (recoveryPassword.length < 8) { setMessage("كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف."); return; }
+    if (!isStrongPassword(recoveryPassword)) { setMessage("كلمة المرور الجديدة يجب أن تحتوي على 12 حرفًا على الأقل، وحرف كبير وصغير ورقم ورمز."); return; }
     if (recoveryPassword !== recoveryConfirm) { setMessage("كلمتا المرور غير متطابقتين."); return; }
     setRecoveryBusy(true);
     setMessage("");
+    try {
+      await assertPasswordNotBreached(recoveryPassword);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "تعذر فحص كلمة المرور.");
+      setRecoveryBusy(false);
+      return;
+    }
     const { error } = await client.auth.updateUser({ password: recoveryPassword });
     if (error) {
       setMessage("تعذر تغيير كلمة المرور: " + error.message);
