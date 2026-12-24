@@ -78,7 +78,7 @@ BEGIN
  -- Isolated source for the concurrent test: 10 original units, two competing returns of 6.
  INSERT INTO erp_sales_documents VALUES ('90000000-0000-4000-8000-000000000001',c,p,'delivery','posted',NULL);
  INSERT INTO erp_sales_lines(document_id,item_id,quantity,conversion_factor,base_quantity) VALUES ('90000000-0000-4000-8000-000000000001',item,10,1,10);
- INSERT INTO erp_sales_documents VALUES ('90000000-0000-4000-8000-000000000002',c,p,'return','draft',ARRAY['90000000-0000-4000-8000-000000000001']);
+ INSERT INTO erp_sales_documents VALUES ('90000000-0000-4000-8000-000000000002',c,p,'return','draft',ARRAY['90000000-0000-4000-8000-000000000001']::uuid[]);
  INSERT INTO erp_sales_lines(document_id,item_id,quantity,conversion_factor,base_quantity) VALUES ('90000000-0000-4000-8000-000000000002',item,6,1,6);
  INSERT INTO erp_sales_documents VALUES ('90000000-0000-4000-8000-000000000003',c,p,'return','draft',ARRAY['90000000-0000-4000-8000-000000000001']);
  INSERT INTO erp_sales_lines(document_id,item_id,quantity,conversion_factor,base_quantity) VALUES ('90000000-0000-4000-8000-000000000003',item,6,1,6);
