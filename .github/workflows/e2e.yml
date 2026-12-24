@@ -38,6 +38,8 @@ jobs:
         run: npm run test:routes
       - name: Verify reference taxonomy data
         run: npm run test:catalog
+      - name: Verify directory security migration contract
+        run: npm run test:security
       - name: Install Chromium
         run: npx playwright install chromium
       - name: Run consolidated browser suite
