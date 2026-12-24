@@ -237,6 +237,7 @@ test("Supplier directory paginates beyond the first 500 rows without dropping re
   await loginAsAdmin(page);
   // Replace the shared auth fixture's catch-all REST route with this test's data fixture.
   await page.unroute("**/rest/v1/**");
+  page.on("request", request => { if (request.url().includes("/rest/v1/")) console.log("PAGINATION_REQUEST", request.url(), request.headers()["range"] || "no-range"); });
   const requestedRanges: string[] = [];
   await page.route("**/rest/v1/erp_parties*", async route => {
     if (route.request().method() === "OPTIONS") {
@@ -244,6 +245,7 @@ test("Supplier directory paginates beyond the first 500 rows without dropping re
       return;
     }
     const range = route.request().headers()["range"] || "0-499";
+    console.log("PAGINATION_FIXTURE_HIT", "parties", route.request().url(), range);
     requestedRanges.push(range);
     const [startText, endText] = range.split("-");
     const start = Number(startText) || 0;
