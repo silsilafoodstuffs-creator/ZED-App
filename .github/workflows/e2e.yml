@@ -53,3 +53,35 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://teitsopmhruczplwlwgn.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_y6pDeQ9rLq680rS7qqirPQ_LAo5ZcTu
+
+  commit-lockfile:
+    name: Commit generated npm lockfile to the PR branch
+    needs: playwright
+    if: github.event_name == 'pull_request' && github.head_ref == 'security/directory-view-hardening' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - name: Download generated lockfile
+        uses: actions/download-artifact@v4
+        with:
+          name: zed-generated-package-lock
+          path: ./generated
+      - name: Commit reproducible dependency lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s ./generated/package-lock.json
+          cp ./generated/package-lock.json ./package-lock.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "package-lock.json already matches the generated dependency tree"
+          else
+            git commit -m "chore: add reproducible npm dependency lock"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
