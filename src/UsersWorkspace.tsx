@@ -544,6 +544,7 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
         }
       }
       await load();
+      setUnsavedConfirmOpen(false);
       setEditorOpen(false);
       setSelected(null);
       setEditingEnabled(false);

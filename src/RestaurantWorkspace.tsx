@@ -176,7 +176,7 @@ export default function RestaurantWorkspace({name}:{name:string}){
     if(active==="إدارة الحجوزات"){if(["مؤكد","قيد التأكيد"].includes(row["الحالة"]))await syncTableState(String(row["الفرع"]||""),String(row["الطاولة"]||""),"محجوزة");else if(["جلس","وصل العميل"].includes(row["الحالة"]))await syncTableState(String(row["الفرع"]||""),String(row["الطاولة"]||""),"مشغولة");else if(["ملغي","انتهى","لم يحضر"].includes(row["الحالة"]))await syncTableState(String(row["الفرع"]||""),String(row["الطاولة"]||""),"متاحة");}
     setRows(old=>({...old,[active]:editor?(old[active]||[]).map(r=>r.id===editor.id?row:r):[row,...(old[active]||[])]}));
    }
-   setEditor(null);setEditorOpen(false);setForm({});setNotice("تم الحفظ بنجاح في قاعدة بيانات المنشأة."); 
+   setUnsavedConfirmOpen(false);setEditor(null);setEditorOpen(false);setForm({});setNotice("تم الحفظ بنجاح في قاعدة بيانات المنشأة."); 
   }catch(e:any){setError("لم يتم الحفظ: "+(e?.message||String(e)));}
   finally{setSaving(false);}
  };
