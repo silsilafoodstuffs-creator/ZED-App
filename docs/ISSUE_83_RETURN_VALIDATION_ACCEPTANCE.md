@@ -12,6 +12,7 @@ This change adds a server-side guard for sales and purchase return documents and
 - The sum of earlier posted returns plus the current return cannot exceed the original quantity for any item.
 - Draft and cancelled returns do not consume the remaining returnable quantity.
 - The original document row is locked while validating, so concurrent returns against the same source serialize.
+- After posting, the source identity (company, party, document type, source link) and all return lines are immutable; posted return quantities cannot be edited afterward.
 - Both direct inserts as posted and transitions to posted are guarded. A rejected posting raises an exception in the same transaction, so stock movements and accounting work performed by the posting RPC roll back with it.
 
 ## Required test matrix before merge or deployment
@@ -28,11 +29,11 @@ This change adds a server-side guard for sales and purchase return documents and
 11. Reject direct insertion of a posted return without lines.
 12. Run two concurrent returns against one source and prove their combined quantity cannot exceed the original.
 13. Verify a failed posting leaves no inventory movement, journal entry, or posted status.
-14. Verify successful posting creates the expected stock movement and accounting reversal.
+14. Verify successful posting creates the expected stock movement and accounting reversal (requires integration coverage of the real posting RPCs; not simulated by the isolated trigger-only SQL harness).
 
 ## Current verification boundary
-- Read-only inspection of the connected production schema confirmed that the existing sales/purchase posting RPCs already support the return document type and the accounting RPC already posts the correct return-side journal lines.
-- The connected production sales and purchase document tables currently contain no rows, so there are no legacy posted returns without source links to reconcile.
-- The application-side Playwright test covers source selection and sending the source ID in the return header.
-- The SQL migration has **not** been applied to production.
-- A dedicated Supabase development branch is required to run the full SQL/concurrency matrix. Its quoted compute cost is **US$0.01344 per hour**; do not create that branch or incur the cost until the project owner explicitly approves it.
+- The existing sales and purchase posting RPC definitions in the connected production schema accept the `return` document type and use the return-side inventory movement types.
+- The application-side Playwright tests cover source selection and sending the source ID in the return header.
+- A disposable PostgreSQL 16 service in GitHub Actions runs the migration and validates source/company/party/type/item/quantity rules, cumulative limits, source-row locking, and post-posting immutability. This costs no Supabase compute and does not access production data.
+- The isolated SQL harness does not execute the production posting RPCs, so inventory movement and accounting rollback/creation remain integration checks that have not been run against a disposable Supabase project.
+- The SQL migration has **not** been applied to production. Do not apply it until the PR's build, Playwright, and SQL acceptance checks pass.
