@@ -18,6 +18,7 @@ async function openScreen(page: import("@playwright/test").Page) {
 
 test("Item master loads every item beyond the first 500 records", async ({ page }) => {
   await loginAsAdmin(page);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("zed-company-id"))).toBe("47278c99-7743-4dd4-9ce6-d11f28e02504");
   await page.unrouteAll();
   const itemRanges: string[] = [];
   await page.route("**/rest/v1/**", async route => {
@@ -72,6 +73,7 @@ test("Item master loads every item beyond the first 500 records", async ({ page 
 
   await openScreen(page);
   await expect(page.getByRole("heading", { name: "المخازن والأصناف" })).toBeVisible();
+  await expect.poll(() => itemRanges.length).toBeGreaterThan(0);
   await expect(page.locator(".li-kpi").first()).toContainText(/٥٠١/);
   await page.getByPlaceholder("ابحث بالكود أو اسم الصنف أو الباركود أو البراند").fill("صنف 500");
   await expect(page.getByText("صنف 500", { exact: true })).toBeVisible();
