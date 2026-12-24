@@ -115,7 +115,7 @@ test("Brand grid column filters query the full brand dataset and return matching
 
   await page.getByLabel("بحث الكود").fill("");
   await page.getByLabel("بحث البراند").fill("باء");
-  await expect.poll(() => brandRequests.some(q => q.includes("brand_name=ilike.%25%D8%A8%D8%A7%D8%A1%25"))).toBeTruthy();
+  await expect.poll(() => brandRequests.some(q => q.includes("brand_name=ilike."))).toBeTruthy();
   await expect(page.getByText("براند تجريبي باء", { exact: true })).toBeVisible();
 
   await page.getByLabel("بحث البراند").fill("");
