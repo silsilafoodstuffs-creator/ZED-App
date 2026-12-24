@@ -1,4 +1,3 @@
-import ExcelJS from "exceljs";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 const PendingWorkspace = lazy(() => import("./PendingWorkspace"));
 const AdvancedOperationsWorkspace = lazy(() => import("./AdvancedOperationsWorkspace"));
@@ -329,6 +328,7 @@ function AppContent(){
   }
   if(task==="excel"){
    const table=Array.from(root.querySelectorAll<HTMLTableElement>("table")).find(visible);
+   const {default:ExcelJS}=await import("exceljs");
    if(!table){notify("لا يوجد جدول ظاهر لتصديره إلى Excel.");return;}
    const workbook=new ExcelJS.Workbook();
    const worksheet=workbook.addWorksheet("تصدير زد");
