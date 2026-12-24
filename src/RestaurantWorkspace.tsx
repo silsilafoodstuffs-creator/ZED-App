@@ -180,7 +180,7 @@ export default function RestaurantWorkspace({name}:{name:string}){
   }catch(e:any){setError("لم يتم الحفظ: "+(e?.message||String(e)));}
   finally{setSaving(false);}
  };
- const closeEditorNow=()=>{setUnsavedConfirmOpen(false);requestCloseEditor();};
+ const closeEditorNow=()=>{setUnsavedConfirmOpen(false);setEditor(null);setEditorOpen(false);setForm({});};
  const requestCloseEditor=()=>{if(saving)return;if(JSON.stringify(form)!==initialFormSnapshot){setUnsavedConfirmOpen(true);return;}closeEditorNow();};
  useEffect(()=>{if(!editorOpen)return;const onKeyDown=(event:KeyboardEvent)=>{if(event.key!=="Escape")return;event.preventDefault();if(unsavedConfirmOpen)setUnsavedConfirmOpen(false);else requestCloseEditor();};window.addEventListener("keydown",onKeyDown);return()=>window.removeEventListener("keydown",onKeyDown);},[editorOpen,unsavedConfirmOpen,form,initialFormSnapshot,saving]);
  const remove=async(row:RestaurantRow)=>{
