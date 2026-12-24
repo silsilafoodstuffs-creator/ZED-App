@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-const path = "supabase/migrations/20261224030000_directory_views_security_invoker.sql";
+const path = "supabase/migrations/20261224024941_directory_views_security_invoker.sql";
 const sql = readFileSync(path, "utf8").toLowerCase();
 const requiredViews = [
   "customer_directory",
