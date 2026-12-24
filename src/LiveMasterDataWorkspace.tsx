@@ -40,9 +40,9 @@ export default function LiveMasterDataWorkspace({kind,initialLevel}:{kind:Kind;i
  let q=supabase.from(cfg.table).select(cfg.fields,{count:"exact"}).eq("company_id",companyId).order(cfg.code);
  if(query.trim()){const term=query.trim().replace(/[\\%_(),]/g,ch=> "\\"+ch);q=q.or(cfg.search.map(k=>`${k}.ilike.%${term}%`).join(","));}
  if(kind==="geo"&&level!=="الكل")q=q.eq("level",level);
- const {data,error,count}=await q.range(page*100,page*100+99);if(error){setError("تعذر تحميل البيانات من "+cfg.table+": "+error.message);setRows([]);}else{setRows(data||[]);setTotal(count||0);}setLoading(false);if(kind==="brands")void loadMissingBrands();
+ const {data,error,count}=await q.range(page*100,page*100+99);if(error){setError("تعذر تحميل البيانات من "+cfg.table+": "+error.message);setRows([]);}else{setRows(data||[]);setTotal(count||0);}setLoading(false);
  };
- const loadMissingBrands=async()=>{if(kind!=="brands"||!supabase||!companyId)return;setMissingBrandsLoading(true);try{const all:Row[]=[];for(let offset=0;;offset+=1000){const {data,error}=await supabase.from("erp_brands").select("id,brand_code,brand_name,brand_group,brand_group_id,activity_code,logo_data,logo_mime_type").eq("company_id",companyId).order("brand_group").order("brand_name").range(offset,offset+999);if(error)throw error;all.push(...(data||[]));if(!data||data.length<1000)break;}setMissingBrandRows(all.filter(row=>!row.logo_data));}catch(e:any){setError("تعذر تحديث قائمة البراندات بدون صور: "+(e?.message||String(e)));}finally{setMissingBrandsLoading(false);}};
+ const loadMissingBrands=async()=>{if(kind!=="brands"||!supabase||!companyId)return;setMissingBrandsLoading(true);setError("");try{const all:Row[]=[];const pageSize=200;for(let offset=0;;offset+=pageSize){const {data,error}=await supabase.from("erp_brands").select("id,brand_code,brand_name,brand_group,brand_group_id,activity_code").eq("company_id",companyId).is("logo_data",null).order("brand_code",{ascending:true}).range(offset,offset+pageSize-1);if(error)throw error;all.push(...(data||[]));if(!data||data.length<pageSize)break;}setMissingBrandRows(all);}catch(e:any){setError("تعذر تحديث قائمة البراندات بدون صور: "+(e?.message||String(e)));}finally{setMissingBrandsLoading(false);}};
  const fetchAllGeoParents=async()=>{
   if(!supabase||!companyId)return {data:[],error:null};
   const all:Row[]=[];
