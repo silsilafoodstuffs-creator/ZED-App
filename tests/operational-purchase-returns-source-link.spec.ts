@@ -126,7 +126,7 @@ test("purchase return draft must link to one posted original purchase receipt", 
   await expect(page.getByLabel("المستند الأصلي").locator("option", { hasText: "PUR-ORIGINAL-01" })).toHaveCount(1);
 
   await page.getByRole("button", { name: "حفظ مسودة فعلية" }).click();
-  await expect(page.locator(".operation-feedback")).toContainText("اختر مستندًا أصليًا");
+  await expect(page.locator(".return-source-panel")).toContainText("اختر مستندًا أصليًا");
   expect(insertedHeader).toBeNull();
 
   await page.getByLabel("المستند الأصلي").selectOption("original-purchase-1");
