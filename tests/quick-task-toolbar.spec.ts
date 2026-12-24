@@ -86,8 +86,7 @@ test("Brand grid column filters query the full brand dataset and return matching
       data = [...brands];
       for (const key of ["brand_code", "brand_name", "brand_group", "activity_code"]) {
         const filter = url.searchParams.get(key);
-        const match = filter?.match(/^ilike\\.%(.+)%$/);
-        if (match) data = data.filter(row => String(row[key] || "").toLowerCase().includes(decodeURIComponent(match[1]).toLowerCase()));
+        if (filter?.startsWith("ilike.%") && filter.endsWith("%")) { const term = filter.slice(7, -1); data = data.filter(row => String(row[key] || "").toLowerCase().includes(term.toLowerCase())); }
       }
       const active = url.searchParams.get("is_active");
       if (active) data = data.filter(row => String(row.is_active) === active.replace("eq.", ""));
