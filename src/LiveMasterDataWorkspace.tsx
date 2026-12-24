@@ -38,7 +38,16 @@ export default function LiveMasterDataWorkspace({kind,initialLevel}:{kind:Kind;i
  const canDelete=canRead&&(permission?permission.can_delete===true:["owner","admin"].includes(role));
  const load=async()=>{if(!supabase||!companyId){setError("سجّل الدخول إلى المنشأة لعرض البيانات الفعلية وتعديلها.");setLoading(false);return;}setLoading(true);setError("");
  let q=supabase.from(cfg.table).select(cfg.fields,{count:"exact"}).eq("company_id",companyId).order(cfg.code);
- if(query.trim()){const term=query.trim().replace(/[\\%_(),]/g,ch=> "\\"+ch);q=q.or(cfg.search.map(k=>`${k}.ilike.%${term}%`).join(","));}
+ const escapeTerm=(value:string)=>value.trim().replace(/[\\%_(),]/g,ch=> "\\"+ch);
+ if(query.trim()){const term=escapeTerm(query);q=q.or(cfg.search.map(k=>`${k}.ilike.%${term}%`).join(","));}
+ const textColumns:Record<string,string> = kind==="geo"?{code:"geo_code",name:"name_ar"}:kind==="categories"?{code:"category_code",name:"category_name",activity:"activity_code"}:kind==="brands"?{code:"brand_code",name:"brand_name",group:"brand_group",activity:"activity_code"}:{code:"group_code",name:"group_name",activity:"activity_code"};
+ for(const [key,rawValue] of Object.entries(columnFilters)){const value=String(rawValue||"").trim();if(!value||key==="number")continue;const term=escapeTerm(value);const field=textColumns[key];if(field){if(kind==="geo"&&key==="code"){const normalized=term.replace(/^(Gov|Dis|Rig)/i,"");q=q.ilike(field,`%${normalized}%`);}else q=q.ilike(field,`%${term}%`);continue;}
+  if(key==="active"){const normalized=value.toLocaleLowerCase();if(["نشط","نعم","فعال","active","1"].some(v=>normalized===v||normalized.startsWith(v)))q=q.eq("is_active",true);else if(["لا","غير نشط","inactive","0"].some(v=>normalized===v||normalized.startsWith(v)))q=q.eq("is_active",false);}
+  else if(key==="app"){const normalized=value.toLocaleLowerCase();if(["نعم","ظاهر","يظهر","yes","true","1"].some(v=>normalized===v||normalized.startsWith(v)))q=q.eq("show_in_app",true);else if(["لا","مخفي","لا يظهر","no","false","0"].some(v=>normalized===v||normalized.startsWith(v)))q=q.eq("show_in_app",false);}
+  else if(kind==="geo"&&key==="level"){const levels:[string,string][]=[["محافظة","governorate"],["حي","district"],["مركز","district"],["منطقة","area"],["قرية","area"]];const match=levels.find(([label])=>label.includes(value)||value.includes(label));if(match)q=q.eq("level",match[1]);}
+  else if(kind==="geo"&&key==="country"){const ids=countries.filter(c=>String(c.name_ar||"").toLocaleLowerCase().includes(value.toLocaleLowerCase())).map(c=>c.id);q=ids.length?q.in("country_id",ids):q.eq("country_id","00000000-0000-0000-0000-000000000000");}
+  else if(kind==="geo"&&key==="admin"){const adminMap:Record<string,string>={محافظة:"governorate",مركز:"markaz",قسم:"qism",حي:"neighborhood",مدينة:"city",قرية:"rural_locality",شياخة:"shiyakha"};const found=Object.entries(adminMap).find(([label])=>label.includes(value)||value.includes(label));if(found)q=q.eq("admin_type",found[1]);}
+ }
  if(kind==="geo"&&level!=="الكل")q=q.eq("level",level);
  const {data,error,count}=await q.range(page*100,page*100+99);if(error){setError("تعذر تحميل البيانات من "+cfg.table+": "+error.message);setRows([]);}else{setRows(data||[]);setTotal(count||0);}setLoading(false);
  };
@@ -65,7 +74,7 @@ export default function LiveMasterDataWorkspace({kind,initialLevel}:{kind:Kind;i
  if(a.data)setActivities(a.data);if(p.data)setParents(p.data);if(g.data)setGroups(g.data);if(c.data)setCountries(c.data);if(perms.data)setPermissions(perms.data);setPermissionsReady(!perms.error);
  const optionError=a.error||p.error||g.error||c.error||perms.error;if(optionError)setError("تعذر تحميل القوائم أو صلاحيات المستخدم: "+optionError.message);
  };
- useEffect(()=>{void load();},[companyId,kind,page,query,level]);
+ useEffect(()=>{void load();},[companyId,kind,page,query,level,columnFilters,countries]);
  useEffect(()=>{if(kind==="geo") {setLevel(initialLevel||"الكل");setPage(0);}},[kind,initialLevel]);
  useEffect(()=>{void loadOptions();},[companyId,kind]);
  useEffect(()=>{setPageInput(String(page+1));},[page]);
@@ -73,7 +82,7 @@ export default function LiveMasterDataWorkspace({kind,initialLevel}:{kind:Kind;i
  const columns=kind==="geo"?[{key:"number",label:"م"},{key:"code",label:"الكود"},{key:"name",label:"الاسم بالعربية"},{key:"country",label:"الدولة"},{key:"level",label:"المستوى"},{key:"admin",label:"التقسيم الإداري"},{key:"active",label:"نشط أو لا"}]:kind==="brands"?[{key:"code",label:"الكود"},{key:"name",label:"البراند"},{key:"group",label:"المجموعة"},{key:"activity",label:"النشاط"},{key:"active",label:"نشط أو لا"},{key:"app",label:"عرض بالتطبيق"}]:[{key:"code",label:"الكود"},{key:"name",label:kind==="categories"?"اسم الفئة":"المجموعة"},{key:"activity",label:"النشاط"},{key:"active",label:"نشط أو لا"},{key:"app",label:"عرض بالتطبيق"}];
  const cellValue=(r:Row,key:string)=>key==="number"?String(page*100+rows.indexOf(r)+1):key==="code"?(kind==="geo"?((r.level==="governorate"?"Gov":r.level==="district"?"Dis":"Rig")+(r.geo_code||"")):(r.category_code||r.brand_code||r.group_code||"")):key==="name"?(r.name_ar||r.category_name||r.brand_name||r.group_name||""):key==="country"?(countries.find(c=>c.id===r.country_id)?.name_ar||"—"):key==="level"?displayGeoLevel(String(r.level||"")):key==="admin"?displayAdminType(String(r.admin_type||"")):key==="group"?r.brand_group||groups.find(g=>g.id===r.brand_group_id)?.group_name||"":key==="activity"?r.activity_code||"":key==="active"?(r.is_active?"نشط":"لا"):key==="app"?(r.show_in_app?"نعم":"لا"):"";
  const categoryDepth=(row:Row)=>{let depth=1,current:Row|undefined=row;const seen=new Set<string>();while(current&&current.parent_id&&!seen.has(current.id)){seen.add(current.id);depth++;const parentId:string=String(current.parent_id);current=parents.find(p=>p.id===parentId);}return depth;};
- const visibleRows=useMemo(()=>rows.filter(r=>(kind!=="categories"||categoryTab==="الكل"||categoryDepth(r)===(categoryTab==="فئات رئيسية"?1:categoryTab==="فئات فرعية"?2:3))&&columns.every(col=>String(cellValue(r,col.key)).toLowerCase().includes((columnFilters[col.key]||"").toLowerCase()))),[rows,columns,columnFilters,groups,countries,parents,kind,categoryTab]);
+ const visibleRows=useMemo(()=>rows.filter(r=>kind!=="categories"||categoryTab==="الكل"||categoryDepth(r)===(categoryTab==="فئات رئيسية"?1:categoryTab==="فئات فرعية"?2:3)),[rows,parents,kind,categoryTab]);
  const filteredMissingBrandRows=useMemo(()=>{const term=missingBrandQuery.trim().toLocaleLowerCase();return term?missingBrandRows.filter(row=>[row.brand_name,row.brand_code,row.brand_group,groups.find(g=>g.id===row.brand_group_id)?.group_name].some(value=>String(value||"").toLocaleLowerCase().includes(term))):missingBrandRows;},[missingBrandRows,missingBrandQuery,groups]);
  const pageCount=Math.max(1,Math.ceil(total/100));
  const jumpToPage=()=>{const requested=Number.parseInt(pageInput,10)||1;setPage(Math.max(0,Math.min(pageCount-1,requested-1)));};
