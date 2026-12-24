@@ -90,6 +90,7 @@ test("AdvancedOperationsWorkspace renders Arabic headers/enums, filters by looku
   // 1) Fleet vehicles: zero "بيان" headers, Arabic enums, status filter, column filter, CSV/XLSX export
   await openScreen(page, "المخازن", "حركات", "طاقة السيارات");
   await expect(page.getByRole("heading", { name: "أسطول السيارات وطاقة النقل" })).toBeVisible();
+  await expect.poll(() => requestedRanges.length).toBeGreaterThan(0);
   await expect(page.getByRole("columnheader", { name: "كود السيارة" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "رقم اللوحة" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "الحمولة (كجم)" })).toBeVisible();
@@ -177,6 +178,7 @@ test("AdvancedOperationsWorkspace renders Arabic headers/enums, filters by looku
 
 test("AdvancedOperationsWorkspace paginates fleet records beyond 1000 rows", async ({ page }) => {
   await loginAsAdmin(page);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("zed-company-id"))).toBe("47278c99-7743-4dd4-9ce6-d11f28e02504");
   await page.unrouteAll();
   const requestedRanges: string[] = [];
   await page.route("**/rest/v1/**", async route => {
