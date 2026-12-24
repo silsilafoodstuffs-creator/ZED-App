@@ -1,3 +1,4 @@
+-- Free isolated PostgreSQL acceptance; no Supabase branch or production database is used.
 CREATE SCHEMA auth;
 CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
 LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
