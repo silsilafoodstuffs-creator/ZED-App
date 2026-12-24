@@ -18,6 +18,8 @@ async function openScreen(page: import("@playwright/test").Page) {
 
 test("Item master loads every item beyond the first 500 records", async ({ page }) => {
   await loginAsAdmin(page);
+  // Replace the shared auth fixture's catch-all REST route with this test's data fixture.
+  await page.unroute("**/rest/v1/**");
   const itemRanges: string[] = [];
   await page.route("**/rest/v1/**", async route => {
     if (route.request().method() === "OPTIONS") {
