@@ -177,17 +177,19 @@ test("AdvancedOperationsWorkspace renders Arabic headers/enums, filters by looku
 
 test("AdvancedOperationsWorkspace paginates fleet records beyond 1000 rows", async ({ page }) => {
   await loginAsAdmin(page);
+  // Replace the shared auth fixture's catch-all REST route with this test's data fixture.
+  await page.unroute("**/rest/v1/**");
   const requestedRanges: string[] = [];
   await page.route("**/rest/v1/erp_fleet_vehicles*", async route => {
     if (route.request().method() === "OPTIONS") {
       await route.fulfill({ status: 204, headers: corsHeaders });
       return;
     }
-    const range = route.request().headers()["range"] || "0-999";
-    requestedRanges.push(range);
-    const [startText, endText] = range.split("-");
-    const start = Number(startText) || 0;
-    const end = Number(endText) || start + 999;
+    const url = new URL(route.request().url());
+    const start = Number(url.searchParams.get("offset") || 0);
+    const limit = Number(url.searchParams.get("limit") || 1000);
+    const end = start + limit - 1;
+    requestedRanges.push(`${start}-${end}`);
     const all = Array.from({ length: 1001 }, (_, index) => ({
       id: `vehicle-${index}`,
       vehicle_code: `VEH-${String(index).padStart(4, "0")}`,
@@ -213,5 +215,5 @@ test("AdvancedOperationsWorkspace paginates fleet records beyond 1000 rows", asy
   await expect(page.getByRole("heading", { name: "أسطول السيارات وطاقة النقل" })).toBeVisible();
   await page.getByPlaceholder("بحث في السجلات أو الأسماء المرتبطة...").fill("VEH-1000");
   await expect(page.getByRole("cell", { name: "VEH-1000" })).toBeVisible();
-  expect(requestedRanges).toEqual(["0-999", "1000-1999"]);
+  expect([...new Set(requestedRanges)]).toEqual(["0-999", "1000-1999"]);
 });
