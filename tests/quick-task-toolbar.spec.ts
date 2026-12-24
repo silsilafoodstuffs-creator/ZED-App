@@ -9,6 +9,16 @@ const corsHeaders = {
   "access-control-expose-headers": "content-range, x-total-count"
 };
 
+
+async function openAboutScreen(page: Page) {
+  const group = page.locator(".nav-group").filter({ has: page.locator(".nav-main-toggle").filter({ hasText: "عن البرنامج" }) }).first();
+  const toggle = group.locator(".nav-main-toggle");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  const section = group.locator(".nav-subgroup-toggle").filter({ hasText: "معلومات البرنامج" }).first();
+  if ((await section.getAttribute("aria-expanded")) !== "true") await section.click();
+  await group.locator(".nav-item").filter({ hasText: /^عن البرنامج$/ }).click();
+}
+
 async function openUsersScreen(page: Page) {
   const group = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" }).first();
   if ((await group.getAttribute("aria-expanded")) !== "true") await group.click();
@@ -174,4 +184,60 @@ test("Brand grid column filters query the full brand dataset and return matching
   await expect.poll(() => brandRequests.some(q => q.includes("show_in_app=eq.true"))).toBeTruthy();
   await expect(page.getByText("براند تجريبي باء", { exact: true })).toBeVisible();
   expect(brandRequests.length).toBeGreaterThanOrEqual(6);
+});
+
+
+test("quick save never treats approval as saving", async ({ page }) => {
+  await loginAsAdmin(page);
+  await openAboutScreen(page);
+  await page.locator(".main .content").evaluate(root => {
+    const button = document.createElement("button");
+    button.textContent = "اعتماد";
+    button.onclick = () => { (window as any).__approvalWasTriggered = true; };
+    root.appendChild(button);
+  });
+  await page.getByRole("navigation", { name: "المهام السريعة" }).getByRole("button", { name: "مهمة سريعة: حفظ", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => Boolean((window as any).__approvalWasTriggered))).toBe(false);
+  await expect(page.getByText("لا يوجد إجراء مطابق متاح في الشاشة الحالية.", { exact: true })).toBeVisible();
+});
+
+test("quick preview does not trigger a generic view action", async ({ page }) => {
+  await loginAsAdmin(page);
+  await openAboutScreen(page);
+  await page.locator(".main .content").evaluate(root => {
+    const button = document.createElement("button");
+    button.textContent = "عرض";
+    button.onclick = () => { (window as any).__genericViewWasTriggered = true; };
+    root.appendChild(button);
+  });
+  await page.getByRole("navigation", { name: "المهام السريعة" }).getByRole("button", { name: "مهمة سريعة: معاينة", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => Boolean((window as any).__genericViewWasTriggered))).toBe(false);
+  await expect(page.getByText("لا يوجد إجراء مطابق متاح في الشاشة الحالية.", { exact: true })).toBeVisible();
+});
+
+test("quick cancel-preview does not cancel an unrelated dialog action", async ({ page }) => {
+  await loginAsAdmin(page);
+  await openAboutScreen(page);
+  await page.locator(".main .content").evaluate(root => {
+    const dialog = document.createElement("section");
+    dialog.setAttribute("role", "dialog");
+    const button = document.createElement("button");
+    button.setAttribute("aria-label", "إلغاء");
+    button.textContent = "إلغاء";
+    button.onclick = () => { (window as any).__unrelatedCancelWasTriggered = true; };
+    dialog.appendChild(button);
+    root.appendChild(dialog);
+  });
+  await page.getByRole("navigation", { name: "المهام السريعة" }).getByRole("button", { name: "مهمة سريعة: إلغاء المعاينة", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => Boolean((window as any).__unrelatedCancelWasTriggered))).toBe(false);
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("quick refresh does not reload a screen with no refresh action", async ({ page }) => {
+  await loginAsAdmin(page);
+  await openAboutScreen(page);
+  await page.evaluate(() => { (window as any).__unsavedScreenSentinel = "preserve"; });
+  await page.getByRole("navigation", { name: "المهام السريعة" }).getByRole("button", { name: "مهمة سريعة: تحديث", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).__unsavedScreenSentinel)).toBe("preserve");
+  await expect(page.getByText("لا يوجد إجراء مطابق متاح في الشاشة الحالية.", { exact: true })).toBeVisible();
 });
