@@ -188,6 +188,7 @@ export default function LiveBusinessWorkspace({name}:{name:string}){
   if(!client||!companyId){setRows([]);setCount(0);setLookupLabels({});setLoading(false);setError("تسجيل دخول المنشأة مطلوب لعرض البيانات الفعلية.");return;}
   setLoading(true);setError("");
   let req=client.from(d.table).select(columns.map(c=>c.key).join(","),{count:"exact"}).eq("company_id",companyId);
+  if(d.filter)req=req.in(d.filter.key,d.filter.values);
   let columnFilterHasNoMatches=false;
   for(const col of columns){const term=(columnFilters[col.key]||"").trim();if(!term)continue;
    const relation=relationLookups[col.key];
