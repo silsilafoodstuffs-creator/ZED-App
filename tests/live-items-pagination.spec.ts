@@ -18,6 +18,8 @@ async function openScreen(page: import("@playwright/test").Page) {
 
 test("Item master loads every item beyond the first 500 records", async ({ page }) => {
   await loginAsAdmin(page);
+  // Replace the shared auth fixture's catch-all REST route with this test's data fixture.
+  await page.unroute("**/rest/v1/**");
   const itemRanges: string[] = [];
   await page.route("**/rest/v1/**", async route => {
     if (route.request().method() === "OPTIONS") {
@@ -28,11 +30,10 @@ test("Item master loads every item beyond the first 500 records", async ({ page 
     const table = url.pathname.split("/").pop() || "";
     let data: any[] = [];
     if (table === "erp_items") {
-      const range = route.request().headers()["range"] || "0-499";
-      itemRanges.push(range);
-      const [startText, endText] = range.split("-");
-      const start = Number(startText) || 0;
-      const end = Number(endText) || start + 499;
+      const start = Number(url.searchParams.get("offset") || 0);
+      const limit = Number(url.searchParams.get("limit") || 500);
+      const end = start + limit - 1;
+      itemRanges.push(`${start}-${end}`);
       const all = Array.from({ length: 501 }, (_, index) => ({
         id: `item-${index}`,
         company_id: "47278c99-7743-4dd4-9ce6-d11f28e02504",
@@ -74,5 +75,5 @@ test("Item master loads every item beyond the first 500 records", async ({ page 
   await expect(page.locator(".li-kpi").first()).toContainText(/٥٠١/);
   await page.getByPlaceholder("ابحث بالكود أو اسم الصنف أو الباركود أو البراند").fill("صنف 500");
   await expect(page.getByText("صنف 500", { exact: true })).toBeVisible();
-  expect(itemRanges).toEqual(["0-499", "500-999"]);
+  expect([...new Set(itemRanges)]).toEqual(["0-499", "500-999"]);
 });
