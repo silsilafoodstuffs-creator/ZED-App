@@ -68,7 +68,7 @@ BEGIN
  -- Purchase side: posted receipt and supplier matching.
  INSERT INTO erp_purchase_documents VALUES ('80000000-0000-4000-8000-000000000001',c,p,'receipt','posted',NULL);
  INSERT INTO erp_purchase_lines(document_id,item_id,quantity,conversion_factor,base_quantity) VALUES ('80000000-0000-4000-8000-000000000001',item,5,2,10);
- INSERT INTO erp_purchase_documents VALUES ('80000000-0000-4000-8000-000000000002',c,p,'return','draft',ARRAY['80000000-0000-4000-8000-000000000001']);
+ INSERT INTO erp_purchase_documents VALUES ('80000000-0000-4000-8000-000000000002',c,p,'return','draft',ARRAY['80000000-0000-4000-8000-000000000001']::uuid[]);
  INSERT INTO erp_purchase_lines(document_id,item_id,quantity,conversion_factor,base_quantity) VALUES ('80000000-0000-4000-8000-000000000002',item,2,2,4);
  UPDATE erp_purchase_documents SET status='posted' WHERE id='80000000-0000-4000-8000-000000000002';
  INSERT INTO erp_purchase_documents VALUES ('80000000-0000-4000-8000-000000000003',c,'20000000-0000-4000-8000-000000000002','return','draft',ARRAY['80000000-0000-4000-8000-000000000001']);
