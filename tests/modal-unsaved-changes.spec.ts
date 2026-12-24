@@ -132,3 +132,63 @@ test("Shared EditDrawer asks to save dirty customer data before Escape closes it
   await expect(drawer).toBeHidden();
   expect(writes).toEqual([]);
 });
+
+
+test("Construction stock movement dialog protects an edited movement draft", async ({ page }) => {
+  await loginAsAdmin(page);
+  const writes: string[] = [];
+  await mockReadOnlyRest(page, false, writes);
+  await openScreen(page, "المقاولات", "حركات", "حركات مواد المشروعات");
+  await page.getByRole("button", { name: "تسجيل حركة مواد" }).click();
+  const dialog = page.getByRole("dialog", { name: "تسجيل حركة مواد المشروع" });
+  await expect(dialog).toBeVisible();
+  const quantity = dialog.getByLabel("الكمية");
+  await quantity.fill("3.5");
+  await page.keyboard.press("Escape");
+  const confirm = page.getByRole("alertdialog", { name: "هل ترغب في حفظ التعديلات؟" });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "إلغاء الأمر" }).click();
+  await expect(quantity).toHaveValue("3.5");
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "لا، تجاهل التعديلات" }).click();
+  await expect(dialog).toBeHidden();
+  expect(writes).toEqual([]);
+});
+
+test("Production execution dialog protects the execution draft before closing", async ({ page }) => {
+  await loginAsAdmin(page);
+  const writes: string[] = [];
+  await page.unroute("**/rest/v1/**");
+  await page.route("**/rest/v1/**", async route => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") { await route.fulfill({ status: 204, headers: corsHeaders }); return; }
+    if (["POST", "PATCH", "DELETE"].includes(request.method())) writes.push(request.method());
+    const table = new URL(request.url()).pathname.split("/").pop() || "";
+    const data = table === "erp_production_orders" ? [{
+      id: "production-order-modal-1", company_id: companyId, order_code: "PRD-MODAL-01",
+      bom_id: "bom-1", product_id: "item-1", product_name: "منتج اختبار",
+      planned_quantity: 10, produced_quantity: 2, status: "in_progress",
+      planned_start: "2026-12-24", planned_end: "2026-12-24", estimated_cost: 100,
+      actual_cost: 0, actual_hours: 0
+    }] : [];
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { ...corsHeaders, "content-range": `0-${Math.max(0, data.length - 1)}/${data.length}` }, body: JSON.stringify(data) });
+  });
+  await openScreen(page, "التصنيع", "حركات", "أوامر الإنتاج");
+  await expect(page.getByRole("heading", { name: "أوامر الإنتاج والتشغيل" })).toBeVisible();
+  await page.getByRole("button", { name: "تنفيذ التشغيل" }).click();
+  const dialog = page.getByRole("dialog", { name: "تنفيذ أمر الإنتاج" });
+  await expect(dialog).toBeVisible();
+  const quantity = dialog.getByLabel("الكمية المنتجة");
+  await quantity.fill("4");
+  await page.keyboard.press("Escape");
+  const confirm = page.getByRole("alertdialog", { name: "هل ترغب في حفظ التعديلات؟" });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "إلغاء الأمر" }).click();
+  await expect(quantity).toHaveValue("4");
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "لا، تجاهل التعديلات" }).click();
+  await expect(dialog).toBeHidden();
+  expect(writes).toEqual([]);
+});
