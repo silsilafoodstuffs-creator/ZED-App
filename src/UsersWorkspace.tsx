@@ -82,6 +82,8 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
   const [selected, setSelected] = useState<UserRow | null>(null);
   const [form, setForm] = useState<UserForm>(emptyForm);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [formSnapshot,setFormSnapshot]=useState("");
+  const [unsavedConfirmOpen,setUnsavedConfirmOpen]=useState(false);
   const [editingEnabled, setEditingEnabled] = useState(false);
   const [isNew, setIsNew] = useState(false);
   const [permissionColumnFilters, setPermissionColumnFilters] = useState<Record<string, string>>({});
@@ -279,6 +281,8 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
   const openNew = () => {
     setSelected(null);
     setForm({ ...emptyForm });
+    setFormSnapshot(JSON.stringify({ ...emptyForm }));
+    setUnsavedConfirmOpen(false);
     setIsNew(true);
     setEditingEnabled(true);
     setEditorOpen(true);
@@ -288,7 +292,7 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
     setSelected(row);
     setChildNameAr(""); setChildNameEn(""); setChildPassword(""); setChildPasswordConfirm(""); setChildPermissionOpen(false);
     setChildPermissionKeys(matrix.filter(rule=>(rule.user_id===row.id||rule.user_id===row.auth_user_id)&&rule.can_access).map(rule=>[rule.menu_name,rule.submenu_name||"",rule.page_name].join("|")));
-    setForm({
+    const nextForm:UserForm={
       user_code: row.user_code,
       name_ar: row.name_ar,
       login_email: "",
@@ -304,7 +308,7 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
       member_role: memberMap.get(row.auth_user_id || "")?.member_role || "viewer",
       member_active: memberMap.get(row.auth_user_id || "")?.is_active !== false,
       is_active: row.is_active
-    });
+    };setForm(nextForm);setFormSnapshot(JSON.stringify(nextForm));setUnsavedConfirmOpen(false);
     setIsNew(false);
     setEditingEnabled(false);
     setEditorOpen(true);
@@ -312,13 +316,12 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
     setPermissionColumnFilters({});
     setMessage("");
   };
+  const closeEditorNow = () => { setUnsavedConfirmOpen(false); setEditorOpen(false); setSelected(null); setEditingEnabled(false); setIsNew(false); };
   const closeEditor = () => {
-    if (editingEnabled && !window.confirm("تحذير: سيتم إغلاق النافذة وإلغاء أي تعديلات غير محفوظة. هل تريد المتابعة؟")) return;
-    setEditorOpen(false);
-    setSelected(null);
-    setEditingEnabled(false);
-    setIsNew(false);
+    if (editingEnabled && JSON.stringify(form)!==formSnapshot) { setUnsavedConfirmOpen(true); return; }
+    closeEditorNow();
   };
+  useEffect(()=>{if(!editorOpen)return;const onKeyDown=(event:KeyboardEvent)=>{if(event.key!=="Escape")return;event.preventDefault();if(unsavedConfirmOpen)setUnsavedConfirmOpen(false);else closeEditor();};window.addEventListener("keydown",onKeyDown);return()=>window.removeEventListener("keydown",onKeyDown);},[editorOpen,unsavedConfirmOpen,editingEnabled,form,formSnapshot]);
   const updateForm = (key: keyof UserForm, value: string | boolean) => {
     setForm(current => {
       const next = { ...current, [key]: value };
@@ -1300,5 +1303,6 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
         </footer>
       </section>
     </div>}
+    {unsavedConfirmOpen&&<div className="users-modal-backdrop" role="presentation"><section className="users-editor-modal" role="alertdialog" aria-modal="true" aria-labelledby="users-unsaved-title" dir="rtl"><header className="users-editor-head"><h3 id="users-unsaved-title">هل ترغب في حفظ التعديلات؟</h3></header><p>لديك تغييرات لم يتم حفظها بعد. اختر كيف تريد المتابعة.</p><footer className="users-editor-foot"><button className="users-action primary" disabled={saving} onClick={()=>void saveUser()}>نعم، حفظ التعديلات</button><button className="users-action secondary" disabled={saving} onClick={closeEditorNow}>لا، تجاهل التعديلات</button><button className="users-action secondary" disabled={saving} onClick={()=>setUnsavedConfirmOpen(false)}>إلغاء الأمر</button></footer></section></div>}
   </div>;
 }

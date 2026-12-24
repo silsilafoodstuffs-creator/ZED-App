@@ -1,0 +1,109 @@
+import { expect, test, type Page } from "@playwright/test";
+import { loginAsAdmin } from "./helpers/auth";
+
+const companyId = "47278c99-7743-4dd4-9ce6-d11f28e02504";
+const corsHeaders = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
+  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, accept, accept-profile, content-profile, prefer, range, range-unit, x-upsert",
+  "access-control-expose-headers": "content-range, x-total-count"
+};
+
+async function openScreen(page: Page, group: string, section: string, item: string) {
+  const main = page.locator(".nav-main-toggle").filter({ hasText: group }).first();
+  if ((await main.getAttribute("aria-expanded")) !== "true") await main.click();
+  const navGroup = page.locator(".nav-group").filter({ has: main }).first();
+  const sub = navGroup.locator(".nav-subgroup-toggle").filter({ hasText: section }).first();
+  if ((await sub.getAttribute("aria-expanded")) !== "true") await sub.click();
+  await navGroup.locator(".nav-item").filter({ hasText: new RegExp(`^${item}$`) }).first().click();
+}
+
+async function mockReadOnlyRest(page: Page, userTypes = false, writes: string[] = []) {
+  await page.unroute("**/rest/v1/**");
+  await page.route("**/rest/v1/**", async route => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    if (["POST", "PATCH", "DELETE"].includes(request.method())) writes.push(request.method());
+    const table = new URL(request.url()).pathname.split("/").pop() || "";
+    const data = userTypes && table === "erp_user_types" ? [{
+      id: "user-type-test", company_id: companyId, type_code: 1, type_code_display: "UT001",
+      name_ar: "مدير النظام", description: "مدير النظام", image_data: null, is_active: true, show_at_login: true
+    }] : [];
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { ...corsHeaders, "content-range": `0-${Math.max(0, data.length - 1)}/${data.length}` },
+      body: JSON.stringify(data)
+    });
+  });
+}
+
+test("Users modal asks before discarding dirty changes; continue and Escape preserve the draft", async ({ page }) => {
+  await loginAsAdmin(page);
+  await mockReadOnlyRest(page, true);
+  await openScreen(page, "إعدادات عامة", "بيانات أساسية", "المستخدمين");
+  await page.getByRole("button", { name: "إضافة مستخدم", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "إضافة سجل مستخدم" });
+  await expect(dialog).toBeVisible();
+  const name = dialog.getByLabel("اسم المستخدم *");
+  await name.fill("اختبار عدم فقد التعديلات");
+  await dialog.getByRole("button", { name: "إغلاق" }).click();
+  const confirm = page.getByRole("alertdialog", { name: "هل ترغب في حفظ التعديلات؟" });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "إلغاء الأمر" }).click();
+  await expect(dialog).toBeVisible();
+  await expect(name).toHaveValue("اختبار عدم فقد التعديلات");
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "لا، تجاهل التعديلات" }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test("Restaurant editor protects dirty forms on backdrop and Escape without writing data", async ({ page }) => {
+  await loginAsAdmin(page);
+  const writes: string[] = [];
+  await mockReadOnlyRest(page, false, writes);
+  await openScreen(page, "المطاعم", "بيانات أساسية", "فروع المطاعم");
+  await expect(page.getByRole("heading", { name: "فروع المطاعم" })).toBeVisible();
+  await page.getByRole("button", { name: "إضافة جديد" }).click();
+  const dialog = page.getByRole("dialog", { name: "تحرير سجل المطاعم" });
+  await expect(dialog).toBeVisible();
+  const field = dialog.getByPlaceholder("أدخل اسم الفرع");
+  await field.fill("فرع اختبار عدم فقد التعديلات");
+  await page.locator(".rz-form-overlay").first().click({ position: { x: 8, y: 8 } });
+  const confirm = page.getByRole("alertdialog", { name: "هل ترغب في حفظ التعديلات؟" });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "إلغاء الأمر" }).click();
+  await expect(field).toHaveValue("فرع اختبار عدم فقد التعديلات");
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "لا، تجاهل التعديلات" }).click();
+  await expect(dialog).toBeHidden();
+  expect(writes).toEqual([]);
+});
+
+test("Advanced operations editor asks before discarding a changed draft", async ({ page }) => {
+  await loginAsAdmin(page);
+  const writes: string[] = [];
+  await mockReadOnlyRest(page, false, writes);
+  await openScreen(page, "المخازن", "حركات", "طاقة السيارات");
+  await expect(page.getByRole("heading", { name: "أسطول السيارات وطاقة النقل" })).toBeVisible();
+  await page.getByRole("button", { name: "إضافة سجل" }).click();
+  const dialog = page.getByRole("dialog", { name: /تحرير/ });
+  await expect(dialog).toBeVisible();
+  const field = dialog.locator(".zed-grid-editor-modal input").first();
+  await field.fill("MODAL-DRAFT-001");
+  await dialog.getByRole("button", { name: "إلغاء" }).click();
+  const confirm = page.getByRole("alertdialog", { name: "هل ترغب في حفظ التعديلات؟" });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "إلغاء الأمر" }).click();
+  await expect(field).toHaveValue("MODAL-DRAFT-001");
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "لا، تجاهل التعديلات" }).click();
+  await expect(dialog).toBeHidden();
+  expect(writes).toEqual([]);
+});
