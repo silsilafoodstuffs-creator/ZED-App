@@ -34,7 +34,6 @@ export async function assertPasswordNotBreached(password: string): Promise<void>
       method: "GET",
       headers: {
         "Add-Padding": "true",
-        "User-Agent": "ZED-Password-Security/1.0",
       },
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
