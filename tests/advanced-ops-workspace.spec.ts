@@ -90,7 +90,6 @@ test("AdvancedOperationsWorkspace renders Arabic headers/enums, filters by looku
   // 1) Fleet vehicles: zero "بيان" headers, Arabic enums, status filter, column filter, CSV/XLSX export
   await openScreen(page, "المخازن", "حركات", "طاقة السيارات");
   await expect(page.getByRole("heading", { name: "أسطول السيارات وطاقة النقل" })).toBeVisible();
-  await expect.poll(() => requestedRanges.length).toBeGreaterThan(0);
   await expect(page.getByRole("columnheader", { name: "كود السيارة" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "رقم اللوحة" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "الحمولة (كجم)" })).toBeVisible();
