@@ -243,6 +243,7 @@ test("Shipping company grid toggles active state through the existing availabili
 
 test("Supplier directory paginates beyond the first 500 rows without dropping records", async ({ page }) => {
   await loginAsAdmin(page);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("zed-company-id"))).toBe("47278c99-7743-4dd4-9ce6-d11f28e02504");
   await page.unrouteAll();
   const requestedRanges: string[] = [];
   await page.route("**/rest/v1/**", async route => {
@@ -303,6 +304,7 @@ test("Supplier directory paginates beyond the first 500 rows without dropping re
 
   await openScreen(page, "المشتريات", "بيانات أساسية", "الموردون");
   await expect(page.getByRole("heading", { name: "ملفات الموردون" })).toBeVisible();
+  await expect.poll(() => requestedRanges.length).toBeGreaterThan(0);
   await expect(page.getByText(/٥٠١ ملف/)).toBeVisible();
   await page.getByPlaceholder("ابحث بالكود أو الاسم أو الهاتف أو المنطقة...").fill("شركة المورد 500");
   await expect(page.getByText("شركة المورد 500")).toBeVisible();
