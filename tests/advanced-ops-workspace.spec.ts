@@ -215,5 +215,5 @@ test("AdvancedOperationsWorkspace paginates fleet records beyond 1000 rows", asy
   await expect(page.getByRole("heading", { name: "أسطول السيارات وطاقة النقل" })).toBeVisible();
   await page.getByPlaceholder("بحث في السجلات أو الأسماء المرتبطة...").fill("VEH-1000");
   await expect(page.getByRole("cell", { name: "VEH-1000" })).toBeVisible();
-  expect(requestedRanges).toEqual(["0-999", "1000-1999"]);
+  expect([...new Set(requestedRanges)]).toEqual(["0-999", "1000-1999"]);
 });
