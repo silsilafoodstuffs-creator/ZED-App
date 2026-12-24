@@ -1,4 +1,5 @@
 name: Free SQL Acceptance - Operational Returns
+# Kept on the default branch so isolated PR-branch runs are triggerable.
 on:
   push:
     branches: [ci/free-returns-sql-acceptance]
