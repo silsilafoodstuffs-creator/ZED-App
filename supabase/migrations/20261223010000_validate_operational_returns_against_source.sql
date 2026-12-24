@@ -205,13 +205,22 @@ SET row_security TO 'off'
 AS $function$
 BEGIN
   IF OLD.document_type = 'return' AND OLD.status = 'posted' THEN
-    IF NEW.company_id IS DISTINCT FROM OLD.company_id
-       OR NEW.document_type IS DISTINCT FROM OLD.document_type
-       OR NEW.source_document_ids IS DISTINCT FROM OLD.source_document_ids
-       OR (TG_TABLE_NAME = 'erp_sales_documents' AND NEW.customer_id IS DISTINCT FROM OLD.customer_id)
-       OR (TG_TABLE_NAME = 'erp_purchase_documents' AND NEW.supplier_id IS DISTINCT FROM OLD.supplier_id) THEN
-      RAISE EXCEPTION 'لا يمكن تغيير مصدر أو هوية مرتجع مرحّل'
-        USING ERRCODE = '23514';
+    IF TG_TABLE_NAME = 'erp_sales_documents' THEN
+      IF NEW.company_id IS DISTINCT FROM OLD.company_id
+         OR NEW.document_type IS DISTINCT FROM OLD.document_type
+         OR NEW.source_document_ids IS DISTINCT FROM OLD.source_document_ids
+         OR NEW.customer_id IS DISTINCT FROM OLD.customer_id THEN
+        RAISE EXCEPTION 'لا يمكن تغيير مصدر أو هوية مرتجع مرحّل'
+          USING ERRCODE = '23514';
+      END IF;
+    ELSE
+      IF NEW.company_id IS DISTINCT FROM OLD.company_id
+         OR NEW.document_type IS DISTINCT FROM OLD.document_type
+         OR NEW.source_document_ids IS DISTINCT FROM OLD.source_document_ids
+         OR NEW.supplier_id IS DISTINCT FROM OLD.supplier_id THEN
+        RAISE EXCEPTION 'لا يمكن تغيير مصدر أو هوية مرتجع مرحّل'
+          USING ERRCODE = '23514';
+      END IF;
     END IF;
   END IF;
   RETURN NEW;
