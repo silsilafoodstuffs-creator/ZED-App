@@ -33,10 +33,10 @@ jobs:
           PGPASSWORD: postgres
         run: |
           set -euo pipefail
-          psql -h localhost -U postgres -d returns_test -v ON_ERROR_STOP=1 -c "BEGIN; UPDATE erp_sales_documents SET status='posted' WHERE id='90000000-0000-4000-8000-000000000002'; SELECT pg_sleep(2); COMMIT;" > /tmp/return-a.log 2>&1 &
+          psql -h localhost -U postgres -d returns_test -v ON_ERROR_STOP=1 -c "BEGIN; SELECT set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true); UPDATE erp_sales_documents SET status='posted' WHERE id='90000000-0000-4000-8000-000000000002'; SELECT pg_sleep(2); COMMIT;" > /tmp/return-a.log 2>&1 &
           first_pid=$!
           sleep 0.3
-          if psql -h localhost -U postgres -d returns_test -v ON_ERROR_STOP=1 -c "BEGIN; UPDATE erp_sales_documents SET status='posted' WHERE id='90000000-0000-4000-8000-000000000003'; COMMIT;" > /tmp/return-b.log 2>&1; then
+          if psql -h localhost -U postgres -d returns_test -v ON_ERROR_STOP=1 -c "BEGIN; SELECT set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true); UPDATE erp_sales_documents SET status='posted' WHERE id='90000000-0000-4000-8000-000000000003'; COMMIT;" > /tmp/return-b.log 2>&1; then
             echo "FAIL: both concurrent returns were posted"
             cat /tmp/return-b.log
             exit 1
