@@ -78,7 +78,8 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
   const [hierarchyDrafts, setHierarchyDrafts] = useState<Record<string, { parent_user_id: string; primary_activity_code: string; allowed_activity_codes: string[] }>>({});
   const [hierarchyViewMode, setHierarchyViewMode] = useState<"tree" | "table">("tree");
   const [expandedHierarchyNodes, setExpandedHierarchyNodes] = useState<Record<string, boolean>>({});
-  const [accessEditor, setAccessEditor] = useState<{ userId: string; userName: string; kind: "branch" | "project"; items: AccessItem[]; selected: string[]; defaultKey: string } | null>(null);
+  const [accessEditor, setAccessEditor] = useState<{ userId: string; userName: string; kind: "branch" | "project"; items: AccessItem[]; selected: string[]; defaultKey: string; initialSelected: string[]; initialDefaultKey: string } | null>(null);
+  const [accessUnsavedConfirmOpen,setAccessUnsavedConfirmOpen]=useState(false);
   const [selected, setSelected] = useState<UserRow | null>(null);
   const [form, setForm] = useState<UserForm>(emptyForm);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -321,7 +322,9 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
     if (editingEnabled && JSON.stringify(form)!==formSnapshot) { setUnsavedConfirmOpen(true); return; }
     closeEditorNow();
   };
-  useEffect(()=>{if(!editorOpen)return;const onKeyDown=(event:KeyboardEvent)=>{if(event.key!=="Escape")return;event.preventDefault();if(unsavedConfirmOpen)setUnsavedConfirmOpen(false);else closeEditor();};window.addEventListener("keydown",onKeyDown);return()=>window.removeEventListener("keydown",onKeyDown);},[editorOpen,unsavedConfirmOpen,editingEnabled,form,formSnapshot]);
+  const closeAccessEditorNow=()=>{setAccessUnsavedConfirmOpen(false);setAccessEditor(null);};
+  const requestCloseAccessEditor=()=>{if(saving)return;if(accessEditor&&(JSON.stringify(accessEditor.selected)!==JSON.stringify(accessEditor.initialSelected)||accessEditor.defaultKey!==accessEditor.initialDefaultKey)){setAccessUnsavedConfirmOpen(true);return;}closeAccessEditorNow();};
+  useEffect(()=>{if(!editorOpen&&!accessEditor)return;const onKeyDown=(event:KeyboardEvent)=>{if(event.key!=="Escape")return;event.preventDefault();if(accessEditor){if(accessUnsavedConfirmOpen)setAccessUnsavedConfirmOpen(false);else requestCloseAccessEditor();return;}if(unsavedConfirmOpen)setUnsavedConfirmOpen(false);else closeEditor();};window.addEventListener("keydown",onKeyDown);return()=>window.removeEventListener("keydown",onKeyDown);},[editorOpen,unsavedConfirmOpen,editingEnabled,form,formSnapshot,accessEditor,accessUnsavedConfirmOpen,saving]);
   const updateForm = (key: keyof UserForm, value: string | boolean) => {
     setForm(current => {
       const next = { ...current, [key]: value };
@@ -679,13 +682,13 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
         }
         const selected = current.filter(x=>x.is_allowed).map(x=>x.branch_id+"|"+x.warehouse_id);
         const defaultRow = current.find(x=>x.is_default);
-        setAccessEditor({ userId: row.id, userName: row.name_ar, kind, items, selected, defaultKey: defaultRow ? defaultRow.branch_id+"|"+defaultRow.warehouse_id : "" });
+        const defaultKey=defaultRow ? defaultRow.branch_id+"|"+defaultRow.warehouse_id : "";setAccessEditor({ userId: row.id, userName: row.name_ar, kind, items, selected, defaultKey, initialSelected:[...selected], initialDefaultKey:defaultKey });setAccessUnsavedConfirmOpen(false);
       } else {
         const { data, error } = await supabase.rpc("erp_get_user_project_access", { p_company_id: companyId, p_user_id: row.id });
         if (error) throw error;
         const projects = (data || []) as Array<{project_id:string;project_code:string;project_name:string;project_status:string;is_allowed:boolean}>;
         const items: AccessItem[] = projects.map(p=>({id:p.project_id,label:p.project_code+" — "+p.project_name,subtitle:"الحالة: "+p.project_status}));
-        setAccessEditor({ userId: row.id, userName: row.name_ar, kind, items, selected: projects.filter(p=>p.is_allowed).map(p=>p.project_id), defaultKey: "" });
+        const selected=projects.filter(p=>p.is_allowed).map(p=>p.project_id);setAccessEditor({ userId: row.id, userName: row.name_ar, kind, items, selected, defaultKey:"", initialSelected:[...selected], initialDefaultKey:"" });setAccessUnsavedConfirmOpen(false);
       }
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر تحميل نطاق المستخدم."); }
   };
@@ -712,7 +715,7 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
         if (error) throw error;
       }
       setMessage(accessEditor.kind==="branch" ? "تم حفظ صلاحيات الفروع والمخازن والمخزن الافتراضي." : "تم حفظ نطاق المشروعات للمستخدم.");
-      setAccessEditor(null);
+      setAccessUnsavedConfirmOpen(false);setAccessEditor(null);
     } catch (e) { setError(e instanceof Error ? e.message : "تعذر حفظ نطاق المستخدم."); }
     finally { setSaving(false); }
   };
@@ -1215,16 +1218,17 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
     <div className="users-footnote"><LockKeyhole size={16} /><span>سجلات المستخدمين في زد مرتبطة مباشرة بقاعدة سلسلة. حسابات العملاء والموردين الخارجية تظهر ضمن السجلات دون إنشاء عضوية داخلية تلقائيًا؛ أما صلاحيات دخول موظفي المنشأة فتُدار عبر العضوية وملف المستخدم وقالب الصلاحيات. لا يوجد حذف من هذه الشاشة لحماية الحسابات والحركات المرتبطة.</span></div>
 
     {masterEditor && <EditDrawer title={"تعديل "+(masterEditor.kind==="types"?"نوع المستخدم":masterEditor.kind==="classes"?"تصنيف المستخدم":"قالب الصلاحيات")} initialMode="edit" dirty={masterEditor.name!==masterEditor.originalName||masterEditor.description!==masterEditor.originalDescription} saving={masterBusy} error={error} onSave={saveMasterEditor} onDiscard={()=>setMasterEditor(current=>current?{...current,name:current.originalName,description:current.originalDescription}:current)} onClose={()=>setMasterEditor(null)}><div className="users-editor-fields"><label><span>الاسم العربي</span><input value={masterEditor.name} onChange={e=>setMasterEditor(current=>current?{...current,name:e.target.value}:current)}/></label>{masterEditor.kind==="types"&&<label><span>الوصف (حتى 10 كلمات)</span><input value={masterEditor.description} onChange={e=>setMasterEditor(current=>current?{...current,description:e.target.value}:current)}/></label>}</div></EditDrawer>}
-    {accessEditor && <div className="users-modal-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setAccessEditor(null);}}>
+    {accessEditor && <div className="users-modal-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)requestCloseAccessEditor();}}>
       <section className="users-editor-modal" role="dialog" aria-modal="true" aria-labelledby="users-access-title" dir="rtl">
-        <header className="users-editor-head"><div><small>تخصيص نطاق المستخدم</small><h3 id="users-access-title">{accessEditor.kind==="branch"?"الفروع والمخازن":"المشروعات"} — {accessEditor.userName}</h3></div><button className="users-modal-close" onClick={()=>setAccessEditor(null)} aria-label="إغلاق"><X size={18}/></button></header>
+        <header className="users-editor-head"><div><small>تخصيص نطاق المستخدم</small><h3 id="users-access-title">{accessEditor.kind==="branch"?"الفروع والمخازن":"المشروعات"} — {accessEditor.userName}</h3></div><button className="users-modal-close" onClick={requestCloseAccessEditor} aria-label="إغلاق"><X size={18}/></button></header>
         <div className="users-modal-section"><p>{accessEditor.kind==="branch"?"حدد المخازن المسموح بها واختر مخزنًا افتراضيًا واحدًا.":"حدد المشروعات التي يسمح للمستخدم بالوصول إليها."}</p>
           <div className="users-access-list">{accessEditor.items.map(item=><div className="users-access-row" key={item.id}><label><input type="checkbox" checked={accessEditor.selected.includes(item.id)} onChange={e=>setAccessEditor(current=>current?{...current,selected:e.target.checked?[...current.selected,item.id]:current.selected.filter(x=>x!==item.id),defaultKey:!e.target.checked&&current.defaultKey===item.id?"":current.defaultKey}:current)}/><span><b>{item.label}</b>{item.subtitle&&<small>{item.subtitle}</small>}</span></label>{accessEditor.kind==="branch"&&<label className="users-default-access"><input type="radio" name="default-warehouse" checked={accessEditor.defaultKey===item.id} disabled={!accessEditor.selected.includes(item.id)} onChange={()=>setAccessEditor(current=>current?{...current,defaultKey:item.id}:current)}/>افتراضي</label>}</div>)}</div>
           {!accessEditor.items.length&&<div className="users-empty">لا توجد سجلات متاحة لهذا النطاق.</div>}
         </div>
-        <footer className="users-editor-foot"><button className="users-action primary" disabled={saving||!accessEditor.items.length} onClick={()=>void saveUserAccessEditor()}><Save size={14}/>{saving?"جارٍ الحفظ...":"حفظ التخصيصات"}</button><button className="users-action secondary" onClick={()=>setAccessEditor(null)}>إلغاء</button></footer>
+        <footer className="users-editor-foot"><button className="users-action primary" disabled={saving||!accessEditor.items.length} onClick={()=>void saveUserAccessEditor()}><Save size={14}/>{saving?"جارٍ الحفظ...":"حفظ التخصيصات"}</button><button className="users-action secondary" onClick={requestCloseAccessEditor}>إلغاء</button></footer>
       </section>
     </div>}
+    {accessUnsavedConfirmOpen&&<div className="users-modal-backdrop" role="presentation"><section className="users-editor-modal" role="alertdialog" aria-modal="true" aria-labelledby="users-access-unsaved-title" dir="rtl"><header className="users-editor-head"><h3 id="users-access-unsaved-title">هل ترغب في حفظ التعديلات؟</h3></header><p>تغيّرت صلاحيات النطاق ولم يتم حفظها بعد.</p><footer className="users-editor-foot"><button className="users-action primary" disabled={saving} onClick={()=>void saveUserAccessEditor()}>نعم، حفظ التعديلات</button><button className="users-action secondary" disabled={saving} onClick={closeAccessEditorNow}>لا، تجاهل التعديلات</button><button className="users-action secondary" disabled={saving} onClick={()=>setAccessUnsavedConfirmOpen(false)}>إلغاء الأمر</button></footer></section></div>}
     {editorOpen && <div className="users-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeEditor(); }}>
       <section className="users-editor-modal users-editor-drawer" role="dialog" aria-modal="true" aria-labelledby="users-editor-title" dir="rtl">
         <header className="users-editor-head"><div><small>بيانات المستخدم من قاعدة سلسلة المشتركة</small><h3 id="users-editor-title">{isNew ? "إضافة سجل مستخدم" : "بيانات المستخدم"}</h3></div><button className="users-modal-close" aria-label="إغلاق" onClick={closeEditor}><X size={18} /></button></header>
