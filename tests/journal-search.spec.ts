@@ -48,14 +48,14 @@ test("journal search and column filters show a clear empty state and recover whe
   await page.locator(".nav-item").filter({ hasText: /^قيود اليومية$/ }).click();
 
   await expect(page.getByRole("heading", { name: "قيود اليومية" })).toBeVisible();
-  await expect(page.locator(".journal-table-scroll")).toContainText("JRN001");
+  await expect(page.locator(".journal-table-scroll").first()).toContainText("JRN001");
   const globalSearch = page.getByPlaceholder("بحث برقم القيد أو التاريخ أو الطرف أو الحساب");
   await globalSearch.fill("لا يوجد قيد بهذا الوصف");
   await expect(page.locator(".journal-empty")).toContainText("لا توجد قيود مطابقة للبحث أو الفلاتر.");
   await globalSearch.fill("");
-  await expect(page.locator(".journal-table-scroll")).toContainText("JRN001");
+  await expect(page.locator(".journal-table-scroll").first()).toContainText("JRN001");
   await page.getByLabel("بحث رقم القيد").fill("JRN999");
   await expect(page.locator(".journal-empty")).toContainText("لا توجد قيود مطابقة للبحث أو الفلاتر.");
   await page.getByLabel("بحث رقم القيد").fill("");
-  await expect(page.locator(".journal-table-scroll")).toContainText("JRN001");
+  await expect(page.locator(".journal-table-scroll").first()).toContainText("JRN001");
 });
