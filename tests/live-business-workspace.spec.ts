@@ -86,39 +86,9 @@ test("LiveBusinessWorkspace renders Arabic enums, resolves FK lookups, computes 
     });
   });
 
-  // 1) Sales returns: Arabic status, FK lookup, KPI totals, status filter, date filter, sort, clear filters
+  // 1) Sales returns now use the source-linked operational document editor.
   await openScreen(page, "المبيعات", "حركات", "مرتجعات البيع");
-  await expect(page.getByRole("heading", { name: "مرتجعات البيع المسجلة" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "مرحّل", exact: true })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "مسودة", exact: true })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "شركة النيل للتجارة" })).toBeVisible();
-  await expect(page.locator(".live-business-kpis")).toContainText("٢٬٠٠٠ ج.م");
-
-  await page.getByLabel("تصفية حسب الحالة").selectOption("posted");
-  await expect(page.getByRole("cell", { name: "SR-001" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "SR-002" })).toHaveCount(0);
-
-  await page.getByLabel("من تاريخ").fill("2026-12-12");
-  await expect(page.getByText("لا توجد سجلات مطابقة في هذا العرض.")).toBeVisible();
-
-  await page.getByRole("button", { name: "مسح الفلاتر" }).click();
-  await expect(page.getByRole("cell", { name: "SR-002" })).toBeVisible();
-
-  await page.getByRole("button", { name: "ترتيب حسب قيمة المرتجع" }).click();
-  await expect.poll(() => recordedQueries.some(q => q.includes("order=grand_total.asc"))).toBeTruthy();
-
-  // Column filters must be sent to Supabase so results span the complete dataset, not only the current page.
-  await page.getByLabel("بحث رقم المرتجع").fill("SR-001");
-  await expect.poll(() => recordedQueries.some(q => q.includes("document_number=ilike.%25SR-001%25"))).toBeTruthy();
-  await expect(page.getByRole("cell", { name: "SR-001" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "SR-002" })).toHaveCount(0);
-  await page.getByLabel("بحث رقم المرتجع").fill("");
-  await expect(page.getByRole("cell", { name: "SR-002" })).toBeVisible();
-
-  // Search by resolved Arabic status and customer name
-  await page.getByPlaceholder("بحث داخل السجلات المعروضة...").fill("النيل");
-  await expect(page.getByRole("cell", { name: "SR-001" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "SR-002" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "مرتجعات المبيعات" })).toBeVisible();
 
   // 2) Switch screen -> search/filters must reset automatically
   await openScreen(page, "الموارد البشرية", "حركات", "الحضور والانصراف");
