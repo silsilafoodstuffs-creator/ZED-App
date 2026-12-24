@@ -229,3 +229,41 @@ test("User branch and warehouse scope modal protects changed permission selectio
   await expect(dialog).toBeHidden();
   expect(writes).toEqual([]);
 });
+
+
+test("Brand image picker asks before closing when a local image is selected but not saved", async ({ page }) => {
+  await loginAsAdmin(page);
+  const writes: string[] = [];
+  await page.unroute("**/rest/v1/**");
+  await page.route("**/rest/v1/**", async route => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") { await route.fulfill({ status: 204, headers: corsHeaders }); return; }
+    if (["POST", "PATCH", "DELETE"].includes(request.method())) writes.push(request.method());
+    const table = new URL(request.url()).pathname.split("/").pop() || "";
+    const data = table === "erp_brands" ? [{
+      id: "brand-modal-1", company_id: companyId, brand_code: "BR-MODAL-01",
+      brand_name: "براند اختبار النافذة", brand_group: "مجموعة الاختبار", brand_group_id: null,
+      activity_code: "Act01", is_active: true, show_in_app: true, display_order: 1,
+      logo_data: null, logo_mime_type: null
+    }] : [];
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { ...corsHeaders, "content-range": `0-${Math.max(0, data.length - 1)}/${data.length}` }, body: JSON.stringify(data) });
+  });
+  await openScreen(page, "المخازن", "بيانات أساسية", "البراندات");
+  await page.getByRole("button", { name: /براندات بدون صور/ }).click();
+  const dialog = page.getByRole("dialog", { name: "البراندات بدون صور" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "تعديل" }).click();
+  const file = dialog.locator('input[type="file"]').first();
+  await file.setInputFiles({ name: "brand-test.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lWQAAAAASUVORK5CYII=", "base64") });
+  await expect(dialog.getByText("brand-test.png")).toBeVisible();
+  await dialog.getByLabel("إغلاق").click();
+  const confirm = page.getByRole("alertdialog", { name: "هل ترغب في حفظ التعديلات؟" });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "إلغاء الأمر" }).click();
+  await expect(dialog.getByText("brand-test.png")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "لا، تجاهل الصور" }).click();
+  await expect(dialog).toBeHidden();
+  expect(writes).toEqual([]);
+});
