@@ -76,7 +76,6 @@ test("quick task toolbar is present on every non-executive screen, including inf
 test("quick add delegates to the currently open workspace form", async ({ page }) => {
   await loginAsAdmin(page);
   await openUsersScreen(page);
-  await page.locator(".users-tabs").getByRole("button", { name: /المستخدمين/ }).click();
   const toolbar = page.getByRole("navigation", { name: "المهام السريعة" });
   await toolbar.getByRole("button", { name: "مهمة سريعة: إضافة", exact: true }).click();
   await expect(page.getByRole("heading", { name: "إضافة سجل مستخدم", exact: true })).toBeVisible();
@@ -85,6 +84,7 @@ test("quick add delegates to the currently open workspace form", async ({ page }
 
 test("Brand grid column filters query the full brand dataset and return matching rows", async ({ page }) => {
   await loginAsAdmin(page);
+  await page.unroute("**/rest/v1/**");
   const brandRequests: string[] = [];
   const brands = [
     { id: "brand-1", company_id: COMPANY_ID, brand_code: "BR-001", brand_name: "براند تجريبي ألف", brand_group: "مجموعة ألف", brand_group_id: "group-1", activity_code: "Act01", is_active: true, show_in_app: false, display_order: 1, logo_data: null, logo_mime_type: null },
@@ -118,6 +118,8 @@ test("Brand grid column filters query the full brand dataset and return matching
 
   const group = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" }).first();
   if ((await group.getAttribute("aria-expanded")) !== "true") await group.click();
+  const mainGroup = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" }).first();
+  if ((await mainGroup.getAttribute("aria-expanded")) !== "true") await mainGroup.click();
   const section = page.locator(".nav-group").filter({ hasText: "إعدادات عامة" }).first().locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).first();
   if ((await section.getAttribute("aria-expanded")) !== "true") await section.click();
   await page.locator(".nav-item").filter({ hasText: /^البراندات$/ }).first().click();
