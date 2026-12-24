@@ -179,6 +179,7 @@ test("AdvancedOperationsWorkspace paginates fleet records beyond 1000 rows", asy
   await loginAsAdmin(page);
   // Replace the shared auth fixture's catch-all REST route with this test's data fixture.
   await page.unroute("**/rest/v1/**");
+  page.on("request", request => { if (request.url().includes("/rest/v1/")) console.log("PAGINATION_REQUEST", request.url(), request.headers()["range"] || "no-range"); });
   const requestedRanges: string[] = [];
   await page.route("**/rest/v1/erp_fleet_vehicles*", async route => {
     if (route.request().method() === "OPTIONS") {
@@ -186,6 +187,7 @@ test("AdvancedOperationsWorkspace paginates fleet records beyond 1000 rows", asy
       return;
     }
     const range = route.request().headers()["range"] || "0-999";
+    console.log("PAGINATION_FIXTURE_HIT", "fleet", route.request().url(), range);
     requestedRanges.push(range);
     const [startText, endText] = range.split("-");
     const start = Number(startText) || 0;
