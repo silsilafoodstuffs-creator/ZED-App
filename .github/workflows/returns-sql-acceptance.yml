@@ -1,7 +1,7 @@
 name: Free SQL Acceptance - Operational Returns
 on:
   push:
-    branches: [ci/free-returns-sql-acceptance, fix/issue-83-returns-mainline]
+    branches: [main, ci/free-returns-sql-acceptance]
   workflow_dispatch:
 permissions:
   contents: read
