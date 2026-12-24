@@ -177,9 +177,14 @@ test("AdvancedOperationsWorkspace renders Arabic headers/enums, filters by looku
 
 test("AdvancedOperationsWorkspace paginates fleet records beyond 1000 rows", async ({ page }) => {
   await loginAsAdmin(page);
-  await page.unroute("**/rest/v1/**");
+  await page.unrouteAll();
   const requestedRanges: string[] = [];
-  await page.route("**/rest/v1/erp_fleet_vehicles*", async route => {
+  await page.route("**/rest/v1/**", async route => {
+    const requestUrl = new URL(route.request().url());
+    if ((requestUrl.pathname.split("/").pop() || "") !== "erp_fleet_vehicles") {
+      await route.fulfill({ status: 200, contentType: "application/json", headers: { ...corsHeaders, "content-range": "0-0/0" }, body: "[]" });
+      return;
+    }
     if (route.request().method() === "OPTIONS") {
       await route.fulfill({ status: 204, headers: corsHeaders });
       return;
