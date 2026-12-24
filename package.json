@@ -8,11 +8,12 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test:e2e": "playwright test",
-    "test:ci": "npm run build && npm run test:parity && npm run test:inventory && npm run test:routes && npm run test:catalog && npm run test:e2e",
+    "test:ci": "npm run build && npm run test:parity && npm run test:inventory && npm run test:routes && npm run test:catalog && npm run test:security && npm run test:e2e",
     "test:parity": "node scripts/check-menu-parity.mjs",
     "test:inventory": "node scripts/check-screen-inventory.mjs",
     "test:routes": "node scripts/check-screen-routing.mjs",
-    "test:catalog": "node scripts/check-reference-taxonomy.mjs"
+    "test:catalog": "node scripts/check-reference-taxonomy.mjs",
+    "test:security": "node scripts/check-directory-security-migration.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "6.4.0",
