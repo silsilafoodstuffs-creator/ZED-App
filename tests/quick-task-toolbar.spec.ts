@@ -84,10 +84,12 @@ test("Brand grid column filters query the full brand dataset and return matching
     if (table === "erp_brands") {
       brandRequests.push(url.searchParams.toString());
       data = [...brands];
-      for (const key of ["brand_code", "brand_name", "brand_group", "activity_code"]) {
+      for (const key of ["brand_code", "brand_name", "activity_code"]) {
         const filter = url.searchParams.get(key);
         if (filter?.startsWith("ilike.%") && filter.endsWith("%")) { const term = filter.slice(7, -1); data = data.filter(row => String(row[key] || "").toLowerCase().includes(term.toLowerCase())); }
       }
+      const groupOr = url.searchParams.get("or") || "";
+      if (groupOr.includes("brand_group.ilike.")) { const term = groupOr.split("brand_group.ilike.%")[1]?.split("%")[0] || ""; const ids = groupOr.match(/brand_group_id\\.in\\.\\(([^)]+)\\)/)?.[1]?.split(",") || []; data = data.filter(row => String(row.brand_group || "").toLowerCase().includes(term.toLowerCase()) || ids.includes(row.brand_group_id)); }
       const active = url.searchParams.get("is_active");
       if (active) data = data.filter(row => String(row.is_active) === active.replace("eq.", ""));
       const app = url.searchParams.get("show_in_app");
@@ -119,7 +121,7 @@ test("Brand grid column filters query the full brand dataset and return matching
 
   await page.getByLabel("بحث البراند").fill("");
   await page.getByLabel("بحث المجموعة").fill("مجموعة ألف");
-  await expect.poll(() => brandRequests.some(q => q.includes("brand_group=ilike."))).toBeTruthy();
+  await expect.poll(() => brandRequests.some(q => q.includes("or="))).toBeTruthy();
   await expect(page.getByText("براند تجريبي ألف", { exact: true })).toBeVisible();
   await expect(page.getByText("براند تجريبي باء", { exact: true })).toHaveCount(0);
 
