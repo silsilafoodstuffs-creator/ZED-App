@@ -38,6 +38,8 @@ jobs:
         run: npm run test:routes
       - name: Verify reference taxonomy data
         run: npm run test:catalog
+      - name: Verify directory security migration contract
+        run: npm run test:security
       - name: Install Chromium
         run: npx playwright install chromium
       - name: Run consolidated browser suite
@@ -45,3 +47,4 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://teitsopmhruczplwlwgn.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_y6pDeQ9rLq680rS7qqirPQ_LAo5ZcTu
+
