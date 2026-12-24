@@ -192,3 +192,40 @@ test("Production execution dialog protects the execution draft before closing", 
   await expect(dialog).toBeHidden();
   expect(writes).toEqual([]);
 });
+
+
+test("User branch and warehouse scope modal protects changed permission selections", async ({ page }) => {
+  await loginAsAdmin(page);
+  const writes: string[] = [];
+  await page.route("**/rest/v1/erp_branches*", async route => {
+    if (route.request().method() === "OPTIONS") { await route.fulfill({ status: 204, headers: corsHeaders }); return; }
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { ...corsHeaders, "content-range": "0-0/1" }, body: JSON.stringify([{ id: "branch-modal-1", branch_name: "فرع اختبار الصلاحيات", is_active: true }]) });
+  });
+  await page.route("**/rest/v1/erp_warehouses*", async route => {
+    if (route.request().method() === "OPTIONS") { await route.fulfill({ status: 204, headers: corsHeaders }); return; }
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { ...corsHeaders, "content-range": "0-0/1" }, body: JSON.stringify([{ id: "warehouse-modal-1", branch_id: "branch-modal-1", warehouse_name: "مخزن اختبار الصلاحيات", parent_warehouse_id: null, is_active: true }]) });
+  });
+  await page.route("**/rest/v1/erp_user_branch_warehouse_access*", async route => {
+    if (route.request().method() === "OPTIONS") { await route.fulfill({ status: 204, headers: corsHeaders }); return; }
+    if (["POST", "PATCH", "DELETE"].includes(route.request().method())) writes.push(route.request().method());
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { ...corsHeaders, "content-range": "0-0/0" }, body: "[]" });
+  });
+  await openScreen(page, "إعدادات عامة", "بيانات أساسية", "المستخدمين");
+  await page.getByRole("button", { name: "التسلسل والأنشطة" }).click();
+  const adminRow = page.locator(".users-table-scroll tbody tr").filter({ hasText: "ادمن" }).first();
+  await adminRow.getByRole("button", { name: "الفروع والمخازن" }).click();
+  const dialog = page.getByRole("dialog", { name: /الفروع والمخازن/ });
+  await expect(dialog).toBeVisible();
+  const choice = dialog.locator(".users-access-row input[type=checkbox]").first();
+  await choice.check();
+  await dialog.getByLabel("إغلاق").click();
+  const confirm = page.getByRole("alertdialog", { name: "هل ترغب في حفظ التعديلات؟" });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "إلغاء الأمر" }).click();
+  await expect(choice).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "لا، تجاهل التعديلات" }).click();
+  await expect(dialog).toBeHidden();
+  expect(writes).toEqual([]);
+});
