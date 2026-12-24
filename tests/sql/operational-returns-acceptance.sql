@@ -36,6 +36,19 @@ BEGIN
  INSERT INTO erp_sales_documents VALUES (r1,c,p,'return','draft',ARRAY[src]);
  INSERT INTO erp_sales_lines(document_id,item_id,quantity,conversion_factor,base_quantity) VALUES (r1,item,4,1,4);
  UPDATE erp_sales_documents SET status='posted' WHERE id=r1;
+
+ -- A posted return cannot have its validated source or quantities changed afterward.
+ BEGIN
+   UPDATE erp_sales_documents SET source_document_ids=ARRAY['70000000-0000-4000-8000-000000000001']::uuid[] WHERE id=r1;
+   RAISE EXCEPTION 'FAIL: posted return source was mutable';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+ BEGIN
+   UPDATE erp_sales_lines SET base_quantity=5 WHERE document_id=r1;
+   RAISE EXCEPTION 'FAIL: posted return lines were mutable';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+
  INSERT INTO erp_sales_documents VALUES (r2,c,p,'return','cancelled',ARRAY[src]);
  INSERT INTO erp_sales_lines(document_id,item_id,quantity,conversion_factor,base_quantity) VALUES (r2,item,10,1,10);
  INSERT INTO erp_sales_documents VALUES (r3,c,p,'return','draft',ARRAY[src]);
