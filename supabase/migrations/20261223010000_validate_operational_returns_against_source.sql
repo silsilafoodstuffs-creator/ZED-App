@@ -193,3 +193,102 @@ BEFORE INSERT OR UPDATE OF status ON public.erp_purchase_documents
 FOR EACH ROW
 WHEN (NEW.document_type = 'return' AND NEW.status = 'posted')
 EXECUTE FUNCTION public.erp_validate_operational_return_source();
+
+
+-- Keep the validated source identity immutable after posting.
+CREATE OR REPLACE FUNCTION public.erp_guard_posted_return_header_changes()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+SET row_security TO 'off'
+AS $function$
+BEGIN
+  IF OLD.document_type = 'return' AND OLD.status = 'posted' THEN
+    IF NEW.company_id IS DISTINCT FROM OLD.company_id
+       OR NEW.document_type IS DISTINCT FROM OLD.document_type
+       OR NEW.source_document_ids IS DISTINCT FROM OLD.source_document_ids
+       OR (TG_TABLE_NAME = 'erp_sales_documents' AND NEW.customer_id IS DISTINCT FROM OLD.customer_id)
+       OR (TG_TABLE_NAME = 'erp_purchase_documents' AND NEW.supplier_id IS DISTINCT FROM OLD.supplier_id) THEN
+      RAISE EXCEPTION 'لا يمكن تغيير مصدر أو هوية مرتجع مرحّل'
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS trg_erp_guard_posted_sales_return_header ON public.erp_sales_documents;
+CREATE TRIGGER trg_erp_guard_posted_sales_return_header
+BEFORE UPDATE ON public.erp_sales_documents
+FOR EACH ROW
+EXECUTE FUNCTION public.erp_guard_posted_return_header_changes();
+
+DROP TRIGGER IF EXISTS trg_erp_guard_posted_purchase_return_header ON public.erp_purchase_documents;
+CREATE TRIGGER trg_erp_guard_posted_purchase_return_header
+BEFORE UPDATE ON public.erp_purchase_documents
+FOR EACH ROW
+EXECUTE FUNCTION public.erp_guard_posted_return_header_changes();
+
+-- Prevent changing posted return lines after the source/quantity check has passed.
+CREATE OR REPLACE FUNCTION public.erp_guard_posted_return_lines()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+SET row_security TO 'off'
+AS $function$
+DECLARE
+  v_document_id uuid;
+  v_is_posted_return boolean;
+BEGIN
+  IF TG_OP IN ('UPDATE', 'DELETE') THEN
+    v_document_id := OLD.document_id;
+    IF TG_TABLE_NAME = 'erp_sales_lines' THEN
+      SELECT (d.document_type = 'return' AND d.status = 'posted')
+        INTO v_is_posted_return
+      FROM public.erp_sales_documents AS d WHERE d.id = v_document_id;
+    ELSE
+      SELECT (d.document_type = 'return' AND d.status = 'posted')
+        INTO v_is_posted_return
+      FROM public.erp_purchase_documents AS d WHERE d.id = v_document_id;
+    END IF;
+    IF COALESCE(v_is_posted_return, false) THEN
+      RAISE EXCEPTION 'لا يمكن تعديل بنود مرتجع مرحّل'
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
+
+  IF TG_OP IN ('INSERT', 'UPDATE') THEN
+    v_document_id := NEW.document_id;
+    IF TG_TABLE_NAME = 'erp_sales_lines' THEN
+      SELECT (d.document_type = 'return' AND d.status = 'posted')
+        INTO v_is_posted_return
+      FROM public.erp_sales_documents AS d WHERE d.id = v_document_id;
+    ELSE
+      SELECT (d.document_type = 'return' AND d.status = 'posted')
+        INTO v_is_posted_return
+      FROM public.erp_purchase_documents AS d WHERE d.id = v_document_id;
+    END IF;
+    IF COALESCE(v_is_posted_return, false) THEN
+      RAISE EXCEPTION 'لا يمكن تعديل بنود مرتجع مرحّل'
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS trg_erp_guard_posted_sales_return_lines ON public.erp_sales_lines;
+CREATE TRIGGER trg_erp_guard_posted_sales_return_lines
+BEFORE INSERT OR UPDATE OR DELETE ON public.erp_sales_lines
+FOR EACH ROW
+EXECUTE FUNCTION public.erp_guard_posted_return_lines();
+
+DROP TRIGGER IF EXISTS trg_erp_guard_posted_purchase_return_lines ON public.erp_purchase_lines;
+CREATE TRIGGER trg_erp_guard_posted_purchase_return_lines
+BEFORE INSERT OR UPDATE OR DELETE ON public.erp_purchase_lines
+FOR EACH ROW
+EXECUTE FUNCTION public.erp_guard_posted_return_lines();
