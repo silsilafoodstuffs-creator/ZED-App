@@ -1,0 +1,69 @@
+.shipping-companies-workspace{min-width:0}
+.shipping-companies-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:10px 12px;background:#fff;border:1px solid #e9e0f0;border-radius:12px;box-shadow:0 3px 12px #3e007d08}
+.shipping-companies-toolbar button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:7px 12px;border:1px solid #ded2e8;border-radius:8px;background:#fff;color:#49345d;font:700 12px 'Tajawal',sans-serif;white-space:nowrap}
+.shipping-companies-toolbar button:hover:not(:disabled){background:#f5effa;border-color:#bda6d1;color:#3e007d}
+.shipping-companies-toolbar button.live-parties-primary{background:#3e007d;border-color:#3e007d;color:#fff}
+.shipping-companies-toolbar button:disabled{opacity:.5;cursor:not-allowed}
+.shipping-import-input{display:none!important}
+.shipping-companies-search{display:flex;align-items:center;gap:9px;margin:10px 0;padding:8px 12px;border:1px solid #e6dced;border-radius:9px;background:#fff;color:#806d91}
+.shipping-companies-search input{flex:1;min-width:120px;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;font:500 13px 'Tajawal',sans-serif;color:#2b1b39}
+.shipping-companies-search span{font-size:11px;white-space:nowrap}
+.shipping-companies-table-wrap{max-height:calc(100vh - 330px);min-height:180px}
+.shipping-companies-table-wrap table{min-width:1080px}
+.shipping-companies-table-wrap thead th{position:sticky;top:0;z-index:4}
+.shipping-row-actions{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.shipping-row-actions .grid-icon-action{width:29px;min-width:29px;height:29px;border-radius:8px}
+.shipping-row-actions .grid-icon-action.danger{color:#b42318;border-color:#f0d5d2}
+.shipping-row-actions .grid-icon-action.danger:hover{background:#fff0ee;border-color:#e6a29b}
+.shipping-status{display:inline-flex;align-items:center;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:800;white-space:nowrap}
+.shipping-status.active{background:#e8f7ee;color:#187341}
+.shipping-status.inactive,.shipping-status.suspended{background:#fff1e8;color:#a14b19}
+.shipping-companies-pagination{display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;padding:10px 2px;color:#6f5d7e;font-size:12px}
+.shipping-companies-pagination label{display:flex;align-items:center;gap:6px}
+.shipping-companies-pagination select{min-width:65px;padding:5px 8px;border:1px solid #e2d8e9;border-radius:7px;background:#fff;color:#382548;font:600 12px 'Tajawal',sans-serif}
+.shipping-companies-pagination button,.shipping-dialog-footer button,.shipping-preview-dialog footer button,.shipping-confirm-dialog footer button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 13px;border:1px solid #e0d6e9;border-radius:8px;background:#fff;color:#49345d;font:700 12px 'Tajawal',sans-serif}
+.shipping-companies-pagination button:disabled{opacity:.45;cursor:not-allowed}
+.shipping-dialog-backdrop,.shipping-confirm-backdrop{position:fixed;inset:0;z-index:1300;display:flex;align-items:stretch;justify-content:flex-start;background:#1c102b88;backdrop-filter:blur(3px);direction:ltr}
+.shipping-dialog{width:min(680px,96vw);height:100dvh;max-height:100dvh;overflow:auto;background:#faf8fc;color:#241735;box-shadow:16px 0 50px #180b293d;direction:rtl;display:flex;flex-direction:column;animation:shippingDrawerIn .2s ease-out}
+.shipping-dialog-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:17px 20px;background:linear-gradient(115deg,#3e007d,#54208b);color:#fff;box-shadow:0 4px 15px #3e007d24}
+.shipping-dialog-head>div{display:grid;gap:3px}
+.shipping-dialog-head small{color:#e4d5f3;font-size:10px}
+.shipping-dialog-head b{font-size:19px;font-weight:900}
+.shipping-dialog-head span{color:#e8ddf2;font-size:11px}
+.shipping-dialog-head button{width:34px;height:34px;display:grid;place-items:center;border:1px solid #ffffff55;border-radius:9px;background:#ffffff18;color:#fff}
+.shipping-form-body{display:grid;gap:12px;padding:16px;overflow:auto}
+.shipping-form-section{padding:14px;border:1px solid #e9e1ef;border-radius:12px;background:#fff;box-shadow:0 2px 8px #2c124208}
+.shipping-form-section h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;color:#3e007d;font-size:13px;font-weight:900}
+.shipping-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 13px}
+.shipping-form-grid label{display:grid;gap:6px;color:#574565;font-size:12px;font-weight:800;min-width:0}
+.shipping-form-grid label small{color:#887995;font-size:10px;font-weight:500}
+.shipping-form-grid input,.shipping-form-grid select,.shipping-toggle-grid input[type=datetime-local]{width:100%;min-width:0;min-height:38px;padding:8px 10px;border:1px solid #e0d7e8;border-radius:8px;background:#fff;color:#2a1d35;font:500 13px 'Tajawal',sans-serif;outline:0}
+.shipping-form-grid input:focus,.shipping-form-grid select:focus,.shipping-toggle-grid input:focus{border-color:#8d62b1;box-shadow:0 0 0 3px #3e007d12}
+.shipping-toggle-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.shipping-toggle-grid label{display:flex;align-items:center;gap:9px;min-height:38px;color:#4e3b5d;font-size:12px;font-weight:750}
+.shipping-toggle-grid label input[type=checkbox]{width:15px!important;height:15px!important;min-width:15px!important;min-height:15px!important}
+.shipping-toggle-grid .shipping-suspension-date{display:grid;align-items:start;gap:5px}
+.shipping-toggle-grid input[type=datetime-local]{width:100%}
+.shipping-dialog-footer{position:sticky;bottom:0;display:flex;justify-content:flex-start;gap:8px;padding:12px 18px;border-top:1px solid #e9e1ef;background:#fff}
+.shipping-dialog-footer .live-parties-primary,.shipping-preview-dialog footer .live-parties-primary,.shipping-confirm-dialog footer .live-parties-primary{background:#3e007d;border-color:#3e007d;color:#fff}
+.shipping-preview-dialog{width:min(650px,94vw);max-height:88dvh;overflow:auto;align-self:center;margin:auto;background:#fff;border:1px solid #e7deef;border-radius:16px;box-shadow:0 22px 70px #170a2b45;direction:rtl;animation:shippingDrawerIn .18s ease-out}
+.shipping-preview-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px 20px;background:#3e007d;color:#fff}
+.shipping-preview-dialog>header small{color:#e4d5f3;font-size:10px}
+.shipping-preview-dialog>header h3{margin:3px 0 0;color:#fff;font-size:19px}
+.shipping-preview-dialog>header button{width:32px;height:32px;display:grid;place-items:center;border:1px solid #ffffff55;border-radius:8px;background:#ffffff18;color:#fff}
+.shipping-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:16px}
+.shipping-preview-grid article{display:grid;gap:4px;padding:10px 12px;border:1px solid #eee8f3;border-radius:9px;background:#fcfbfd}
+.shipping-preview-grid small{color:#897996;font-size:10px}
+.shipping-preview-grid b{color:#342341;font-size:13px}
+.shipping-preview-dialog footer{display:flex;justify-content:flex-start;gap:8px;padding:12px 16px;border-top:1px solid #eee8f3}
+.shipping-confirm-backdrop{z-index:1400;align-items:center;justify-content:center;padding:16px}
+.shipping-confirm-dialog{width:min(460px,94vw);padding:22px;background:#fff;border:1px solid #eadff0;border-radius:16px;box-shadow:0 22px 70px #170a2b45;direction:rtl;text-align:center}
+.shipping-confirm-icon{width:46px;height:46px;margin:0 auto 9px;display:grid;place-items:center;border-radius:50%;background:#f0e7f8;color:#3e007d}
+.shipping-confirm-icon.danger{background:#fff0ee;color:#b42318}
+.shipping-confirm-dialog h3{margin:4px 0 8px;color:#30203e;font-size:17px}
+.shipping-confirm-dialog p{margin:0 auto 18px;max-width:390px;color:#746580;font-size:13px;line-height:1.8}
+.shipping-confirm-dialog footer{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+.shipping-confirm-dialog footer .shipping-confirm-danger{background:#b42318;border-color:#b42318;color:#fff}
+@keyframes shippingDrawerIn{from{opacity:.75;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:640px){.shipping-form-grid,.shipping-toggle-grid,.shipping-preview-grid{grid-template-columns:1fr}.shipping-dialog{width:100vw}.shipping-companies-toolbar button{flex:1 1 calc(50% - 8px)}.shipping-companies-pagination{gap:7px}.shipping-companies-table-wrap{max-height:calc(100vh - 390px)}}
+@media print{body *{visibility:hidden!important}.shipping-companies-workspace,.shipping-companies-workspace *{visibility:visible!important}.shipping-companies-workspace{position:absolute!important;inset:0!important;width:100%!important;background:#fff!important}.shipping-companies-toolbar,.shipping-companies-search,.shipping-companies-pagination,.shipping-row-actions,.shipping-companies-head .live-parties-icon{display:none!important}.shipping-companies-table-wrap{max-height:none!important;overflow:visible!important}.shipping-companies-table-wrap table{min-width:0!important;width:100%!important;font-size:9px!important}.shipping-companies-table-wrap th,.shipping-companies-table-wrap td{padding:4px!important}.shipping-companies-table-wrap thead{display:table-header-group!important}}
