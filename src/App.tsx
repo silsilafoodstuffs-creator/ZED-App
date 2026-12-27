@@ -341,7 +341,7 @@ function AppContent(){
  };
  const showQuickTasks=active!=="الملخص التنفيذي";
 
- return <ReferenceItemContext.Provider value={{referenceItem,useReferenceItem:selectReferenceItem,clearReferenceItem}}><div className="shell">
+ return <ReferenceItemContext.Provider value={{referenceItem,useReferenceItem:selectReferenceItem,clearReferenceItem}}><div className="shell mauve-dashboard-preview">
   <aside className={"sidebar"+(collapsed?" collapsed":"")+(mobileMenuOpen?" mobile-open":"")}>
    <div className="brand"><div className="brand-mark"><img src={ZED_LOGO_WHITE} alt="شعار زد"/></div><div className="brand-copy"><b>زد</b><span>ERP • BUSINESS OS</span><i>منظومة واحدة لإدارة أعمالك</i></div><button className="collapse" onClick={()=>{if(window.matchMedia("(max-width: 800px)").matches)setMobileMenuOpen(false);else setCollapsed(!collapsed)}} title={collapsed?"إظهار القوائم":"إخفاء القوائم"} aria-label={collapsed?"إظهار القوائم":"إخفاء القوائم"}>{collapsed?<PanelRightOpen size={18}/>:<PanelRightClose size={18}/>}</button></div>
    <div className="workspace"><div className="workspace-icon">س</div><div className="workspace-copy"><b>زد للتجارة</b><span>المقر الرئيسي · مصر</span></div><ChevronDown size={15}/></div>
