@@ -84,5 +84,5 @@ test("app ads: editing an existing slot updates the company-scoped row", async (
   await page.getByRole("button", { name: "نعم، حفظ التعديلات" }).click();
   await expect(page.getByText("تم حفظ الإعلان.")).toBeVisible();
   expect(updated).toMatchObject({ app_id: "app-1", brand_id: "brand-1", slot_no: 3 });
-  await expect(page.getByRole("cell", { name: "3" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "3", exact: true })).toBeVisible();
 });
