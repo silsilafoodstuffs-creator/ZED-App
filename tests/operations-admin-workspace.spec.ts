@@ -63,7 +63,7 @@ test("activity workspace is scoped to the platform company and owner can toggle 
   await expect(page.getByRole("heading", { name: "تشغيل النشاط" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "نشط" })).toBeVisible();
   await page.getByTitle("إيقاف النشاط").click();
-  await expect(page.getByRole("status")).toContainText("تم تحديث حالة النشاط");
+  await expect(page.locator('section[dir="rtl"] [role="status"]')).toContainText("تم تحديث حالة النشاط");
   expect(updateUrl).toContain(`platform_company_id=eq.${COMPANY_ID}`);
   await expect(page.getByTitle("تشغيل النشاط")).toBeVisible();
 });
@@ -110,7 +110,7 @@ test("activity review is read-only and renders the audit trail", async ({ page }
   await openScreen(page, "إعدادات عامة", "حركات", "مراجعة الحركات");
   await expect(page.getByRole("heading", { name: "مراجعة الحركات" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "تحديث بيانات" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "brand" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "brand", exact: true })).toBeVisible();
   expect(writes).toEqual([]);
 });
 
