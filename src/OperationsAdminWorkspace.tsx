@@ -7,6 +7,7 @@ const companyId = () => sessionStorage.getItem("zed-company-id") || "";
 const userId = () => sessionStorage.getItem("zed-user-id") || "";
 const role = () => (sessionStorage.getItem("zed-member-role") || "").toLowerCase();
 const canManage = () => ["owner", "admin"].includes(role());
+const canManageWorkspace = (row: Row) => canManage() && row.owner_user_id === userId();
 const dateTime = (v: any) => v ? new Date(v).toLocaleString("ar-EG") : "—";
 const jsonDownload = (name: string, value: unknown) => {
  const blob = new Blob(["\\uFEFF", JSON.stringify(value, null, 2)], { type: "application/json;charset=utf-8" });
@@ -28,9 +29,9 @@ export default function OperationsAdminWorkspace({ name }: { name: string }) {
   if (name === "مركز النشاط") {
    result = await supabase.from("activity_types").select("id,code,name,name_en,sort_order,is_active,show_in_app,created_at").order("sort_order").order("name");
   } else if (name === "تشغيل النشاط") {
-   result = await supabase.from("erp_business_workspaces").select("id,workspace_name,activity_type,account_kind,is_active,created_at,updated_at").eq("platform_company_id", company).order("created_at", { ascending: false }).limit(500);
+   result = await supabase.from("erp_business_workspaces").select("id,owner_user_id,workspace_name,activity_type,account_kind,is_active,created_at,updated_at").eq("platform_company_id", company).order("created_at", { ascending: false }).limit(500);
   } else if (name === "قائمة اعتماد القيود") {
-   result = await supabase.from("erp_journal_entries").select("id,entry_number_display,entry_number,entry_date,description,status,source_type,created_at").eq("company_id", company).in("status", ["pending", "pending_approval", "submitted"]).order("created_at", { ascending: false }).limit(500);
+   result = await supabase.from("erp_journal_entries").select("id,entry_number_display,entry_number,entry_date,description,status,source_type,created_at").eq("company_id", company).eq("status", "draft").order("created_at", { ascending: false }).limit(500);
   } else if (name === "مراجعة الحركات") {
    result = await supabase.from("erp_app_activity_log").select("id,app_id,actor_id,action,entity_type,entity_id,details,created_at").eq("company_id", company).order("created_at", { ascending: false }).limit(500);
   } else {
@@ -43,7 +44,7 @@ export default function OperationsAdminWorkspace({ name }: { name: string }) {
  useEffect(() => { void load(); }, [load]);
  const visible = useMemo(() => rows.filter(r => JSON.stringify(r).toLowerCase().includes(query.toLowerCase())), [rows, query]);
  const toggleWorkspace = async (row: Row) => {
-  if (!canManage() || !supabase) return;
+  if (!canManageWorkspace(row) || !supabase) return;
   if (!window.confirm((row.is_active ? "إيقاف" : "تشغيل") + " النشاط «" + row.workspace_name + "»؟")) return;
   setBusy(row.id); setError(""); setMessage("");
   const { error } = await supabase.from("erp_business_workspaces").update({ is_active: !row.is_active, updated_at: new Date().toISOString() }).eq("id", row.id).eq("platform_company_id", company);
@@ -112,7 +113,7 @@ export default function OperationsAdminWorkspace({ name }: { name: string }) {
    {visible.map((r,i)=><tr key={r.id} style={{borderTop:"1px solid #eee"}}>
     <td style={{padding:10}}>{i+1}</td>
     {name==="مركز النشاط"?<><td style={{padding:10}}>{r.code}</td><td style={{padding:10}}>{r.name}</td><td style={{padding:10}}>{r.sort_order}</td><td style={{padding:10}}>{r.is_active?"نشط":"غير نشط"}</td><td style={{padding:10}}>{r.show_in_app?"ظاهر":"مخفي"}</td></>:
-    name==="تشغيل النشاط"?<><td style={{padding:10}}>{r.workspace_name}</td><td style={{padding:10}}>{r.activity_type||"—"}</td><td style={{padding:10}}>{r.account_kind}</td><td style={{padding:10}}>{r.is_active?"نشط":"متوقف"}</td><td style={{padding:10}}>{dateTime(r.created_at)}</td><td style={{padding:10}}>{canManage()?<button onClick={()=>void toggleWorkspace(r)} disabled={!!busy} title={r.is_active?"إيقاف النشاط":"تشغيل النشاط"} style={{border:0,background:"transparent",color:r.is_active?"#a12622":"#176b35"}}><Power size={17}/></button>:"—"}</td></>:
+    name==="تشغيل النشاط"?<><td style={{padding:10}}>{r.workspace_name}</td><td style={{padding:10}}>{r.activity_type||"—"}</td><td style={{padding:10}}>{r.account_kind}</td><td style={{padding:10}}>{r.is_active?"نشط":"متوقف"}</td><td style={{padding:10}}>{dateTime(r.created_at)}</td><td style={{padding:10}}>{canManageWorkspace(r)?<button onClick={()=>void toggleWorkspace(r)} disabled={!!busy} title={r.is_active?"إيقاف النشاط":"تشغيل النشاط"} style={{border:0,background:"transparent",color:r.is_active?"#a12622":"#176b35"}}><Power size={17}/></button>:"—"}</td></>:
     name==="قائمة اعتماد القيود"?<><td style={{padding:10}}>{r.entry_number_display||r.entry_number}</td><td style={{padding:10}}>{r.entry_date}</td><td style={{padding:10}}>{r.description}</td><td style={{padding:10}}>{r.source_type}</td><td style={{padding:10}}>{r.status}</td><td style={{padding:10}}>{canManage()?<button onClick={()=>void approveEntry(r)} disabled={!!busy} style={{border:0,borderRadius:7,padding:"7px 10px",background:"#3E007D",color:"#fff"}}>{busy===r.id?"جارٍ الاعتماد":"اعتماد وترحيل"}</button>:"—"}</td></>:
     name==="مراجعة الحركات"?<><td style={{padding:10}}>{dateTime(r.created_at)}</td><td style={{padding:10}}>{r.action}</td><td style={{padding:10}}>{r.entity_type}</td><td style={{padding:10}}>{r.entity_id}</td><td style={{padding:10,maxWidth:280,whiteSpace:"pre-wrap"}}>{JSON.stringify(r.details||{})}</td></>:
     <><td style={{padding:10}}>{r.backup_id}</td><td style={{padding:10}}>{r.backup_type}</td><td style={{padding:10}}>{(r.selected_pages||[]).join("، ")}</td><td style={{padding:10}}>{r.record_count}</td><td style={{padding:10}}>{dateTime(r.created_at)}</td><td style={{padding:10}}><button onClick={()=>void downloadBackup(r)} disabled={!!busy} style={{border:0,background:"transparent",color:"#3E007D"}}><Download size={17}/></button></td></>}
