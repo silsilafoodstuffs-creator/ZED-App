@@ -70,6 +70,11 @@ test("first shipping company saves without a profile and always sends a non-null
   expect(rpc.saves[0].p_profile_id).toBeNull();
   expect(rpc.saves[0].p_classification).toBe("غير مصنف");
   await expect(page.getByText("شركة الاختبار الأولى", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "إضافة شركة شحن" }).click();
+  await page.getByRole("textbox", { name: "اسم الشركة *" }).fill("شركة الاختبار الأولى");
+  await page.getByRole("button", { name: "حفظ الشركة" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "مسجلة بالاسم نفسه" })).toBeVisible();
+  expect(rpc.saves).toHaveLength(1);
 });
 
 test("classification is a select and row actions open preview and edit flows", async ({ page }) => {
