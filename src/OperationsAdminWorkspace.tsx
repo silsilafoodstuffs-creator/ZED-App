@@ -66,8 +66,15 @@ export default function OperationsAdminWorkspace({ name }: { name: string }) {
   const tables = ["erp_company_settings", "erp_branches", "erp_journal_entries", "erp_journal_lines"];
   const payload: Record<string, Row[]> = {};
   for (const table of tables) {
-   const queryBuilder = supabase.from(table).select("*").eq("company_id", company).limit(1000);
-   const { data, error } = await queryBuilder;
+   if (table === "erp_journal_lines") {
+    const entryIds = (payload.erp_journal_entries || []).map(entry => entry.id);
+    if (!entryIds.length) { payload[table] = []; continue; }
+    const { data, error } = await supabase.from(table).select("*").in("entry_id", entryIds).limit(1000);
+    if (error) { setBusy(""); setError("توقف إنشاء النسخة عند " + table + ": " + error.message); return; }
+    payload[table] = data || [];
+    continue;
+   }
+   const { data, error } = await supabase.from(table).select("*").eq("company_id", company).limit(1000);
    if (error) { setBusy(""); setError("توقف إنشاء النسخة عند " + table + ": " + error.message); return; }
    payload[table] = data || [];
   }
