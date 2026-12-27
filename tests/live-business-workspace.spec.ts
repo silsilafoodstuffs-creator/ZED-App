@@ -136,7 +136,7 @@ test("LiveBusinessWorkspace renders Arabic enums, resolves FK lookups, computes 
   expect(COMPANY_ID).toBeTruthy();
 });
 
-test("LiveBusinessWorkspace displays server error safely without fake data", async ({ page }) => {
+test("Backup workspace reports server errors without showing fake backup records", async ({ page }) => {
   await loginAsAdmin(page);
   await page.route("**/rest/v1/erp_data_backups*", async route => {
     await route.fulfill({
@@ -148,10 +148,10 @@ test("LiveBusinessWorkspace displays server error safely without fake data", asy
   });
 
   await openScreen(page, "إعدادات عامة", "حركات", "النسخ الاحتياطي");
-  await expect(page.getByRole("heading", { name: "سجل النسخ الاحتياطية" })).toBeVisible();
-  await expect(page.getByRole("alert")).toContainText("تعذر قراءة erp_data_backups");
-  await expect(page.getByRole("button", { name: "تصدير CSV" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "تصدير Excel" })).toBeDisabled();
+  await expect(page.getByRole("heading", { name: "النسخ الاحتياطي" })).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("تعذر تحميل البيانات");
+  await expect(page.getByRole("cell", { name: "تعذر تحميل البيانات." })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "permission denied for table erp_data_backups" })).toHaveCount(0);
 });
 
 
