@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ExcelJS from "exceljs";
-import { Users, UserRoundCog, Tags, ShieldCheck, KeyRound, Search, Download, RefreshCw, LockKeyhole, Database, Pencil, Power, Plus, Save, X, UserRound, Building2, ClipboardCheck, Check, Ban } from "lucide-react";
+import { Users, UserRoundCog, Tags, ShieldCheck, KeyRound, Search, Download, RefreshCw, LockKeyhole, Database, Pencil, Power, Plus, Save, X, UserRound, Building2, ClipboardCheck, Check, Ban, GitBranch } from "lucide-react";
 import { supabase } from "./supabase";
 import "./UsersWorkspace.css";
 import EditDrawer from "./EditDrawer";
@@ -32,6 +32,7 @@ type UserForm = { user_code: string; name_ar: string; login_email: string; name_
 const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: "types", label: "أنواع المستخدمين", icon: UserRoundCog },
   { id: "users", label: "المستخدمين", icon: Users },
+  { id: "hierarchy", label: "التسلسل والأنشطة", icon: GitBranch },
   { id: "classes", label: "تصنيفات المستخدمين", icon: Tags },
   { id: "templates", label: "قوالب صلاحيات المستخدمين", icon: ShieldCheck },
   { id: "permissions", label: "صلاحيات المستخدمين", icon: KeyRound },
@@ -48,6 +49,7 @@ const emptyForm: UserForm = { user_code: "", name_ar: "", login_email: "", name_
 export default function UsersWorkspace({ initialTab = "users", managementMode = false }: { initialTab?: Tab; managementMode?: boolean }) {
   const companyId = sessionStorage.getItem("zed-company-id") || "";
   const [tab, setTab] = useState<Tab>(initialTab);
+  const [classTypeFilter, setClassTypeFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -177,7 +179,7 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
 
   const filteredUsers = users.filter(x => [x.user_code, x.name_ar, typeMap.get(x.user_type_id || "") || "", classMap.get(x.classification_id || "") || "", x.primary_activity_code || "", employeeMap.get(x.employee_id || "")?.full_name || ""].join(" ").toLowerCase().includes(query.toLowerCase()));
   const filteredTypes = types.filter(x => (x.type_code_display + " " + x.name_ar + " " + x.description).toLowerCase().includes(query.toLowerCase()));
-  const filteredClasses = classes.filter(x => (x.classification_code_display + " " + x.name_ar + " " + (typeMap.get(x.user_type_id) || "")).toLowerCase().includes(query.toLowerCase()));
+  const filteredClasses = classes.filter(x => (classTypeFilter === "all" || x.user_type_id === classTypeFilter) && (x.classification_code_display + " " + x.name_ar + " " + (typeMap.get(x.user_type_id) || "")).toLowerCase().includes(query.toLowerCase()));
   const filteredTemplates = templates.filter(x => (x.template_code_display + " " + x.name_ar).toLowerCase().includes(query.toLowerCase()));
   const filteredMatrix = matrix.filter(x => (x.menu_name + " " + x.submenu_name + " " + x.page_name + " " + (users.find(u => u.id === x.user_id || u.auth_user_id === x.user_id)?.name_ar || "")).toLowerCase().includes(query.toLowerCase()));
   const hierarchyTreeRows: Array<{ row: UserRow; depth: number; hasChildren: boolean }> = [];
@@ -1142,7 +1144,7 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
         <div className="users-actions">
           <button className="users-action secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={14} /> تحديث</button>
           <button className="users-action secondary" onClick={() => void exportExcel()}><Download size={14} /> تصدير Excel</button><button className="users-action secondary" onClick={exportCsv}><Download size={14} /> CSV</button><button className="users-action secondary" onClick={printUsers}><Download size={14} /> طباعة / PDF</button><button className="users-action secondary" onClick={() => importInputRef.current?.click()} disabled={saving || loading}><Plus size={14} /> استيراد Excel</button><input ref={importInputRef} type="file" accept=".xlsx" onChange={event => void importExcel(event)} hidden />
-          {tab === "users" && companyId && <button className="users-action primary" data-quick-action="add" onClick={openNew} disabled={!types.length}><Plus size={15} /> إضافة مستخدم</button>}{tab === "users" && <button className="users-action secondary" onClick={() => setTab("hierarchy")}><UserRound size={14}/> التسلسل والأنشطة</button>}{tab === "hierarchy" && <><button className="users-action secondary" onClick={() => setTab("users")}><Users size={14}/> العودة للمستخدمين</button><button className={hierarchyViewMode === "tree" ? "users-action primary" : "users-action secondary"} aria-pressed={hierarchyViewMode === "tree"} onClick={() => setHierarchyViewMode("tree")}>عرض شجري</button><button className={hierarchyViewMode === "table" ? "users-action primary" : "users-action secondary"} aria-pressed={hierarchyViewMode === "table"} onClick={() => setHierarchyViewMode("table")}>عرض جدولي</button><button className="users-action secondary" onClick={() => setExpandedHierarchyNodes(Object.fromEntries(filteredUsers.map(row => [row.id, true])))}>توسيع الكل</button><button className="users-action secondary" onClick={() => setExpandedHierarchyNodes(Object.fromEntries(filteredUsers.map(row => [row.id, false])))}>طي الكل</button></>}{["types","classes","templates"].includes(tab) && companyId && <button className="users-action primary" onClick={() => void addMasterRecord()} disabled={masterBusy}><Plus size={15} /> إضافة</button>}
+          {tab === "users" && companyId && <button className="users-action primary" data-quick-action="add" onClick={openNew} disabled={!types.length}><Plus size={15} /> إضافة مستخدم</button>}{tab === "hierarchy" && <><button className="users-action secondary" onClick={() => setTab("users")}><Users size={14}/> العودة للمستخدمين</button><button className={hierarchyViewMode === "tree" ? "users-action primary" : "users-action secondary"} aria-pressed={hierarchyViewMode === "tree"} onClick={() => setHierarchyViewMode("tree")}>عرض شجري</button><button className={hierarchyViewMode === "table" ? "users-action primary" : "users-action secondary"} aria-pressed={hierarchyViewMode === "table"} onClick={() => setHierarchyViewMode("table")}>عرض جدولي</button><button className="users-action secondary" onClick={() => setExpandedHierarchyNodes(Object.fromEntries(filteredUsers.map(row => [row.id, true])))}>توسيع الكل</button><button className="users-action secondary" onClick={() => setExpandedHierarchyNodes(Object.fromEntries(filteredUsers.map(row => [row.id, false])))}>طي الكل</button></>}{["types","classes","templates"].includes(tab) && companyId && <button className="users-action primary" onClick={() => void addMasterRecord()} disabled={masterBusy}><Plus size={15} /> إضافة</button>}
         </div>
       </div>
       <div className="users-filters">
@@ -1173,6 +1175,7 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
         </div>
       </section>}
       <div className="users-table-scroll">
+        {tab === "classes" && <div className="users-classification-type-tabs" role="group" aria-label="تصفية التصنيفات حسب نوع المستخدم"><button type="button" className={classTypeFilter === "all" ? "active" : ""} onClick={() => setClassTypeFilter("all")}>كل الأنواع <em>{classes.length}</em></button>{types.map(type => <button type="button" key={type.id} className={classTypeFilter === type.id ? "active" : ""} onClick={() => setClassTypeFilter(type.id)}>{type.name_ar}{!type.is_active ? " (موقوف)" : ""}<em>{classes.filter(row => row.user_type_id === type.id).length}</em></button>)}</div>}
         {tab === "registration" ? <table className="users-data-grid"><thead><tr><th>م</th><th>تاريخ الطلب</th><th>اسم مقدم الطلب</th><th>البريد الإلكتروني</th><th>الهاتف</th><th>نوع الطلب</th><th>النشاط</th><th>نوع المستخدم</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>
           {registrationRequests.filter(row => [row.request_name,row.requester_email,row.requester_phone,row.requested_user_type_name,row.requested_activity_name||"",row.requested_activity_code||""].join(" ").toLowerCase().includes(query.toLowerCase())).map((row, index) => {
             const ownerCanDecide = row.status === "pending_owner" && row.owner_user_id === currentUserId;
