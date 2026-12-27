@@ -1,0 +1,100 @@
+import { expect, test, type Page } from "@playwright/test";
+import { loginAsAdmin } from "./helpers/auth";
+
+const corsHeaders = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
+  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, accept, accept-profile, content-profile, prefer, range, range-unit, x-upsert",
+  "access-control-expose-headers": "content-range, x-total-count"
+};
+
+async function openShippingCompanies(page: Page) {
+  const group = page.locator(".nav-main-toggle").filter({ hasText: "إعدادات عامة" }).first();
+  if ((await group.getAttribute("aria-expanded")) !== "true") await group.click();
+  const section = page.locator(".nav-group").filter({ hasText: "إعدادات عامة" })
+    .locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).first();
+  if ((await section.getAttribute("aria-expanded")) !== "true") await section.click();
+  await page.locator(".nav-item").filter({ hasText: /^شركات الشحن$/ }).first().click();
+}
+
+function installShippingRpc(page: Page) {
+  let rows: any[] = [];
+  const saves: Array<Record<string, unknown>> = [];
+  page.route("**/rest/v1/rpc/admin_list_shipping_companies_with_availability", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", headers: corsHeaders, body: JSON.stringify(rows) });
+  });
+  page.route("**/rest/v1/rpc/admin_save_shipping_company_with_availability", async route => {
+    const payload = route.request().postDataJSON() as Record<string, unknown>;
+    saves.push(payload);
+    const id = String(payload.p_company_id || "shipping-" + (rows.length + 1));
+    const record = {
+      id, profile_id: payload.p_profile_id ?? null, name: payload.p_name, phone: payload.p_phone ?? null,
+      is_active: payload.p_is_active, classification: payload.p_classification,
+      governorate: payload.p_governorate ?? null, district: payload.p_district ?? null,
+      minimum_invoice: payload.p_minimum_invoice ?? null, maximum_invoice: payload.p_maximum_invoice ?? null,
+      minimum_cartons: payload.p_minimum_cartons ?? null, maximum_cartons: payload.p_maximum_cartons ?? null,
+      pricing_method: payload.p_pricing_method, is_suspended: payload.p_is_suspended,
+      suspension_ends_at: payload.p_suspension_ends_at ?? null, show_in_app: payload.p_show_in_app
+    };
+    rows = payload.p_company_id ? rows.map(row => row.id === id ? record : row) : [...rows, record];
+    await route.fulfill({ status: 200, contentType: "application/json", headers: corsHeaders, body: JSON.stringify(record) });
+  });
+  return { get rows() { return rows; }, saves };
+}
+
+test("shipping companies hides only the global quick-task strip", async ({ page }) => {
+  await loginAsAdmin(page);
+  await openShippingCompanies(page);
+  await expect(page.getByRole("navigation", { name: "المهام السريعة" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "إضافة شركة شحن" })).toBeVisible();
+});
+
+test("first shipping company saves without a profile and always sends a non-null classification", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.unroute("**/rest/v1/**");
+  const rpc = installShippingRpc(page);
+  await openShippingCompanies(page);
+  await page.getByRole("button", { name: "إضافة شركة شحن" }).click();
+  await page.getByLabel("اسم الشركة *").fill("شركة الاختبار الأولى");
+  await page.getByRole("button", { name: "حفظ" }).click();
+  await expect.poll(() => rpc.saves.length).toBe(1);
+  expect(rpc.saves[0].p_profile_id).toBeNull();
+  expect(rpc.saves[0].p_classification).toBe("غير مصنف");
+  await expect(page.getByText("شركة الاختبار الأولى", { exact: true })).toBeVisible();
+});
+
+test("classification is a select and row actions open preview and edit confirmation-safe flows", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.unroute("**/rest/v1/**");
+  const rpc = installShippingRpc(page);
+  rpc.rows.push({
+    id: "shipping-1", profile_id: null, name: "شركة النيل للشحن", phone: "01000000000",
+    is_active: true, classification: "محلي", governorate: "القاهرة", district: "مدينة نصر",
+    minimum_invoice: 100, maximum_invoice: 5000, minimum_cartons: 1, maximum_cartons: 20,
+    pricing_method: "by_cartons", is_suspended: false, suspension_ends_at: null, show_in_app: true
+  });
+  await openShippingCompanies(page);
+  await page.getByRole("button", { name: "معاينة شركة النيل للشحن" }).click();
+  await expect(page.getByRole("dialog", { name: /معاينة شركة الشحن/ })).toBeVisible();
+  await expect(page.getByText("شركة النيل للشحن", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "إغلاق المعاينة" }).click();
+  await page.getByRole("button", { name: "تعديل شركة النيل للشحن" }).click();
+  await expect(page.locator("select[name='classification']")).toBeVisible();
+  await expect(page.locator("select[name='classification'] option", { hasText: "محلي" })).toHaveCount(1);
+});
+
+test("shipping toolbar exports a real XLSX and exposes print and PDF actions", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.unroute("**/rest/v1/**");
+  installShippingRpc(page);
+  await openShippingCompanies(page);
+  await expect(page.getByRole("button", { name: "استيراد Excel" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "تصدير Excel" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "طباعة" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "PDF" })).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "تصدير Excel" }).click()
+  ]);
+  expect(download.suggestedFilename()).toMatch(/\.xlsx$/i);
+});
