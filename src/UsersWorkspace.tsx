@@ -604,10 +604,14 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
       } else if (tab === "classes") {
         const activeTypes = types.filter(x => x.is_active);
         if (!activeTypes.length) throw new Error("أنشئ نوع مستخدم نشطًا أولًا.");
-        const typeChoice = window.prompt("اكتب رقم نوع المستخدم:\n" + activeTypes.map((x,i) => (i+1)+". "+x.name_ar).join("\n"));
-        if (!typeChoice) return;
-        const type = activeTypes[Number(typeChoice)-1];
-        if (!type) throw new Error("اختيار نوع المستخدم غير صحيح.");
+        const filteredType = classTypeFilter === "all" ? null : activeTypes.find(x => x.id === classTypeFilter) || null;
+        let type = filteredType;
+        if (!type) {
+          const typeChoice = window.prompt("اكتب رقم نوع المستخدم:\n" + activeTypes.map((x,i) => (i+1)+". "+x.name_ar).join("\n"));
+          if (!typeChoice) return;
+          type = activeTypes[Number(typeChoice)-1];
+        }
+        if (!type) throw new Error("اختيار نوع المستخدم غير صحيح أو النوع المحدد غير نشط.");
         const name = window.prompt("اسم التصنيف بالعربية");
         if (!name?.trim()) return;
         const { error } = await supabase.from("erp_user_classifications").insert({ company_id: companyId, user_type_id: type.id, name_ar: name.trim(), is_active: true, show_in_app: true });
@@ -1144,7 +1148,7 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
         <div className="users-actions">
           <button className="users-action secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={14} /> تحديث</button>
           <button className="users-action secondary" onClick={() => void exportExcel()}><Download size={14} /> تصدير Excel</button><button className="users-action secondary" onClick={exportCsv}><Download size={14} /> CSV</button><button className="users-action secondary" onClick={printUsers}><Download size={14} /> طباعة / PDF</button><button className="users-action secondary" onClick={() => importInputRef.current?.click()} disabled={saving || loading}><Plus size={14} /> استيراد Excel</button><input ref={importInputRef} type="file" accept=".xlsx" onChange={event => void importExcel(event)} hidden />
-          {tab === "users" && companyId && <button className="users-action primary" data-quick-action="add" onClick={openNew} disabled={!types.length}><Plus size={15} /> إضافة مستخدم</button>}{tab === "hierarchy" && <><button className="users-action secondary" onClick={() => setTab("users")}><Users size={14}/> العودة للمستخدمين</button><button className={hierarchyViewMode === "tree" ? "users-action primary" : "users-action secondary"} aria-pressed={hierarchyViewMode === "tree"} onClick={() => setHierarchyViewMode("tree")}>عرض شجري</button><button className={hierarchyViewMode === "table" ? "users-action primary" : "users-action secondary"} aria-pressed={hierarchyViewMode === "table"} onClick={() => setHierarchyViewMode("table")}>عرض جدولي</button><button className="users-action secondary" onClick={() => setExpandedHierarchyNodes(Object.fromEntries(filteredUsers.map(row => [row.id, true])))}>توسيع الكل</button><button className="users-action secondary" onClick={() => setExpandedHierarchyNodes(Object.fromEntries(filteredUsers.map(row => [row.id, false])))}>طي الكل</button></>}{["types","classes","templates"].includes(tab) && companyId && <button className="users-action primary" onClick={() => void addMasterRecord()} disabled={masterBusy}><Plus size={15} /> إضافة</button>}
+          {tab === "users" && companyId && <button className="users-action primary" data-quick-action="add" onClick={openNew} disabled={!types.length}><Plus size={15} /> إضافة مستخدم</button>}{tab === "users" && <button className="users-action secondary" onClick={() => setTab("hierarchy")}><UserRound size={14}/> التسلسل والأنشطة</button>}{tab === "hierarchy" && <><button className="users-action secondary" onClick={() => setTab("users")}><Users size={14}/> العودة للمستخدمين</button><button className={hierarchyViewMode === "tree" ? "users-action primary" : "users-action secondary"} aria-pressed={hierarchyViewMode === "tree"} onClick={() => setHierarchyViewMode("tree")}>عرض شجري</button><button className={hierarchyViewMode === "table" ? "users-action primary" : "users-action secondary"} aria-pressed={hierarchyViewMode === "table"} onClick={() => setHierarchyViewMode("table")}>عرض جدولي</button><button className="users-action secondary" onClick={() => setExpandedHierarchyNodes(Object.fromEntries(filteredUsers.map(row => [row.id, true])))}>توسيع الكل</button><button className="users-action secondary" onClick={() => setExpandedHierarchyNodes(Object.fromEntries(filteredUsers.map(row => [row.id, false])))}>طي الكل</button></>}{["types","classes","templates"].includes(tab) && companyId && <button className="users-action primary" onClick={() => void addMasterRecord()} disabled={masterBusy}><Plus size={15} /> إضافة</button>}
         </div>
       </div>
       <div className="users-filters">
