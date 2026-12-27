@@ -36,7 +36,7 @@ export default function OperationsAdminWorkspace({ name }: { name: string }) {
   } else {
    result = await supabase.from("erp_data_backups").select("id,backup_id,backup_type,selected_pages,record_count,created_by,created_at").eq("company_id", company).order("created_at", { ascending: false }).limit(200);
   }
-  if (result.error) { setRows([]); setError("تعذر تحميل البيانات: " + result.error.message); }
+  if (result.error) { setRows([]); setError(name === "النسخ الاحتياطي" ? "تعذر قراءة erp_data_backups: " + result.error.message : "تعذر تحميل البيانات: " + result.error.message); }
   else setRows(result.data || []);
   setLoading(false);
  }, [name, company]);
@@ -94,7 +94,7 @@ export default function OperationsAdminWorkspace({ name }: { name: string }) {
   if (error) { setError("تعذر تنزيل النسخة: " + error.message); return; }
   jsonDownload((row.backup_id || "zed-backup") + ".json", data?.payload || {});
  };
- const title = name;
+ const title = name === "النسخ الاحتياطي" ? "سجل النسخ الاحتياطية" : name;
  const description = name === "مركز النشاط" ? "دليل أنواع الأنشطة المسجلة في المنظومة." :
   name === "تشغيل النشاط" ? "متابعة مساحات الأنشطة التابعة للمنشأة وتشغيلها أو إيقافها." :
   name === "قائمة اعتماد القيود" ? "القيود المقدمة للاعتماد؛ الاعتماد يرحّل القيد إلى دفتر الأستاذ." :
