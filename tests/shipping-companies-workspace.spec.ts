@@ -91,7 +91,7 @@ test("classification is a select and row actions open preview and edit flows", a
   await openShippingCompanies(page);
   await page.getByRole("button", { name: "معاينة شركة النيل للشحن" }).click();
   await expect(page.getByRole("dialog", { name: "معاينة شركة الشحن" })).toBeVisible();
-  await expect(page.getByText("شركة النيل للشحن", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "معاينة شركة الشحن" }).getByText("شركة النيل للشحن", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "إغلاق المعاينة" }).click();
   await page.getByRole("button", { name: "تعديل شركة النيل للشحن" }).click();
   await expect(page.locator("select[name='classification']")).toBeVisible();
