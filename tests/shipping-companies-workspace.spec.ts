@@ -95,7 +95,7 @@ test("classification is a select and row actions open preview and edit flows", a
   await page.getByRole("button", { name: "إغلاق المعاينة" }).click();
   await page.getByRole("button", { name: "تعديل شركة النيل للشحن" }).click();
   await expect(page.locator("select[name='classification']")).toBeVisible();
-  await expect(page.locator("select[name='classification'] option", { hasText: "محلي" })).toHaveCount(1);
+  await expect(page.locator("datalist#shipping-company-classifications option[value='محلي']")).toHaveCount(1);
   await page.getByLabel("رقم الهاتف").fill("01222222222");
   await page.getByRole("button", { name: "حفظ التعديلات" }).click();
   await expect.poll(() => rpc.saves.length).toBe(1);
