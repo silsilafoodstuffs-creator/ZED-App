@@ -112,3 +112,23 @@ test("shipping toolbar exports a real XLSX and exposes print and PDF actions", a
   ]);
   expect(download.suggestedFilename()).toMatch(/\.xlsx$/i);
 });
+
+test("delete confirmation safely deactivates the row without attempting an RLS-protected DELETE", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.unroute("**/rest/v1/**");
+  const rpc = installShippingRpc(page);
+  rpc.seed([{
+    id: "shipping-1", profile_id: null, name: "شركة مرتبطة", phone: null,
+    is_active: true, classification: "غير مصنف", governorate: null, district: null,
+    minimum_invoice: null, maximum_invoice: null, minimum_cartons: null, maximum_cartons: null,
+    pricing_method: "fixed_area", is_suspended: false, suspension_ends_at: null, show_in_app: true
+  }]);
+  await openShippingCompanies(page);
+  await page.getByRole("button", { name: "حذف شركة مرتبطة" }).click();
+  await expect(page.getByRole("alertdialog", { name: "تأكيد حذف شركة الشحن" })).toBeVisible();
+  await page.getByRole("button", { name: "نعم، حذف الشركة" }).click();
+  await expect.poll(() => rpc.saves.length).toBe(1);
+  expect(rpc.saves[0].p_is_active).toBe(false);
+  expect(rpc.saves[0].p_show_in_app).toBe(false);
+  await expect(page.getByText("شركة مرتبطة", { exact: true })).toBeVisible();
+});
