@@ -54,7 +54,7 @@ test("activity workspace is scoped to the platform company and owner can toggle 
       return route.fulfill({ status: 204, headers: cors, body: "" });
     }
     return route.fulfill(reply([{
-      id: "workspace-1", workspace_name: "نشاط اختبار", activity_type: "مواد غذائية",
+      id: "workspace-1", owner_user_id: "f5fcb7b2-b76d-4098-b0b1-3e37ea8e07c4", workspace_name: "نشاط اختبار", activity_type: "مواد غذائية",
       account_kind: "supplier", is_active: active, created_at: "2026-12-20T10:00:00Z",
       updated_at: "2026-12-20T10:00:00Z", platform_company_id: COMPANY_ID
     }]));
@@ -78,7 +78,7 @@ test("journal approval calls the posting RPC only after explicit confirmation", 
     return route.fulfill(reply(pending ? [{
       id: "journal-pending-1", entry_number_display: "JE-TEST-01",
       entry_date: "2026-12-20", description: "قيد اختبار آلي",
-      source_type: "manual", status: "pending", created_at: "2026-12-20T10:00:00Z"
+      source_type: "manual", status: "draft", created_at: "2026-12-20T10:00:00Z"
     }] : []));
   });
   await page.route("**/rest/v1/rpc/erp_post_journal_entry", async route => {
