@@ -73,7 +73,7 @@ test("first shipping company saves without a profile and always sends a non-null
   await page.getByRole("button", { name: "إضافة شركة شحن" }).click();
   await page.getByRole("textbox", { name: "اسم الشركة *" }).fill("شركة الاختبار الأولى");
   await page.getByRole("button", { name: "حفظ الشركة" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "مسجلة بالاسم نفسه" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "مسجلة بالاسم نفسه" }).first()).toBeVisible();
   expect(rpc.saves).toHaveLength(1);
 });
 
