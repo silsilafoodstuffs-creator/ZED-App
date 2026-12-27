@@ -18,12 +18,18 @@ test("users workspace displays the requested tab order and user management contr
   expect(tabLabels).toEqual([
     "أنواع المستخدمين",
     "المستخدمين",
+    "التسلسل والأنشطة",
     "تصنيفات المستخدمين",
     "قوالب صلاحيات المستخدمين",
     "صلاحيات المستخدمين",
     "طلبات التسجيل"
   ]);
   await expect(page.locator(".users-list-panel h3")).toHaveText("المستخدمين");
+  await page.locator(".users-tabs button").filter({ hasText: "تصنيفات المستخدمين" }).click();
+  await expect(page.locator(".users-classification-type-tabs")).toBeVisible();
+  await expect(page.locator(".users-classification-type-tabs button").first()).toContainText("كل الأنواع");
+  await page.locator(".users-classification-type-tabs button").first().click();
+  await page.locator(".users-tabs button").filter({ hasText: "المستخدمين" }).click();
   await expect(page.locator(".users-data-grid tbody tr")).toHaveCount(3);
   await expect(page.locator(".users-data-grid tbody")).toContainText("حساب خارجي");
   await expect(page.locator(".users-data-grid tbody")).toContainText("مالك المنشأة");
