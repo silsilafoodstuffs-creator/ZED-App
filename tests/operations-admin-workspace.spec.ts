@@ -90,7 +90,7 @@ test("journal approval calls the posting RPC only after explicit confirmation", 
   await expect(page.getByRole("heading", { name: "قائمة اعتماد القيود" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "JE-TEST-01" })).toBeVisible();
   await page.getByRole("button", { name: "اعتماد وترحيل" }).click();
-  await expect(page.getByRole("status")).toContainText("تم اعتماد وترحيل القيد");
+  await expect(page.getByText("تم اعتماد وترحيل القيد.", { exact: true })).toBeVisible();
   expect(postedEntry).toBe("journal-pending-1");
   await expect(page.getByText("لا توجد سجلات مطابقة.")).toBeVisible();
 });
@@ -150,7 +150,7 @@ test("backup creates a company-scoped operational JSON snapshot and can download
     page.waitForEvent("download"),
     page.getByRole("button", { name: "إنشاء نسخة تشغيلية" }).click()
   ]);
-  await expect(page.getByRole("status")).toContainText("تم إنشاء نسخة تشغيلية مختارة");
+  await expect(page.getByText(/تم إنشاء نسخة تشغيلية مختارة/)).toBeVisible();
   expect(download.suggestedFilename()).toMatch(/^ZED-.*\.json$/);
   expect(storedBackup?.company_id).toBe(COMPANY_ID);
   expect(storedBackup?.record_count).toBe(4);
