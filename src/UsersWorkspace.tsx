@@ -945,8 +945,8 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
       headers = ["الكود", "نوع المستخدم", "الوصف", "الحالة", "يظهر عند الدخول"];
       rows = filteredTypes.map(x => [x.type_code_display, x.name_ar, x.description || "", x.is_active ? "نشط" : "موقوف", x.show_at_login ? "نعم" : "لا"]);
     } else if (tab === "classes") {
-      headers = ["الكود", "التصنيف", "نوع المستخدم", "الحالة", "يظهر في التطبيق"];
-      rows = filteredClasses.map(x => [x.classification_code_display, x.name_ar, typeMap.get(x.user_type_id) || "", x.is_active ? "نشط" : "موقوف", x.show_in_app ? "نعم" : "لا"]);
+      headers = ["الكود", "التصنيف", "الاسم الإنجليزي", "نوع المستخدم", "الحالة", "يظهر في التطبيق"];
+      rows = filteredClasses.map(x => [x.classification_code_display, x.name_ar, x.name_en || "", typeMap.get(x.user_type_id) || "", x.is_active ? "نشط" : "موقوف", x.show_in_app ? "نعم" : "لا"]);
     } else if (tab === "templates") {
       headers = ["الكود", "القالب", "عدد القواعد", "الحالة"];
       rows = filteredTemplates.map(x => [x.template_code_display, x.name_ar, rules.filter(r => r.template_id === x.id).length, x.is_active ? "نشط" : "موقوف"]);
@@ -1012,7 +1012,7 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
           const typeName = read(row, "نوع المستخدم");
           const type = types.find(item => item.name_ar === typeName);
           if (!type) { skipped++; continue; }
-          const { error } = await supabase.from("erp_user_classifications").insert({ company_id: companyId, user_type_id: type.id, name_ar: name, is_active: activeValue(read(row, "الحالة")), show_in_app: activeValue(read(row, "يظهر في التطبيق")) });
+          const { error } = await supabase.from("erp_user_classifications").insert({ company_id: companyId, user_type_id: type.id, name_ar: name, name_en: read(row, "الاسم الإنجليزي", "الاسم بالإنجليزية") || null, is_active: activeValue(read(row, "الحالة")), show_in_app: activeValue(read(row, "يظهر في التطبيق")) });
           if (error) throw error;
         } else if (tab === "templates") {
           const { error } = await supabase.from("erp_permission_templates").insert({ company_id: companyId, name_ar: name, is_active: activeValue(read(row, "الحالة")) });
@@ -1065,8 +1065,8 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
       headers = ["الكود", "نوع المستخدم", "الوصف", "الحالة"];
       rows = filteredTypes.map(x => [x.type_code_display, x.name_ar, x.description || "", x.is_active ? "نشط" : "موقوف"]);
     } else if (tab === "classes") {
-      headers = ["الكود", "التصنيف", "نوع المستخدم", "الحالة"];
-      rows = filteredClasses.map(x => [x.classification_code_display, x.name_ar, typeMap.get(x.user_type_id) || "", x.is_active ? "نشط" : "موقوف"]);
+      headers = ["الكود", "التصنيف", "الاسم الإنجليزي", "نوع المستخدم", "الحالة"];
+      rows = filteredClasses.map(x => [x.classification_code_display, x.name_ar, x.name_en || "", typeMap.get(x.user_type_id) || "", x.is_active ? "نشط" : "موقوف"]);
     } else if (tab === "templates") {
       headers = ["الكود", "القالب", "عدد القواعد", "الحالة"];
       rows = filteredTemplates.map(x => [x.template_code_display, x.name_ar, String(rules.filter(r => r.template_id === x.id).length), x.is_active ? "نشط" : "موقوف"]);
