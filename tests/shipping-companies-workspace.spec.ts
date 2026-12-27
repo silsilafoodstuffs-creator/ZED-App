@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import ExcelJS from "exceljs";
 import { loginAsAdmin } from "./helpers/auth";
 
 const corsHeaders = {
@@ -95,6 +96,11 @@ test("classification is a select and row actions open preview and edit flows", a
   await page.getByRole("button", { name: "تعديل شركة النيل للشحن" }).click();
   await expect(page.locator("select[name='classification']")).toBeVisible();
   await expect(page.locator("select[name='classification'] option", { hasText: "محلي" })).toHaveCount(1);
+  await page.getByLabel("رقم الهاتف").fill("01222222222");
+  await page.getByRole("button", { name: "حفظ التعديلات" }).click();
+  await expect.poll(() => rpc.saves.length).toBe(1);
+  expect(rpc.saves[0].p_company_id).toBe("shipping-1");
+  expect(rpc.saves[0].p_phone).toBe("01222222222");
 });
 
 test("shipping toolbar exports a real XLSX and exposes print and PDF actions", async ({ page }) => {
@@ -136,4 +142,25 @@ test("delete confirmation safely deactivates the row without attempting an RLS-p
   expect(rpc.saves[0].p_is_active).toBe(false);
   expect(rpc.saves[0].p_show_in_app).toBe(false);
   await expect(page.getByText("شركة مرتبطة", { exact: true })).toBeVisible();
+});
+
+test("Excel import validates the workbook, confirms, and saves its company rows", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.unroute("**/rest/v1/**");
+  const rpc = installShippingRpc(page);
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("شركات الشحن");
+  sheet.addRow(["اسم الشركة", "الهاتف", "التصنيف", "المحافظة", "المنطقة"]);
+  sheet.addRow(["شركة مستوردة", "01111111111", "غير مصنف", "الجيزة", "الدقي"]);
+  const buffer = await workbook.xlsx.writeBuffer();
+  await openShippingCompanies(page);
+  const chooserPromise = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "استيراد Excel" }).click();
+  const chooser = await chooserPromise;
+  await chooser.setFiles({ name: "shipping-companies.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer });
+  await expect(page.getByRole("alertdialog", { name: "تأكيد استيراد Excel" })).toBeVisible();
+  await page.getByRole("button", { name: "نعم، استيراد البيانات" }).click();
+  await expect.poll(() => rpc.saves.length).toBe(1);
+  expect(rpc.saves[0].p_name).toBe("شركة مستوردة");
+  await expect(page.getByText("شركة مستوردة", { exact: true })).toBeVisible();
 });
