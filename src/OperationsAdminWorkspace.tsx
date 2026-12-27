@@ -49,7 +49,7 @@ export default function OperationsAdminWorkspace({ name }: { name: string }) {
   const { error } = await supabase.from("erp_business_workspaces").update({ is_active: !row.is_active, updated_at: new Date().toISOString() }).eq("id", row.id).eq("platform_company_id", company);
   setBusy("");
   if (error) setError("تعذر تغيير حالة النشاط: " + error.message);
-  else { setMessage("تم تحديث حالة النشاط."); await load(); }
+  else { await load(); setMessage("تم تحديث حالة النشاط."); }
  };
  const approveEntry = async (row: Row) => {
   if (!canManage() || !supabase) return;
@@ -58,7 +58,7 @@ export default function OperationsAdminWorkspace({ name }: { name: string }) {
   const { error } = await supabase.rpc("erp_post_journal_entry", { p_entry_id: row.id });
   setBusy("");
   if (error) setError("تعذر اعتماد القيد: " + error.message);
-  else { setMessage("تم اعتماد وترحيل القيد."); await load(); }
+  else { await load(); setMessage("تم اعتماد وترحيل القيد."); }
  };
  const createBackup = async () => {
   if (!supabase || !company || !canManage()) { setError("إنشاء النسخ الاحتياطية متاح لمالك المنشأة أو مدير النظام فقط."); return; }
@@ -85,8 +85,8 @@ export default function OperationsAdminWorkspace({ name }: { name: string }) {
   setBusy("");
   if (error) { setError("تعذر حفظ النسخة في قاعدة زد: " + error.message); return; }
   jsonDownload(backupId + ".json", backup);
-  setMessage("تم إنشاء نسخة تشغيلية مختارة وحفظها في قاعدة زد، كما تم تنزيل ملف JSON. هذه ليست نسخة كاملة من كل جداول المنشأة.");
   await load();
+  setMessage("تم إنشاء نسخة تشغيلية مختارة وحفظها في قاعدة زد، كما تم تنزيل ملف JSON. هذه ليست نسخة كاملة من كل جداول المنشأة.");
  };
  const downloadBackup = async (row: Row) => {
   if (!supabase) return;
