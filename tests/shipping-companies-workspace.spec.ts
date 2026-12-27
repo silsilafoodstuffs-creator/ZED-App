@@ -20,10 +20,19 @@ async function openShippingCompanies(page: Page) {
 function installShippingRpc(page: Page) {
   let rows: any[] = [];
   const saves: Array<Record<string, unknown>> = [];
+  const preflight = async (route: any) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return true;
+    }
+    return false;
+  };
   page.route("**/rest/v1/rpc/admin_list_shipping_companies_with_availability", async route => {
+    if (await preflight(route)) return;
     await route.fulfill({ status: 200, contentType: "application/json", headers: corsHeaders, body: JSON.stringify(rows) });
   });
   page.route("**/rest/v1/rpc/admin_save_shipping_company_with_availability", async route => {
+    if (await preflight(route)) return;
     const payload = route.request().postDataJSON() as Record<string, unknown>;
     saves.push(payload);
     const id = String(payload.p_company_id || "shipping-" + (rows.length + 1));
@@ -39,7 +48,7 @@ function installShippingRpc(page: Page) {
     rows = payload.p_company_id ? rows.map(row => row.id === id ? record : row) : [...rows, record];
     await route.fulfill({ status: 200, contentType: "application/json", headers: corsHeaders, body: JSON.stringify(record) });
   });
-  return { get rows() { return rows; }, saves };
+  return { get rows() { return rows; }, saves, seed(value: any[]) { rows = value; } };
 }
 
 test("shipping companies hides only the global quick-task strip", async ({ page }) => {
@@ -55,27 +64,27 @@ test("first shipping company saves without a profile and always sends a non-null
   const rpc = installShippingRpc(page);
   await openShippingCompanies(page);
   await page.getByRole("button", { name: "إضافة شركة شحن" }).click();
-  await page.getByLabel("اسم الشركة *").fill("شركة الاختبار الأولى");
-  await page.getByRole("button", { name: "حفظ" }).click();
+  await page.getByRole("textbox", { name: "اسم الشركة *" }).fill("شركة الاختبار الأولى");
+  await page.getByRole("button", { name: "حفظ الشركة" }).click();
   await expect.poll(() => rpc.saves.length).toBe(1);
   expect(rpc.saves[0].p_profile_id).toBeNull();
   expect(rpc.saves[0].p_classification).toBe("غير مصنف");
   await expect(page.getByText("شركة الاختبار الأولى", { exact: true })).toBeVisible();
 });
 
-test("classification is a select and row actions open preview and edit confirmation-safe flows", async ({ page }) => {
+test("classification is a select and row actions open preview and edit flows", async ({ page }) => {
   await loginAsAdmin(page);
   await page.unroute("**/rest/v1/**");
   const rpc = installShippingRpc(page);
-  rpc.rows.push({
+  rpc.seed([{
     id: "shipping-1", profile_id: null, name: "شركة النيل للشحن", phone: "01000000000",
     is_active: true, classification: "محلي", governorate: "القاهرة", district: "مدينة نصر",
     minimum_invoice: 100, maximum_invoice: 5000, minimum_cartons: 1, maximum_cartons: 20,
     pricing_method: "by_cartons", is_suspended: false, suspension_ends_at: null, show_in_app: true
-  });
+  }]);
   await openShippingCompanies(page);
   await page.getByRole("button", { name: "معاينة شركة النيل للشحن" }).click();
-  await expect(page.getByRole("dialog", { name: /معاينة شركة الشحن/ })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "معاينة شركة الشحن" })).toBeVisible();
   await expect(page.getByText("شركة النيل للشحن", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "إغلاق المعاينة" }).click();
   await page.getByRole("button", { name: "تعديل شركة النيل للشحن" }).click();
@@ -86,15 +95,20 @@ test("classification is a select and row actions open preview and edit confirmat
 test("shipping toolbar exports a real XLSX and exposes print and PDF actions", async ({ page }) => {
   await loginAsAdmin(page);
   await page.unroute("**/rest/v1/**");
-  installShippingRpc(page);
+  const rpc = installShippingRpc(page);
+  rpc.seed([{
+    id: "shipping-1", profile_id: null, name: "شركة النيل للشحن", phone: "01000000000",
+    is_active: true, classification: "محلي", governorate: "القاهرة", district: "مدينة نصر",
+    minimum_invoice: 100, maximum_invoice: 5000, minimum_cartons: 1, maximum_cartons: 20,
+    pricing_method: "by_cartons", is_suspended: false, suspension_ends_at: null, show_in_app: true
+  }]);
   await openShippingCompanies(page);
-  await expect(page.getByRole("button", { name: "استيراد Excel" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "تصدير Excel" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "طباعة" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "PDF" })).toBeVisible();
+  for (const name of ["استيراد Excel", "تصدير Excel", "طباعة", "PDF"]) {
+    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+  }
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "تصدير Excel" }).click()
+    page.getByRole("button", { name: "تصدير Excel", exact: true }).click()
   ]);
   expect(download.suggestedFilename()).toMatch(/\.xlsx$/i);
 });
