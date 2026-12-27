@@ -34,11 +34,12 @@ test("app ads: add and delete an ad slot", async ({ page }) => {
   if ((await sub.getAttribute("aria-expanded")) !== "true") await sub.click();
   await page.locator(".nav-item").filter({ hasText: "إعلانات التطبيق" }).first().click();
 
-  await page.getByRole("button", { name: "إضافة إعلان" }).click();
-  await page.getByLabel("التطبيق").selectOption("app-1");
-  await page.getByLabel("البراند").selectOption("brand-1");
-  await page.getByLabel("موضع الإعلان").fill("2");
+  await page.getByRole("button", { name: "إضافة إعلان", exact: true }).click();
+  await page.locator(".operation-form-grid select").nth(0).selectOption("app-1");
+  await page.locator(".operation-form-grid select").nth(2).selectOption("brand-1");
+  await page.locator(".operation-form-grid input[type=number]").fill("2");
   await page.getByRole("button", { name: "حفظ الإعلان" }).click();
+  await page.getByRole("button", { name: "نعم، حفظ التعديلات" }).click();
   await expect(page.getByText("تم حفظ الإعلان.")).toBeVisible();
   expect(inserted).toMatchObject({ app_id: "app-1", brand_id: "brand-1", slot_no: 2, activity_code: null });
 
