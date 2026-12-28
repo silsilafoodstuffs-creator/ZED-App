@@ -36,8 +36,8 @@ test("full backup: pagination, company isolation, nested files, integrity after 
   expect(backup.tables.erp_journal_lines.map(r => r.id)).toEqual(["jl"]);
   expect(backup.files.map(f => f.path)).toEqual([A + "/docs/logo.png"]);
   const report = await verifyBackup(reread(backup), A);
-  expect(report).toMatchObject({ valid: true, complete: false, files: 1 });
-  expect(report.warnings).toHaveLength(1);
+  expect(report).toMatchObject({ valid: true, complete: true, files: 1 });
+  expect(report.warnings).toHaveLength(0);
 });
 
 test("tampering, another company and broken files are rejected or reported", async () => {
