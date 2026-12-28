@@ -118,3 +118,10 @@ test("ad images referenced by actual storage_path rows are copied when bucket li
   expect(report.complete).toBe(false);
   expect(report.warnings.join(" ")).toContain("permission denied to list bucket");
 });
+
+test("ad fallback ignores relative paths that may belong to another Storage bucket", async () => {
+  const db = data();
+  db.erp_items[0].image_path = `${A}/products/item.png`;
+  const backup = await createBackup(fake(db, [], false, true), A);
+  expect(backup.files.some(file => file.bucket === "silsila-public-ads" && file.path.endsWith("item.png"))).toBe(false);
+});
