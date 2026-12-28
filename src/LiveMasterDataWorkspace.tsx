@@ -25,18 +25,19 @@ export default function LiveMasterDataWorkspace({kind,initialLevel}:{kind:Kind;i
  const {useReferenceItem}=useReferenceItemContext();
  const cfg=config[kind],Icon=cfg.icon,companyId=sessionStorage.getItem("zed-company-id");
  const [rows,setRows]=useState<Row[]>([]),[query,setQuery]=useState(""),[columnFilters,setColumnFilters]=useState<Record<string,string>>({}),[level,setLevel]=useState(initialLevel||"الكل"),[loading,setLoading]=useState(true),[error,setError]=useState(""),[total,setTotal]=useState(0),[page,setPage]=useState(0),[pageInput,setPageInput]=useState('1');
- const [draft,setDraft]=useState<Draft>(()=>blankDraft(kind)),[editingId,setEditingId]=useState<string|null>(null),[saving,setSaving]=useState(false),[formOpen,setFormOpen]=useState(false),[activities,setActivities]=useState<Row[]>([]),[parents,setParents]=useState<Row[]>([]),[groups,setGroups]=useState<Row[]>([]),[countries,setCountries]=useState<Row[]>([]),[permissions,setPermissions]=useState<Row[]>([]),[permissionsReady,setPermissionsReady]=useState(false),[categoryTab,setCategoryTab]=useState("الكل");
+ const [draft,setDraft]=useState<Draft>(()=>blankDraft(kind)),[editingId,setEditingId]=useState<string|null>(null),[saving,setSaving]=useState(false),[formOpen,setFormOpen]=useState(false),[activities,setActivities]=useState<Row[]>([]),[parents,setParents]=useState<Row[]>([]),[groups,setGroups]=useState<Row[]>([]),[countries,setCountries]=useState<Row[]>([]),[permissions,setPermissions]=useState<Row[]>([]),[matrixPermission,setMatrixPermission]=useState<Row|null>(null),[permissionsReady,setPermissionsReady]=useState(false),[categoryTab,setCategoryTab]=useState("الكل");
  const [referenceOpen,setReferenceOpen]=useState(false),[brandImageBusy,setBrandImageBusy]=useState<string|null>(null);
  const [missingBrandRows,setMissingBrandRows]=useState<Row[]>([]),[missingBrandsOpen,setMissingBrandsOpen]=useState(false),[missingBrandsEditing,setMissingBrandsEditing]=useState(false),[missingBrandFiles,setMissingBrandFiles]=useState<Record<string,File>>({}),[missingBrandsConfirmOpen,setMissingBrandsConfirmOpen]=useState(false),[collapsedBrandGroups,setCollapsedBrandGroups]=useState<Record<string,boolean>>({}),[missingBrandsLoading,setMissingBrandsLoading]=useState(false),[missingBrandQuery,setMissingBrandQuery]=useState("");
  const userId=sessionStorage.getItem("zed-user-id"),role=sessionStorage.getItem("zed-member-role")||"viewer";
- const permissionKeys=kind==="geo"?["إعدادات عامة::بيانات أساسية::البيانات الجغرافية"]:["المخازن::بيانات أساسية::فئات الأصناف","إعدادات عامة::بيانات أساسية::فئات الأصناف"];
+ const permissionKeys=kind==="geo"?["إعدادات عامة::بيانات أساسية::البيانات الجغرافية"]:kind==="categories"?["المخازن::بيانات أساسية::فئات الأصناف","إعدادات عامة::بيانات أساسية::فئات الأصناف"]:kind==="brands"?["المخازن::بيانات أساسية::البراندات","إعدادات عامة::بيانات أساسية::البراندات"]:["المخازن::بيانات أساسية::مجموعات البراندات","إعدادات عامة::بيانات أساسية::مجموعات البراندات"];
+ const matrixPermissionKey=kind==="geo"?{menu_name:"إعدادات عامة",submenu_name:"بيانات أساسية",page_name:"البيانات الجغرافية"}:kind==="categories"?{menu_name:"مخازن",submenu_name:"بيانات أساسية",page_name:"فئات الأصناف"}:kind==="brands"?{menu_name:"مخازن",submenu_name:"بيانات أساسية",page_name:"البراندات"}:{menu_name:"مخازن",submenu_name:"بيانات أساسية",page_name:"مجموعات البراندات"};
  const permission=permissions.find(p=>permissionKeys.includes(p.menu_key))||permissions.find(p=>["إعدادات عامة::بيانات أساسية::*","إعدادات عامة::*::*","إدارة البرنامج::بيانات أساسية::*","إدارة البرنامج::*::*"].includes(p.menu_key));
  const roleCanWrite=["owner","admin","manager"].includes(role);
- const canRead=permissionsReady&&(permission?permission.allow_access!==false:true);
- const canAdd=canRead&&(permission?permission.can_add===true:roleCanWrite);
- const canEdit=canRead&&(permission?(permission.can_edit===true||permission.can_save===true):roleCanWrite);
- const canDelete=canRead&&(permission?permission.can_delete===true:["owner","admin"].includes(role));
- const load=async()=>{if(!supabase||!companyId){setError("سجّل الدخول إلى المنشأة لعرض البيانات الفعلية وتعديلها.");setLoading(false);return;}setLoading(true);setError("");
+ const canRead=permissionsReady&&(matrixPermission?matrixPermission.can_access===true:permission?permission.allow_access!==false:true);
+ const canAdd=canRead&&(matrixPermission?matrixPermission.can_add===true:permission?permission.can_add===true:roleCanWrite);
+ const canEdit=canRead&&(matrixPermission?(matrixPermission.can_edit===true||matrixPermission.can_save===true):permission?(permission.can_edit===true||permission.can_save===true):roleCanWrite);
+ const canDelete=canRead&&(matrixPermission?matrixPermission.can_delete===true:permission?permission.can_delete===true:["owner","admin"].includes(role));
+ const load=async()=>{if(!supabase||!companyId||!userId){setError("سجّل الدخول إلى المنشأة لعرض البيانات الفعلية وتعديلها.");setLoading(false);return;}if(!permissionsReady)return;if(!canRead){setRows([]);setTotal(0);setLoading(false);return;}setLoading(true);setError("");
  let q=supabase.from(cfg.table).select(cfg.fields,{count:"exact"}).eq("company_id",companyId).order(cfg.code);
  const escapeTerm=(value:string)=>value.trim().replace(/[\\%_(),]/g,ch=> "\\"+ch);
  if(query.trim()){const term=escapeTerm(query);q=q.or(cfg.search.map(k=>`${k}.ilike.%${term}%`).join(","));}
@@ -63,19 +64,31 @@ export default function LiveMasterDataWorkspace({kind,initialLevel}:{kind:Kind;i
   }
   return {data:all,error:null};
  };
- const loadOptions=async()=>{if(!supabase||!companyId||!userId){setPermissionsReady(false);return;}
- const [a,p,g,c,perms]=await Promise.all([
-  supabase.from("activity_types").select("code,name").eq("is_active",true).order("sort_order"),
-  kind==="geo"?fetchAllGeoParents():kind==="categories"?supabase.from("erp_item_categories").select("id,category_code,category_name,parent_id").eq("company_id",companyId).order("category_code"):Promise.resolve({data:[],error:null}),
-  kind==="brands"?supabase.from("erp_brand_groups").select("id,group_code,group_name").eq("company_id",companyId).order("group_code"):Promise.resolve({data:[],error:null}),
-  kind==="geo"?supabase.from("erp_countries").select("id,country_code,country_display_code,name_ar").eq("company_id",companyId).order("country_code"):Promise.resolve({data:[],error:null}),
-  supabase.from("erp_user_permissions").select("menu_key,allow_access,can_add,can_edit,can_delete,can_save").eq("company_id",companyId).eq("user_id",userId)
- ]);
- if(a.data)setActivities(a.data);if(p.data)setParents(p.data);if(g.data)setGroups(g.data);if(c.data)setCountries(c.data);if(perms.data)setPermissions(perms.data);setPermissionsReady(!perms.error);
- const optionError=a.error||p.error||g.error||c.error||perms.error;if(optionError)setError("تعذر تحميل القوائم أو صلاحيات المستخدم: "+optionError.message);
+ const loadOptions=async()=>{
+  if(!supabase||!companyId||!userId){setPermissionsReady(false);setError("سجّل الدخول إلى المنشأة للتحقق من صلاحيات الوصول.");setLoading(false);return;}
+  setPermissionsReady(false);setLoading(true);setError("");
+  const {data:erpUser,error:erpUserError}=await supabase.from("erp_users").select("id").eq("company_id",companyId).eq("auth_user_id",userId).maybeSingle();
+  if(erpUserError){setError("تعذر التحقق من مستخدم المنشأة: "+erpUserError.message);setLoading(false);return;}
+  const [perms,matrix]=await Promise.all([
+   supabase.from("erp_user_permissions").select("menu_key,allow_access,can_add,can_edit,can_delete,can_save").eq("company_id",companyId).eq("user_id",userId),
+   erpUser?.id?supabase.from("erp_user_permission_matrix").select("menu_name,submenu_name,page_name,can_access,can_add,can_edit,can_delete,can_save").eq("company_id",companyId).eq("user_id",erpUser.id).eq("menu_name",matrixPermissionKey.menu_name).eq("submenu_name",matrixPermissionKey.submenu_name).eq("page_name",matrixPermissionKey.page_name).maybeSingle():Promise.resolve({data:null,error:null})
+  ]);
+  const permissionError=perms.error??matrix.error;if(permissionError){setError("تعذر تحميل صلاحيات المستخدم: "+permissionError.message);setLoading(false);return;}
+  setPermissions(perms.data||[]);setMatrixPermission(matrix.data||null);setPermissionsReady(true);
+  const legacyPermission=(perms.data||[]).find(p=>permissionKeys.includes(p.menu_key))||(perms.data||[]).find(p=>["إعدادات عامة::بيانات أساسية::*","إعدادات عامة::*::*","إدارة البرنامج::بيانات أساسية::*","إدارة البرنامج::*::*"].includes(p.menu_key));
+  const allowed=matrix.data?matrix.data.can_access===true:legacyPermission?legacyPermission.allow_access!==false:true;
+  if(!allowed){setActivities([]);setParents([]);setGroups([]);setCountries([]);setRows([]);setTotal(0);setError("لا تملك صلاحية عرض "+cfg.title+".");setLoading(false);return;}
+  const [a,p,g,countryRows]=await Promise.all([
+   supabase.from("activity_types").select("code,name").eq("is_active",true).order("sort_order"),
+   kind==="geo"?fetchAllGeoParents():kind==="categories"?supabase.from("erp_item_categories").select("id,category_code,category_name,parent_id").eq("company_id",companyId).order("category_code"):Promise.resolve({data:[],error:null}),
+   kind==="brands"?supabase.from("erp_brand_groups").select("id,group_code,group_name").eq("company_id",companyId).order("group_code"):Promise.resolve({data:[],error:null}),
+   kind==="geo"?supabase.from("erp_countries").select("id,country_code,country_display_code,name_ar").eq("company_id",companyId).order("country_code"):Promise.resolve({data:[],error:null})
+  ]);
+  if(a.data)setActivities(a.data);if(p.data)setParents(p.data);if(g.data)setGroups(g.data);if(countryRows.data)setCountries(countryRows.data);
+  const optionError=a.error||p.error||g.error||countryRows.error;
+  if(optionError)setError("تعذر تحميل القوائم المرتبطة: "+optionError.message);
  };
- useEffect(()=>{void load();},[companyId,kind,page,query,level,columnFilters,countries]);
- useEffect(()=>{if(kind==="geo") {setLevel(initialLevel||"الكل");setPage(0);}},[kind,initialLevel]);
+ useEffect(()=>{void load();},[companyId,kind,page,query,level,columnFilters,countries,permissionsReady,canRead]);
  useEffect(()=>{void loadOptions();},[companyId,kind]);
  useEffect(()=>{setPageInput(String(page+1));},[page]);
  const childCount=useMemo(()=>{const m=new Map<string,number>();for(const r of rows)if(r.parent_id)m.set(r.parent_id,(m.get(r.parent_id)||0)+1);return m;},[rows]);
@@ -109,6 +122,8 @@ export default function LiveMasterDataWorkspace({kind,initialLevel}:{kind:Kind;i
  };
  const remove=async(row:Row)=>{if(!supabase||!companyId||!canDelete){setError("لا تملك صلاحية حذف السجلات.");return;}if(!window.confirm(`تأكيد حذف "${cellValue(row,"name")}"؟ إذا كان السجل مرتبطًا بأصناف أو سجلات تابعة سيرفض النظام الحذف.`))return;setError("");const {error}=await supabase.from(cfg.table).delete().eq("id",row.id).eq("company_id",companyId);if(error)setError("تعذر الحذف بسبب صلاحيات أو ارتباطات قائمة: "+error.message);else{await load();await loadOptions();}};
  const field=(label:string,key:string,control:"text"|"activity"|"parent"|"country"|"level"|"group"|"boolean"="text")=><label className="live-master-field"><span>{label}</span>{control==="activity"?<select value={draft[key]||"Act01"} onChange={e=>setDraft(v=>({...v,[key]:e.target.value}))}>{activities.map(a=><option key={a.code} value={a.code}>{a.name} · {a.code}</option>)}</select>:control==="parent"?<select value={draft[key]||""} onChange={e=>setDraft(v=>({...v,[key]:e.target.value}))}><option value="">بدون أب</option>{parents.filter(p=>p.id!==editingId&&(kind!=="geo"||(draft.level==="district"?p.level==="governorate":draft.level==="area"?p.level==="district":false))).map(p=><option key={p.id} value={p.id}>{p.geo_code||p.category_code} · {p.name_ar||p.category_name}</option>)}</select>:control==="country"?<select value={draft[key]||""} onChange={e=>setDraft(v=>({...v,[key]:e.target.value}))}><option value="">اختر الدولة</option>{countries.map(c=><option key={c.id} value={c.id}>{c.country_display_code} · {c.name_ar}</option>)}</select>:control==="group"?<select value={draft[key]||""} onChange={e=>setDraft(v=>({...v,[key]:e.target.value}))}><option value="">بدون مجموعة</option>{groups.map(g=><option key={g.id} value={g.id}>{g.group_code} · {g.group_name}</option>)}</select>:control==="level"?<select value={draft[key]} onChange={e=>setDraft(v=>({...v,[key]:e.target.value,parent_id:"",name_ar:e.target.value==="governorate"?"بدون محافظة":e.target.value==="district"?"بدون حي أو مركز":"بدون منطقة أو قرية"}))}><option value="governorate">محافظة</option><option value="district">حي / مركز</option><option value="area">منطقة / قرية</option></select>:control==="boolean"?<input type="checkbox" checked={draft[key]===true} onChange={e=>setDraft(v=>({...v,[key]:e.target.checked}))}/>:<input value={draft[key]??""} onChange={e=>setDraft(v=>({...v,[key]:e.target.value}))} required={key===cfg.code||key===cfg.name}/>}</label>;
+ if(!permissionsReady)return <section className="live-master" dir="rtl"><div className="live-master-empty" role="status">{error||"جارٍ التحقق من صلاحيات الوصول..."}</div></section>;
+ if(!canRead)return <section className="live-master" dir="rtl"><div className="live-master-empty" role="alert">{error||("لا تملك صلاحية عرض "+cfg.title+".")}</div></section>;
  if(kind==="categories"&&referenceOpen)return <ReferenceTaxonomyWorkspace onBack={()=>setReferenceOpen(false)} onUseTemplate={useReferenceItem}/>;
  return <section className="live-master" dir="rtl">
   <div className="live-master-head"><div className="live-master-icon"><Icon size={22}/></div><div><small>بيانات المنشأة الحقيقية · Supabase</small><h2>{cfg.title}</h2><p>{cfg.subtitle}</p></div><span className="live-master-count"><Database size={15}/>{total.toLocaleString("ar-EG")} سجل</span></div>
