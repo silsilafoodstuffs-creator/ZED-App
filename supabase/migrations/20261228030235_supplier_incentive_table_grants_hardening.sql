@@ -1,0 +1,13 @@
+-- Restrict browser-role grants to the newly introduced incentive tables.
+revoke all on table
+ public.erp_supplier_incentive_programs,public.erp_supplier_incentive_scopes,public.erp_supplier_incentive_tiers,
+ public.erp_supplier_incentive_accruals,public.erp_supplier_adjustment_documents,public.erp_supplier_adjustment_lines,
+ public.erp_supplier_incentive_settlement_allocations,public.erp_purchase_bonus_lines,public.erp_supplier_incentive_approvals
+from public,anon;
+grant select,insert,update on table
+ public.erp_supplier_incentive_programs,public.erp_supplier_incentive_scopes,public.erp_supplier_incentive_tiers,
+ public.erp_supplier_adjustment_documents,public.erp_supplier_adjustment_lines,public.erp_purchase_bonus_lines
+to authenticated;
+grant select on table
+ public.erp_supplier_incentive_accruals,public.erp_supplier_incentive_settlement_allocations,public.erp_supplier_incentive_approvals
+to authenticated;
