@@ -88,8 +88,8 @@ export default function SupplierItemLinksWorkspace() {
         source: "manual", is_active: true, updated_at: new Date().toISOString()
       };
     });
-    const invalid = rows.find(row => (row.offer_price !== null && (!Number.isFinite(row.offer_price) || row.offer_price < 0)) || !Number.isFinite(row.min_quantity) || row.min_quantity < 0 || (row.max_quantity !== null && (!Number.isFinite(row.max_quantity) || row.max_quantity < row.min_quantity)));
-    if (invalid) { setError("راجع السعر والحد الأدنى والأقصى للكميات؛ يجب أن يكون الأقصى أكبر من أو يساوي الأدنى."); setSaving(false); return; }
+    const invalid = rows.find(row => (row.offer_price !== null && (!Number.isFinite(row.offer_price) || row.offer_price < 0)) || !Number.isFinite(row.min_quantity) || row.min_quantity <= 0 || (row.max_quantity !== null && (!Number.isFinite(row.max_quantity) || row.max_quantity < row.min_quantity)));
+    if (invalid) { setError("الحد الأدنى يجب أن يكون أكبر من صفر، والأقصى أكبر من أو يساوي الأدنى، والسعر لا يكون سالبًا."); setSaving(false); return; }
     if (rows.length) {
       const { error } = await supabase.from("erp_supplier_item_links").upsert(rows, { onConflict: "company_id,supplier_id,item_id" });
       if (error) { setError("تعذر حفظ الربط: " + error.message); setSaving(false); return; }
@@ -157,7 +157,7 @@ export default function SupplierItemLinksWorkspace() {
               <td>{item.item_code}</td><td>{item.item_name}</td><td>{item.brand_name || "—"}</td><td>{item.base_unit}</td><td>{item.barcode || "—"}</td>
               <td><input aria-label={"كود المورد "+item.item_name} value={draft.supplier_item_code} disabled={!canWrite || !checked} onChange={e => setDraft(item.id,"supplier_item_code",e.target.value)}/></td>
               <td><input aria-label={"سعر المورد "+item.item_name} type="number" min="0" step="0.01" value={draft.offer_price} disabled={!canWrite || !checked} onChange={e => setDraft(item.id,"offer_price",e.target.value)} placeholder="اختياري"/></td>
-              <td><input aria-label={"أقل كمية "+item.item_name} type="number" min="0" step="0.001" value={draft.min_quantity} disabled={!canWrite || !checked} onChange={e => setDraft(item.id,"min_quantity",e.target.value)}/></td>
+              <td><input aria-label={"أقل كمية "+item.item_name} type="number" min="0.001" step="0.001" value={draft.min_quantity} disabled={!canWrite || !checked} onChange={e => setDraft(item.id,"min_quantity",e.target.value)}/></td>
               <td><input aria-label={"أقصى كمية "+item.item_name} type="number" min="0" step="0.001" value={draft.max_quantity} disabled={!canWrite || !checked} onChange={e => setDraft(item.id,"max_quantity",e.target.value)} placeholder="بلا حد"/></td>
               <td>{linked ? <button type="button" className="sil-icon-btn" title="إلغاء الربط" aria-label={"إلغاء ربط "+item.item_name} disabled={!canWrite} onClick={() => void deactivate(item.id)}><Unlink size={15}/></button> : checked ? <CheckCircle2 size={17} color="#23834c"/> : "—"}</td>
             </tr>;
