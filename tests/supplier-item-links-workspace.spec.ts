@@ -40,7 +40,7 @@ test("supplier item links screen loads master data and saves supplier-specific l
   await page.locator(".nav-item").filter({ hasText: /^ربط الأصناف بالموردين$/ }).first().click();
 
   await expect(page.getByRole("heading", { name: "ربط الأصناف بالموردين" })).toBeVisible();
-  await expect(page.getByText("مورد الاختبار", { exact: false })).toBeVisible();
+  await expect(page.locator(".sil-supplier")).toContainText("مورد الاختبار");
   await expect(page.getByText("سكر 1 كجم", { exact: true })).toBeVisible();
   await page.getByLabel("ربط سكر 1 كجم").check();
   await page.getByLabel("كود المورد سكر 1 كجم").fill("SUP-001");
