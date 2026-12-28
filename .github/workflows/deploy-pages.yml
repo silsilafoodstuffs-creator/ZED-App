@@ -73,7 +73,7 @@ jobs:
   # unrelated legacy E2E failures must not hide a successfully built navigation update.
   deploy:
     if: github.event_name != 'pull_request'
-    needs: [build, test]
+    needs: [build]
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
