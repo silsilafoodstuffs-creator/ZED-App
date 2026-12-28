@@ -160,7 +160,14 @@ export default function SupplierIncentivesWorkspace() {
   const createCashSettlement = async (row:Accrual) => {
     if(!supabase)return;
     if(!settlementCashboxId){setError("لا توجد خزينة أو بنك نشط متاح للتسوية.");return;}
-    const amount=Number(settlementAmounts[row.id]||0);\n    if(!amount||amount<=0){setError("أدخل قيمة تسوية نقدية صحيحة.");return;}\n    setSaving(true);setError("");setMessage("");\n    const {data,error:e}=await supabase.rpc("erp_supplier_incentive_create_cash_settlement",{p_accrual_id:row.id,p_cashbox_id:settlementCashboxId,p_amount:amount,p_movement_date:today(),p_idempotency_key:"zed-cash-incentive-"+crypto.randomUUID(),p_description:"صرف حافز مورد - "+(row.source_reference||row.id)});\n    if(e)setError(e.message);else setMessage("تم إنشاء سند صرف خزينة كمسودة. لن يتغير رصيد الحافز إلى مسدد إلا بعد ترحيل السند محاسبيًا. رقم السند: "+data);\n    setSaving(false);await load();\n  };\n  const receiveBonus = async (id:string) => {
+    const amount=Number(settlementAmounts[row.id]||0);
+    if(!amount||amount<=0){setError("أدخل قيمة تسوية نقدية صحيحة.");return;}
+    setSaving(true);setError("");setMessage("");
+    const {data,error:e}=await supabase.rpc("erp_supplier_incentive_create_cash_settlement",{p_accrual_id:row.id,p_cashbox_id:settlementCashboxId,p_amount:amount,p_movement_date:today(),p_idempotency_key:"zed-cash-incentive-"+crypto.randomUUID(),p_description:"صرف حافز مورد - "+(row.source_reference||row.id)});
+    if(e)setError(e.message);else setMessage("تم إنشاء سند صرف خزينة كمسودة. لن يتغير رصيد الحافز إلى مسدد إلا بعد ترحيل السند محاسبيًا. رقم السند: "+data);
+    setSaving(false);await load();
+  };
+  const receiveBonus = async (id:string) => {
     if(!supabase)return;
     if(!bonusReceiptForm.warehouse_id){setError("اختر مخزن الاستلام أولًا.");return;}
     setSaving(true);setError("");setMessage("");
