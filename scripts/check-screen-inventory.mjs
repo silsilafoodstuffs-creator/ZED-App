@@ -36,16 +36,16 @@ const result = {
   approvedCrossModuleAliases: approvedAliases,
   unexpectedDuplicates,
   duplicates,
-  targetScreens: 180,
-  uniqueLabelGapToTarget: Math.max(0, 180 - counts.size),
+  targetScreens: 181,
+  uniqueLabelGapToTarget: Math.max(0, 181 - counts.size),
   note: "Navigation inventory only; it does not prove functional completion."
 };
 
 console.log(JSON.stringify(result, null, 2));
 
 if (
-  labels.length !== 185 ||
-  counts.size !== 180 ||
+  labels.length !== 186 ||
+  counts.size !== 181 ||
   duplicates.length !== 5 ||
   unexpectedDuplicates.length !== 0 ||
   JSON.stringify(actualDuplicates) !== JSON.stringify(approvedAliases)
