@@ -341,7 +341,7 @@ function AppContent(){
   }
   if(task==="pdf"||task==="print"){window.print();return;}
  };
- const showQuickTasks=active!=="الملخص التنفيذي";
+ const showQuickTasks=active!=="الملخص التنفيذي"&&active!=="شركات الشحن"&&active!=="الشحن والنقل";
 
  return <ReferenceItemContext.Provider value={{referenceItem,useReferenceItem:selectReferenceItem,clearReferenceItem}}><div className="shell">
   <aside className={"sidebar"+(collapsed?" collapsed":"")+(mobileMenuOpen?" mobile-open":"")}>

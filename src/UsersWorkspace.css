@@ -451,3 +451,9 @@
 .users-row-actions .grid-icon-action svg{width:14px;height:14px;flex:none}
 .users-row-actions button[title^="إيقاف"]{font-size:0}
 .users-row-actions button[title^="إيقاف"] svg{width:14px;height:14px}
+
+.users-classification-type-tabs{display:flex;gap:7px;align-items:center;overflow-x:auto;padding:9px 2px 12px;margin-bottom:8px;border-bottom:1px solid #eadff2;scrollbar-width:thin}
+.users-classification-type-tabs button{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid #dfd1eb;border-radius:999px;background:#fff;color:#4a3260;padding:7px 13px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.users-classification-type-tabs button.active{background:#3e007d;border-color:#3e007d;color:#fff;box-shadow:0 3px 10px #3e007d20}
+.users-classification-type-tabs em{font-style:normal;font-size:10px;opacity:.78;background:#f0e8f7;border-radius:999px;padding:2px 7px;color:#3e007d}
+.users-classification-type-tabs button.active em{background:#ffffff25;color:#fff}

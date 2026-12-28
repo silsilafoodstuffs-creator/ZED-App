@@ -211,7 +211,7 @@ test("User branch and warehouse scope modal protects changed permission selectio
     await route.fulfill({ status: 200, contentType: "application/json", headers: { ...corsHeaders, "content-range": "0-0/0" }, body: "[]" });
   });
   await openScreen(page, "إعدادات عامة", "بيانات أساسية", "المستخدمين");
-  await page.getByRole("button", { name: "التسلسل والأنشطة" }).click();
+  await page.getByRole("navigation", { name: "أقسام المستخدمين" }).getByRole("button", { name: "التسلسل والأنشطة", exact: true }).click();
   const adminRow = page.locator(".users-table-scroll tbody tr").filter({ hasText: "ادمن" }).first();
   await adminRow.getByRole("button", { name: "الفروع والمخازن" }).click();
   const dialog = page.getByRole("dialog", { name: /الفروع والمخازن/ });

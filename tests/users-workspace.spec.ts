@@ -18,12 +18,18 @@ test("users workspace displays the requested tab order and user management contr
   expect(tabLabels).toEqual([
     "أنواع المستخدمين",
     "المستخدمين",
+    "التسلسل والأنشطة",
     "تصنيفات المستخدمين",
     "قوالب صلاحيات المستخدمين",
     "صلاحيات المستخدمين",
     "طلبات التسجيل"
   ]);
   await expect(page.locator(".users-list-panel h3")).toHaveText("المستخدمين");
+  await page.getByRole("navigation", { name: "أقسام المستخدمين" }).getByRole("button", { name: "تصنيفات المستخدمين", exact: true }).click();
+  await expect(page.locator(".users-classification-type-tabs")).toBeVisible();
+  await expect(page.locator(".users-classification-type-tabs button").first()).toContainText("كل الأنواع");
+  await page.locator(".users-classification-type-tabs button").first().click();
+  await page.locator(".users-tabs button").nth(1).click();
   await expect(page.locator(".users-data-grid tbody tr")).toHaveCount(3);
   await expect(page.locator(".users-data-grid tbody")).toContainText("حساب خارجي");
   await expect(page.locator(".users-data-grid tbody")).toContainText("مالك المنشأة");
@@ -198,7 +204,7 @@ test("administrator activity scope inherits every visible activity and project a
     rpcBody = route.request().postDataJSON() as Record<string, unknown>;
     await route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "[]" });
   });
-  await page.getByRole("button", { name: "التسلسل والأنشطة" }).click();
+  await page.getByRole("navigation", { name: "أقسام المستخدمين" }).getByRole("button", { name: "التسلسل والأنشطة", exact: true }).click();
   const adminRow = page.locator(".users-table-scroll tbody tr").filter({ hasText: "ادمن" }).first();
   const activities = adminRow.getByRole("listbox", { name: "الأنشطة المسموح بها لـادمن" });
   await expect(activities).toBeDisabled();

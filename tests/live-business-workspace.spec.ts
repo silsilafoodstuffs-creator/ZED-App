@@ -202,6 +202,8 @@ test("Shipping company grid toggles active state through the existing availabili
   await openScreen(page, "إعدادات عامة", "بيانات أساسية", "شركات الشحن");
   await expect(page.getByRole("heading", { name: "شركات الشحن" })).toBeVisible();
   await page.getByRole("button", { name: "إيقاف شركة النيل للشحن" }).click();
+  await expect(page.getByRole("alertdialog", { name: "إيقاف شركة الشحن" })).toBeVisible();
+  await page.getByRole("button", { name: "نعم، إيقاف", exact: true }).click();
   await expect.poll(() => savedPayloads.length).toBe(1);
   expect(savedPayloads[0].p_is_active).toBe(false);
   expect(savedPayloads[0].p_profile_id).toBe("profile-shipping-1");
