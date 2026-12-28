@@ -4,7 +4,7 @@ import { supabase } from "./supabase";
 import { bindDocumentKeyboardShortcuts } from "./documentKeyboardShortcuts";
 
 type Kind="sale"|"purchase";
-type Item={id:string;item_code:string;item_name:string;base_unit:string;purchase_price:number;sale_price:number;tax_rate:number;discount_limit?:number};
+type Item={id:string;item_code:string;item_name:string;base_unit:string;purchase_price:number;sale_price:number;tax_rate:number;tax_status:'taxable'|'exempt'|'under_review';vat_rate:number;table_tax_rate:number;tax_source?:string|null;tax_effective_from?:string|null;discount_limit?:number};
 type Unit={id:string;item_id:string;unit_code:string;unit_name:string;conversion_factor:number;is_base_unit:boolean;is_selectable:boolean};
 type Party={id:string;party_code:string;party_name:string;party_kind:string;can_be_customer:boolean;can_be_supplier:boolean;transaction_type?:string;credit_limit?:number;credit_days?:number;credit_method?:string;credit_invoice_count?:number;credit_notes?:string;opening_balance?:number};
 type Wh={id:string;warehouse_code:string;warehouse_name:string;branch_id:string;branchName:string};
@@ -102,13 +102,21 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const saleBase=round2(qty*price),base=round2(qty*Math.max(policyPrice,price));
   const priceDiscount=Math.max(0,base-saleBase),disc=Math.min(base,priceDiscount+manualDiscount);
   const invoiceShare=rawSubtotal>0?round2(index===lines.length-1?Math.max(0,invoiceDiscountValue-lines.slice(0,index).reduce((sum,prior)=>sum+(Math.max(0,Number(prior.qty)||0)*Math.max(Number(prior.policyPrice??prior.price)||0,Number(prior.price)||0)/rawSubtotal*invoiceDiscountValue),0)):base/rawSubtotal*invoiceDiscountValue):0;
-  const taxRate=kind==="sale"&&documentType==="invoice"&&!isTaxInvoice?0:Math.max(0,Number(item?.tax_rate)||0);
-  const tax=round2(Math.max(0,saleBase-manualDiscount-invoiceShare)*taxRate/100);
-  return {base,discount:disc,invoiceShare,tax,total:round2(saleBase-manualDiscount-invoiceShare+tax),baseQty:qty*(Number(unit?.conversion_factor)||1),unitName:unit?.unit_name||unit?.unit_code||item?.base_unit||"وحدة"};
+  const taxBase=Math.max(0,saleBase-manualDiscount-invoiceShare);
+  const taxEnabled=!(kind==="sale"&&documentType==="invoice"&&!isTaxInvoice);
+  const status=item?.tax_status||'under_review';
+  const legacyRate=status==='under_review'&&Number(item?.vat_rate||0)===0&&Number(item?.table_tax_rate||0)===0?Math.max(0,Number(item?.tax_rate)||0):0;
+  const vatRate=taxEnabled&&status==='taxable'?Math.max(0,Number(item?.vat_rate)||0):taxEnabled?legacyRate:0;
+  const tableRate=taxEnabled&&status==='taxable'?Math.max(0,Number(item?.table_tax_rate)||0):0;
+  const vatAmount=round2(taxBase*vatRate/100),tableTaxAmount=round2(taxBase*tableRate/100);
+  const tax=round2(vatAmount+tableTaxAmount);
+  return {base,discount:disc,invoiceShare,tax,vatAmount,tableTaxAmount,vatRate,tableRate,taxStatus:status,total:round2(taxBase+tax),baseQty:qty*(Number(unit?.conversion_factor)||1),unitName:unit?.unit_name||unit?.unit_code||item?.base_unit||"وحدة"};
  });
  const subtotal=round2(lineTotals.reduce((s,l)=>s+l.base,0));
  const discountTotal=round2(lineTotals.reduce((s,l)=>s+l.discount,0));
  const taxTotal=round2(lineTotals.reduce((s,l)=>s+l.tax,0));
+ const vatTotal=round2(lineTotals.reduce((s,l)=>s+l.vatAmount,0));
+ const tableTaxTotal=round2(lineTotals.reduce((s,l)=>s+l.tableTaxAmount,0));
  const grandTotal=round2(lineTotals.reduce((s,l)=>s+l.total,0)+invoiceExpensesValue);
  const loadData=async(showSpinner=true)=>{
   if(!live||!supabase){setLoading(false);return;}
@@ -142,7 +150,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const [br,wh,it,un,pa,bal,res,documents,journals,purchaseOrders,deliveryRows,campaignRowsResult,discountLimitResult,shortageRows,datePermissionResult,stockRows]=await Promise.all([
    supabase.from("erp_branches").select("id,branch_name").eq("company_id",companyId).eq("is_active",true),
    supabase.from("erp_warehouses").select("id,warehouse_code,warehouse_name,branch_id").eq("company_id",companyId).eq("is_active",true).order("warehouse_code"),
-   supabase.from("erp_items").select("id,item_code,item_name,base_unit,purchase_price,sale_price,tax_rate,discount_limit").eq("company_id",companyId).eq("is_active",true).order("item_code"),
+   supabase.from("erp_items").select("id,item_code,item_name,base_unit,purchase_price,sale_price,tax_rate,tax_status,vat_rate,table_tax_rate,tax_source,tax_effective_from,discount_limit").eq("company_id",companyId).eq("is_active",true).order("item_code"),
    supabase.from("erp_item_units").select("id,item_id,unit_code,unit_name,conversion_factor,is_base_unit,is_selectable").eq("company_id",companyId).eq("is_active",true).eq("is_selectable",true).order("conversion_factor"),
    supabase.from("erp_parties").select("id,party_code,party_name,party_kind,can_be_customer,can_be_supplier,transaction_type,credit_limit,credit_days,credit_method,credit_invoice_count,credit_notes,opening_balance").eq("company_id",companyId).eq("is_active",true).order("party_name"),
    supabase.from("erp_stock_balances").select("warehouse_id,item_id,quantity_on_hand,average_unit_cost").eq("company_id",companyId),
@@ -340,14 +348,15 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   else {header.supplier_id=partyId;if(requiresPurchaseOrder)header.source_document_ids=[purchaseOrderId];}
   const {data:doc,error:headerError}=await supabase.from(docTable).insert(header).select("id,document_number").single();
   if(headerError||!doc){setMessage("تعذر إنشاء المسودة: "+(headerError?.message||"لم يتم إرجاع رقم المستند."));setSaving(false);return;}
-  const payload=lines.map((l,i)=>({item_id:l.itemId,quantity:Number(l.qty),unit_price:Number(l.policyPrice??l.price),discount:lineTotals[i].discount+lineTotals[i].invoiceShare,tax:lineTotals[i].tax,unit_id:l.unitId||null,policy_unit_price:Number(l.policyPrice??l.price),pricing_limit:Number(l.pricingLimit)||0,tax_rate:Number(items.find(x=>x.id===l.itemId)?.tax_rate)||0,discount_percent:lineTotals[i].base?lineTotals[i].discount*100/lineTotals[i].base:0,invoice_discount_share:lineTotals[i].invoiceShare}));
+  const payload=lines.map((l,i)=>({item_id:l.itemId,quantity:Number(l.qty),unit_price:Number(l.policyPrice??l.price),discount:lineTotals[i].discount+lineTotals[i].invoiceShare,tax:lineTotals[i].tax,unit_id:l.unitId||null,policy_unit_price:Number(l.policyPrice??l.price),pricing_limit:Number(l.pricingLimit)||0,tax_rate:Number(items.find(x=>x.id===l.itemId)?.tax_rate)||0,tax_status:lineTotals[i].taxStatus,vat_rate:lineTotals[i].vatRate,table_tax_rate:lineTotals[i].tableRate,vat_amount:lineTotals[i].vatAmount,table_tax_amount:lineTotals[i].tableTaxAmount,discount_percent:lineTotals[i].base?lineTotals[i].discount*100/lineTotals[i].base:0,invoice_discount_share:lineTotals[i].invoiceShare}));
   const {data:lineCount,error:linesError}=await supabase.rpc("erp_add_operational_document_lines_v2",{p_document_id:doc.id,p_kind:kind==="sale"?"sales":"purchase",p_lines:payload});
   if(linesError||Number(lineCount)!==lines.length){
    const reason=linesError?.message||"لم يؤكد الخادم إضافة جميع البنود ("+String(lineCount??0)+" من "+lines.length+").";
    const {data:cleanupData,error:cleanupError}=await supabase.from(docTable).delete().eq("id",doc.id).eq("company_id",companyId).eq("document_type",documentType).eq("status","draft").select("id").maybeSingle();
    setMessage("لم تُحفظ بنود المستند: "+reason+(cleanupError||!cleanupData?" وتعذر تأكيد تنظيف المسودة الفارغة؛ راجع المستند "+doc.document_number+".":" وتم التراجع عن المسودة الفارغة."));setSaving(false);return;
   }
-  if(kind==="sale"&&documentType==="invoice"){const {error:totalsError}=await supabase.from(docTable).update({subtotal,discount_total:discountTotal+invoiceDiscountValue,tax_total:taxTotal,grand_total:grandTotal,invoice_expenses:invoiceExpensesValue,invoice_discount_amount:invoiceDiscountValue,invoice_discount_percent:subtotal?invoiceDiscountValue*100/subtotal:0}).eq("id",doc.id).eq("company_id",companyId);if(totalsError){setMessage("تم حفظ البنود لكن تعذر تحديث إجمالي الفاتورة ومصاريفها: "+totalsError.message);setSaving(false);return;}}
+  if(kind==="sale"&&documentType==="invoice"){const {error:totalsError}=await supabase.from(docTable).update({subtotal,discount_total:discountTotal+invoiceDiscountValue,tax_total:taxTotal,vat_total:vatTotal,table_tax_total:tableTaxTotal,grand_total:grandTotal,invoice_expenses:invoiceExpensesValue,invoice_discount_amount:invoiceDiscountValue,invoice_discount_percent:subtotal?invoiceDiscountValue*100/subtotal:0}).eq("id",doc.id).eq("company_id",companyId);if(totalsError){setMessage("تم حفظ البنود لكن تعذر تحديث إجمالي الفاتورة ومصاريفها: "+totalsError.message);setSaving(false);return;}}
+  if(!(kind==="sale"&&documentType==="invoice")){const {error:taxTotalsError}=await supabase.from(docTable).update({vat_total:vatTotal,table_tax_total:tableTaxTotal}).eq("id",doc.id).eq("company_id",companyId);if(taxTotalsError){setMessage("تم حفظ المستند لكن تعذر تحديث إجماليات تفصيل الضرائب: "+taxTotalsError.message);setSaving(false);return;}}
   setLines([blankLine()]);setNotes("");setInvoiceDiscount("0");setInvoiceDiscountPercent("0");setInvoiceExpenses("0");setMessage("تم حفظ "+documentLabel+" "+doc.document_number+" كمسودة في قاعدة زد. لم تتغير أرصدة المخزون بعد.");
   await loadData(false);setSaving(false);
  };
