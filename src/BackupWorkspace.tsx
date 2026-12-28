@@ -33,6 +33,7 @@ export default function BackupWorkspace(){
   if(!["owner","admin"].includes(sessionStorage.getItem("zed-member-role")||""))throw new Error("إنشاء النسخ متاح لمالك المنشأة أو مدير النظام فقط.");
   const made=await createBackup(supabaseSource(supabase),company,setBusy);
   const result=await inspect(made);
+  if(!result.valid)throw new Error("النسخة الناتجة غير صالحة: "+result.errors.join("؛ "));
   const name="ZED-"+made.created_at.replace(/[-:.TZ]/g,"").slice(0,14);
   download(name+".json",made);
   const bytes=new TextEncoder().encode(JSON.stringify(made)).length,stored=bytes<=STORE_LIMIT;
@@ -40,7 +41,9 @@ export default function BackupWorkspace(){
   const {error}=await supabase.from("erp_data_backups").insert({company_id:company,backup_id:name,backup_type:"manual",selected_pages:Object.keys(made.tables),record_count:result.records,payload:stored?{...made,summary}:{summary}});
   if(error)throw new Error("تم تنزيل الملف لكن تعذر تسجيله: "+error.message);
   await load();
-  setMessage(stored?"تم إنشاء النسخة وتنزيلها وحفظها.":"تم تنزيل النسخة. حجمها كبير فسُجلت بياناتها فقط؛ احتفظ بالملف.");
+  setMessage(result.complete
+   ?(stored?"تم إنشاء النسخة الكاملة وتنزيلها وحفظها.":"تم تنزيل النسخة الكاملة. حجمها كبير فسُجلت بياناتها فقط؛ احتفظ بالملف.")
+   :(stored?"تم إنشاء نسخة غير مكتملة وتنزيلها وحفظها؛ راجع التحذيرات قبل الاعتماد عليها.":"تم تنزيل نسخة غير مكتملة. حجمها كبير فسُجلت بياناتها فقط؛ راجع التحذيرات واحتفظ بالملف."));
  });
 
  const fetchSaved=async(row:Saved)=>{
