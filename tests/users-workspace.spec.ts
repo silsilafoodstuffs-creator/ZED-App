@@ -230,7 +230,7 @@ test("permission management offers multi-user template application with explicit
   await expect(template).toBeVisible();
   const apply = page.getByRole("button", { name: "تطبيق القالب على المحددين" });
   await expect(apply).toBeDisabled();
-  await targets.selectOption(["794d967b-c1d3-4b46-a284-62f44ac51b6b"]);
+  await targets.selectOption(["0c2c7960-c84a-4c70-b23d-e07110e64c67"]);
   await template.selectOption("10d569e6-d0db-468d-b554-9c498a04e522");
   await expect(apply).toBeEnabled();
 
@@ -245,7 +245,7 @@ test("permission management offers multi-user template application with explicit
   await expect(page.getByText(/تم تطبيق قالب/)).toBeVisible();
   expect(applied).toEqual([{
     p_company_id: "47278c99-7743-4dd4-9ce6-d11f28e02504",
-    p_user_id: "794d967b-c1d3-4b46-a284-62f44ac51b6b",
+    p_user_id: "0c2c7960-c84a-4c70-b23d-e07110e64c67",
     p_template_id: "10d569e6-d0db-468d-b554-9c498a04e522"
   }]);
 });
