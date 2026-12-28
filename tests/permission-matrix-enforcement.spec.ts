@@ -123,3 +123,36 @@ test("program policies screen performs no initialization writes when matrix edit
   await page.waitForLoadState("networkidle");
   expect(policyWrites).toHaveLength(0);
 });
+
+
+test("master data screens do not fetch or reveal company rows when matrix access is denied", async ({ page }) => {
+  await loginAsAdmin(page);
+  let categoryReads = 0;
+  await page.route("**/rest/v1/erp_users*", route => rows(route, [{
+    id: ERP_ADMIN_ID, auth_user_id: ADMIN_ID, company_id: COMPANY_ID,
+    user_type_id: ADMIN_TYPE_ID, is_active: true
+  }]));
+  await page.route("**/rest/v1/erp_user_permission_matrix*", route => rows(route, [{
+    company_id: COMPANY_ID, user_id: ERP_ADMIN_ID,
+    menu_name: "مخازن", submenu_name: "بيانات أساسية", page_name: "فئات الأصناف",
+    can_access: false, can_add: false, can_save: false, can_edit: false, can_delete: false
+  }]));
+  await page.route("**/rest/v1/erp_user_permissions*", route => rows(route, [{
+    company_id: COMPANY_ID, user_id: ADMIN_ID,
+    menu_key: "المخازن::بيانات أساسية::فئات الأصناف",
+    allow_access: true, can_add: true, can_edit: true, can_delete: true, can_save: true
+  }]));
+  await page.route("**/rest/v1/erp_item_categories*", async route => {
+    if (route.request().method() !== "OPTIONS") categoryReads += 1;
+    await rows(route, [{
+      id: "category-secret-qa-001", company_id: COMPANY_ID, category_code: "SECRET",
+      category_name: "بيانات لا يجب عرضها", activity_code: "Act01", parent_id: null,
+      is_active: true, show_in_app: true
+    }]);
+  });
+
+  await openMenuItem(page, "المخازن", "فئات الأصناف");
+  await expect(page.getByRole("alert")).toContainText("لا تملك صلاحية عرض فئات الأصناف");
+  await expect(page.getByText("بيانات لا يجب عرضها", { exact: true })).toHaveCount(0);
+  expect(categoryReads).toBe(0);
+});
