@@ -158,7 +158,7 @@ test("backup creates a company-scoped operational JSON snapshot and can download
     page.waitForEvent("download"),
     page.getByRole("button", { name: "إنشاء نسخة", exact: true }).click()
   ]);
-  await expect(page.getByText(/تم إنشاء النسخة وتنزيلها/)).toBeVisible();
+  await expect(page.getByText(/تم إنشاء النسخة الكاملة وتنزيلها/)).toBeVisible();
   expect(download.suggestedFilename()).toMatch(/^ZED-.*\.json$/);
   expect(storedBackup?.company_id).toBe(COMPANY_ID);
   expect(storedBackup?.payload.format).toBe("zed-company-backup");
