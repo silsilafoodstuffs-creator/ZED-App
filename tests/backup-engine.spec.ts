@@ -11,7 +11,7 @@ const data = (): Record<string, Row[]> => ({
   erp_items: Array.from({ length: 2501 }, (_, i) => ({ id: "item-" + String(i).padStart(5, "0"), company_id: A }))
 });
 
-function fake(db = data(), broken: string[] = [], brokenFile = false): BackupSource {
+function fake(db = data(), broken: string[] = [], brokenFile = false, brokenBucket = false): BackupSource {
   return {
     async page(table, filter, _order, from, to) {
       if (broken.includes(table)) return { rows: [], total: null, error: "permission denied" };
@@ -19,6 +19,7 @@ function fake(db = data(), broken: string[] = [], brokenFile = false): BackupSou
       return { rows: all.slice(from, to + 1), total: all.length };
     },
     async list(bucket, prefix) {
+      if (brokenBucket && bucket === "silsila-public-ads") return { entries: [], error: "permission denied to list bucket" };
       if (bucket !== "erp-company-assets") return { entries: [] };
       if (prefix === A) return { entries: [{ name: "docs", folder: true }] };
       return { entries: prefix === A + "/docs" ? [{ name: "logo.png", folder: false, type: "image/png" }] : [] };
@@ -70,4 +71,13 @@ test("parents are ordered before children", () => {
   expect(at("erp_accounts")).toBeLessThan(at("erp_journal_lines"));
   expect(at("erp_journal_entries")).toBeLessThan(at("erp_journal_lines"));
   expect(at("erp_items")).toBeLessThan(at("erp_sales_lines"));
+});
+
+test("storage bucket listing failures are recorded and never reported as a complete backup", async () => {
+  const backup = await createBackup(fake(data(), [], false, true), A);
+  expect(backup.failures.some(f => f.target.startsWith("silsila-public-ads/"))).toBe(true);
+  const report = await verifyBackup(backup, A);
+  expect(report.valid).toBe(true);
+  expect(report.complete).toBe(false);
+  expect(report.warnings.join(" ")).toContain("permission denied to list bucket");
 });
