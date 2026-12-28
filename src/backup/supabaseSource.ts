@@ -10,6 +10,17 @@ export const supabaseSource = (client: SupabaseClient): BackupSource => ({
     return { rows: data || [], total: count, error: error?.message };
   },
   async list(bucket, prefix) {
+    if (bucket === "silsila-public-ads") {
+      const { data, error } = await client.rpc("erp_list_company_silsila_ad_files", { p_company_id: prefix });
+      if (error) return { entries: [], error: error.message };
+      return {
+        entries: (data || []).map((file: { name: string; mime_type?: string | null }) => ({
+          name: file.name,
+          folder: false,
+          type: file.mime_type || "application/octet-stream"
+        }))
+      };
+    }
     const entries: { name: string; folder: boolean; type?: string }[] = [];
     for (let offset = 0; ; offset += 100) {
       const { data, error } = await client.storage.from(bucket).list(prefix, { limit: 100, offset });
