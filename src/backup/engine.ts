@@ -30,13 +30,19 @@ const UNLISTABLE = "silsila-public-ads";
 function referencedPaths(tables: Record<string, Row[]>, bucket: string, companyId: string): string[] {
   const paths = new Set<string>();
   const marker = `/object/public/${bucket}/`;
+  const add = (candidate: unknown) => {
+    if (typeof candidate !== "string") return;
+    let path = candidate.trim();
+    const at = path.indexOf(marker);
+    if (at >= 0) path = path.slice(at + marker.length).split("?")[0];
+    try { path = decodeURIComponent(path); } catch { /* keep stored path */ }
+    if (path.startsWith(companyId + "/") && !path.includes("..") && /\\.\\w{2,5}$/.test(path)) paths.add(path);
+  };
+  // erp_app_assets.storage_path is a relative object path in the live schema.
+  if (bucket === "silsila-public-ads") for (const asset of tables.erp_app_assets || []) add(asset.storage_path);
   const walk = (v: unknown) => {
-    if (typeof v === "string") {
-      const at = v.indexOf(marker);
-      let path = at >= 0 ? v.slice(at + marker.length).split("?")[0] : v;
-      try { path = decodeURIComponent(path); } catch { /* keep as stored */ }
-      if (path.startsWith(companyId + "/") && /\.\w{2,5}$/.test(path) && !path.includes("..")) paths.add(path);
-    } else if (v && typeof v === "object") Object.values(v).forEach(walk);
+    if (typeof v === "string") add(v);
+    else if (v && typeof v === "object") Object.values(v).forEach(walk);
   };
   walk(tables);
   return [...paths];
