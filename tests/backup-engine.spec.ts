@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createBackup, simulateRestore, verifyBackup, type Backup, type BackupSource, type Row } from "../src/backup/engine";
+import { createBackup, sha256, stable, simulateRestore, verifyBackup, type Backup, type BackupSource, type Row } from "../src/backup/engine";
 import { TABLES } from "../src/backup/manifest";
 
 const A = "company-a", B = "company-b";
@@ -11,7 +11,7 @@ const data = (): Record<string, Row[]> => ({
   erp_items: Array.from({ length: 2501 }, (_, i) => ({ id: "item-" + String(i).padStart(5, "0"), company_id: A }))
 });
 
-function fake(db = data(), broken: string[] = [], brokenFile = false): BackupSource {
+function fake(db = data(), broken: string[] = [], brokenFile = false, brokenBucket = false): BackupSource {
   return {
     async page(table, filter, _order, from, to) {
       if (broken.includes(table)) return { rows: [], total: null, error: "permission denied" };
@@ -19,6 +19,7 @@ function fake(db = data(), broken: string[] = [], brokenFile = false): BackupSou
       return { rows: all.slice(from, to + 1), total: all.length };
     },
     async list(bucket, prefix) {
+      if (brokenBucket && bucket === "silsila-public-ads") return { entries: [], error: "permission denied to list bucket" };
       if (bucket !== "erp-company-assets") return { entries: [] };
       if (prefix === A) return { entries: [{ name: "docs", folder: true }] };
       return { entries: prefix === A + "/docs" ? [{ name: "logo.png", folder: false, type: "image/png" }] : [] };
@@ -35,8 +36,8 @@ test("full backup: pagination, company isolation, nested files, integrity after 
   expect(backup.tables.erp_journal_lines.map(r => r.id)).toEqual(["jl"]);
   expect(backup.files.map(f => f.path)).toEqual([A + "/docs/logo.png"]);
   const report = await verifyBackup(reread(backup), A);
-  expect(report).toMatchObject({ valid: true, complete: false, files: 1 });
-  expect(report.warnings).toHaveLength(1);
+  expect(report).toMatchObject({ valid: true, complete: true, files: 1 });
+  expect(report.warnings).toHaveLength(0);
 });
 
 test("tampering, another company and broken files are rejected or reported", async () => {
@@ -74,10 +75,53 @@ test("parents are ordered before children", () => {
   expect(at("erp_items")).toBeLessThan(at("erp_sales_lines"));
 });
 
-test("ad images referenced by rows are copied even when the bucket cannot be listed", async () => {
+test("storage bucket listing failures are recorded and never reported as a complete backup", async () => {
+  const backup = await createBackup(fake(data(), [], false, true), A);
+  expect(backup.failures.some(f => f.target.startsWith("silsila-public-ads/"))).toBe(true);
+  const report = await verifyBackup(backup, A);
+  expect(report.valid).toBe(true);
+  expect(report.complete).toBe(false);
+  expect(report.warnings.join(" ")).toContain("permission denied to list bucket");
+});
+
+test("manifest includes all retained company category recovery snapshots", () => {
+  const byName = new Map(TABLES.map(spec => [spec.name, spec]));
+  expect(byName.get("erp_item_categories_archive_20261028")?.key).toEqual(["id"]);
+  expect(byName.get("erp_item_categories_pre_activity_recode_20261118")?.key).toEqual(["id"]);
+  expect(byName.get("erp_item_categories_pre_recovery_20261118")?.key).toEqual(["id"]);
+  expect(byName.get("erp_item_category_assignments_backup_20261028")?.key)
+    .toEqual(["company_id", "item_id", "category_code", "activity_code"]);
+});
+
+test("restore simulation explicitly reports tables missing from an otherwise valid backup", async () => {
+  const backup = await createBackup(fake(), A);
+  delete backup.tables.erp_accounts;
+  const { checksum: _checksum, ...body } = backup;
+  backup.checksum = await sha256(stable(body));
+  const plan = await simulateRestore(fake(), backup, A);
+  expect(plan).toHaveLength(TABLES.length);
+  expect(plan.find(p => p.table === "erp_accounts")).toMatchObject({
+    inBackup: 0,
+    error: "الجدول غير موجود في النسخة"
+  });
+  expect(backup.excluded.join(" ")).toContain("erp_data_backups");
+});
+
+test("ad images referenced by actual storage_path rows are copied when bucket listing is unavailable", async () => {
   const db = data();
   db.erp_managed_apps = [{ id: "app", company_id: A }];
-  db.erp_app_assets = [{ id: "asset", app_id: "app", storage_path: `${A}/app/banner_ad/a.png` }];
-  const backup = await createBackup(fake(db), A);
+  db.erp_app_assets = [{ id: "asset", app_id: "app", storage_path: `${A}/app/banner_ad/a.png`, mime_type: "image/png" }];
+  const backup = await createBackup(fake(db, [], false, true), A);
   expect(backup.files.map(f => f.path)).toContain(A + "/app/banner_ad/a.png");
+  expect(backup.files.find(f => f.path.endsWith("a.png"))?.type).toBe("image/png");
+  const report = await verifyBackup(reread(backup), A);
+  expect(report.complete).toBe(false);
+  expect(report.warnings.join(" ")).toContain("permission denied to list bucket");
+});
+
+test("ad fallback ignores relative paths that may belong to another Storage bucket", async () => {
+  const db = data();
+  db.erp_items[0].image_path = `${A}/products/item.png`;
+  const backup = await createBackup(fake(db, [], false, true), A);
+  expect(backup.files.some(file => file.bucket === "silsila-public-ads" && file.path.endsWith("item.png"))).toBe(false);
 });
