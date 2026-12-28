@@ -40,6 +40,7 @@ export default function SupplierIncentivesWorkspace() {
   const [cashboxes,setCashboxes] = useState<CashboxOption[]>([]);
   const [cashSettlementLinks,setCashSettlementLinks] = useState<CashSettlementLink[]>([]);
   const [settlementCashboxId,setSettlementCashboxId] = useState("");
+  const [settlementIdempotencyKeys,setSettlementIdempotencyKeys] = useState<Record<string,{fingerprint:string;key:string}>>({});
   const [bonusReceiptForm,setBonusReceiptForm] = useState({warehouse_id:"",receipt_date:today(),batch_number:"",expiry_date:"",notes:""});
   const [adjustments,setAdjustments] = useState<any[]>([]);
   const [accounts,setAccounts] = useState<Account[]>([]);
@@ -178,9 +179,17 @@ export default function SupplierIncentivesWorkspace() {
     if(withholding===0&&(certificateNumber||certificateDate||withholdingAccountId)){setError("احذف بيانات الشهادة والحساب إذا لم يوجد مبلغ ضريبة مستقطع.");return;}
     const withholdingAccount=accounts.find(a=>a.id===withholdingAccountId);
     if(withholding>0&&(!withholdingAccount||withholdingAccount.account_type!=="asset"||withholdingAccount.normal_balance!=="debit")){setError("اختر حساب أصل ضريبي ذي رصيد مدين.");return;}
+    const request = {p_accrual_id:row.id,p_cashbox_id:settlementCashboxId,p_amount:amount,p_movement_date:today(),p_description:"تحصيل حافز مستحق من المورد - "+(row.source_reference||row.id),p_withholding_amount:withholding,p_withholding_certificate_number:withholding>0?certificateNumber:null,p_withholding_certificate_date:withholding>0?certificateDate:null,p_withholding_account_id:withholding>0?withholdingAccountId:null};
+    const fingerprint=JSON.stringify(request);
+    const cachedKey=settlementIdempotencyKeys[row.id];
+    const idempotencyKey=cachedKey?.fingerprint===fingerprint?cachedKey.key:"zed-cash-incentive-"+crypto.randomUUID();
+    setSettlementIdempotencyKeys(current=>({...current,[row.id]:{fingerprint,key:idempotencyKey}}));
     setSaving(true);setError("");setMessage("");
-    const {data,error:e}=await supabase.rpc("erp_supplier_incentive_create_cash_settlement",{p_accrual_id:row.id,p_cashbox_id:settlementCashboxId,p_amount:amount,p_movement_date:today(),p_idempotency_key:"zed-cash-incentive-"+crypto.randomUUID(),p_description:"تحصيل حافز مستحق من المورد - "+(row.source_reference||row.id),p_withholding_amount:withholding,p_withholding_certificate_number:withholding>0?certificateNumber:null,p_withholding_certificate_date:withholding>0?certificateDate:null,p_withholding_account_id:withholding>0?withholdingAccountId:null});
-    if(e)setError(e.message);else setMessage("تم إنشاء سند قبض من المورد كمسودة. صافي المقبوض: "+money(amount)+"، والضريبة المستقطعة بشهادة: "+money(withholding)+". لن تُسوى قيمة الحافز إلا بعد ترحيل السند محاسبيًا. رقم السند: "+data);
+    const {data,error:e}=await supabase.rpc("erp_supplier_incentive_create_cash_settlement",{...request,p_idempotency_key:idempotencyKey});
+    if(e)setError(e.message);else {
+      setSettlementIdempotencyKeys(current=>{const next={...current};delete next[row.id];return next;});
+      setMessage("تم إنشاء سند قبض من المورد كمسودة. صافي المقبوض: "+money(amount)+"، والضريبة المستقطعة بشهادة: "+money(withholding)+". لن تُسوى قيمة الحافز إلا بعد ترحيل السند محاسبيًا. رقم السند: "+data);
+    }
     setSaving(false);await load();
   };
   const receiveBonus = async (id:string) => {
