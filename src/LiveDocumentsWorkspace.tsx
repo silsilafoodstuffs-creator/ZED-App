@@ -360,7 +360,14 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const {data:journalId,error:accountingError}=await supabase.rpc("erp_post_operational_document_accounting",{p_document_id:doc.id,p_kind:kind==="sale"?"sales":"purchase"});
   await loadData(false);
   if(accountingError||!journalId){setMessage("تم ترحيل حركة المخزون للمستند "+doc.document_number+"، لكن القيد المحاسبي لم يكتمل: "+(accountingError?.message||"لم يرجع الخادم رقم قيد اليومية.")+"؛ استخدم «إعادة محاولة المحاسبة» بعد معالجة السبب.");setSaving(false);return;}
-  setMessage("تم ترحيل "+doc.document_number+" مخزنيًا ومحاسبيًا. رقم قيد اليومية: "+String(journalId||"—")+".");setSaving(false);
+  let incentiveMessage="";
+  if(kind==="purchase"){
+   const {data:incentiveCount,error:incentiveError}=await supabase.rpc("erp_supplier_incentive_accrue_purchase",{p_document_id:doc.id});
+   incentiveMessage=incentiveError
+    ?" تعذر احتساب حوافز المورد تلقائيًا: "+incentiveError.message+"؛ يمكنك إعادة المحاولة من شاشة حوافز الموردين."
+    :" تم فحص برامج المورد المؤجلة وتسجيل "+Number(incentiveCount||0)+" استحقاق جديد.";
+  }
+  setMessage("تم ترحيل "+doc.document_number+" مخزنيًا ومحاسبيًا. رقم قيد اليومية: "+String(journalId||"—")+"."+incentiveMessage);setSaving(false);
  };
  const toggleDetails=async(doc:Doc)=>{
   if(expandedDocId===doc.id){setExpandedDocId("");return;}
@@ -383,7 +390,17 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   if(!live||!supabase||doc.status!=="posted")return;
   setSaving(true);const {data,error}=await supabase.rpc("erp_post_operational_document_accounting",{p_document_id:doc.id,p_kind:kind==="sale"?"sales":"purchase"});
   if(error)setMessage("تعذرت إعادة المحاسبة: "+error.message);
-  else{setMessage("تم إنشاء القيد المحاسبي وربطه بالمستند. رقم القيد: "+String(data||"—"));await loadData(false);}
+  else{
+   let incentiveMessage="";
+   if(kind==="purchase"){
+    const {data:incentiveCount,error:incentiveError}=await supabase.rpc("erp_supplier_incentive_accrue_purchase",{p_document_id:doc.id});
+    incentiveMessage=incentiveError
+     ?" تعذر احتساب حوافز المورد تلقائيًا: "+incentiveError.message+"؛ يمكنك إعادة المحاولة من شاشة حوافز الموردين."
+     :" تم فحص برامج المورد المؤجلة وتسجيل "+Number(incentiveCount||0)+" استحقاق جديد.";
+   }
+   setMessage("تم إنشاء القيد المحاسبي وربطه بالمستند. رقم القيد: "+String(data||"—")+"."+incentiveMessage);
+   await loadData(false);
+  }
   setSaving(false);
  };
  const approveQuotation=async(doc:Doc)=>{
