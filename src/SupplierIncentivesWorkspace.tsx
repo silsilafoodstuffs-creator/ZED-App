@@ -9,6 +9,8 @@ type Accrual = { id: string; program_id: string; supplier_id: string; source_kin
 type PurchaseDoc = { id: string; document_number: string; supplier_id: string; document_date: string; document_type: string };
 type BonusItem = { id: string; item_code: string; item_name: string };
 type Account = { id:string; account_code:string; account_name:string };
+type Warehouse = { id:string; warehouse_code:string; warehouse_name:string; branch_id:string|null };
+type BonusReceiptLink = { bonus_line_id:string; inventory_movement_id:string; warehouse_id:string; receipt_date:string; received_quantity:number };
 type IncentiveJournalLink = { adjustment_document_id:string; journal_entry_id:string };
 type IncentiveReportRow = { supplier_id:string; supplier_name:string; program_id:string; program_name:string; period_start:string; period_end:string; eligible_purchase_value:number; eligible_quantity:number; accrued_amount:number; settled_amount:number; outstanding_amount:number; purchase_documents_count:number };
 
@@ -31,6 +33,9 @@ export default function SupplierIncentivesWorkspace() {
   const [purchaseDocs,setPurchaseDocs] = useState<PurchaseDoc[]>([]);
   const [items,setItems] = useState<BonusItem[]>([]);
   const [bonuses,setBonuses] = useState<any[]>([]);
+  const [warehouses,setWarehouses] = useState<Warehouse[]>([]);
+  const [bonusReceiptLinks,setBonusReceiptLinks] = useState<BonusReceiptLink[]>([]);
+  const [bonusReceiptForm,setBonusReceiptForm] = useState({warehouse_id:"",receipt_date:today(),batch_number:"",expiry_date:"",notes:""});
   const [adjustments,setAdjustments] = useState<any[]>([]);
   const [accounts,setAccounts] = useState<Account[]>([]);
   const [journalLinks,setJournalLinks] = useState<IncentiveJournalLink[]>([]);
@@ -53,7 +58,7 @@ export default function SupplierIncentivesWorkspace() {
   const load = useCallback(async () => {
     if (!supabase || !companyId) { setError("تعذر تحديد المنشأة أو الاتصال بقاعدة البيانات."); setLoading(false); return; }
     setLoading(true); setError("");
-    const [p,a,s,d,i,b,n,t,ac,jl] = await Promise.all([
+    const [p,a,s,d,i,b,n,t,ac,jl,w,br] = await Promise.all([
       supabase.from("erp_supplier_incentive_programs").select("*").eq("company_id",companyId).order("created_at",{ascending:false}),
       supabase.from("erp_supplier_incentive_accruals").select("*").eq("company_id",companyId).order("created_at",{ascending:false}).limit(500),
       supabase.from("erp_parties").select("id,party_name").eq("company_id",companyId).eq("can_be_supplier",true).eq("is_active",true).order("party_name").limit(3000),
@@ -63,12 +68,14 @@ export default function SupplierIncentivesWorkspace() {
       supabase.from("erp_supplier_adjustment_documents").select("*").eq("company_id",companyId).order("document_date",{ascending:false}).limit(500),
       supabase.from("erp_supplier_incentive_tiers").select("*").eq("company_id",companyId).order("minimum_value",{ascending:true}),
       supabase.from("erp_accounts").select("id,account_code,account_name").eq("company_id",companyId).eq("is_active",true).eq("is_postable",true).order("account_code").limit(2000),
-      supabase.from("erp_supplier_incentive_journal_links").select("adjustment_document_id,journal_entry_id").eq("company_id",companyId)
+      supabase.from("erp_supplier_incentive_journal_links").select("adjustment_document_id,journal_entry_id").eq("company_id",companyId),
+      supabase.from("erp_warehouses").select("id,warehouse_code,warehouse_name,branch_id").eq("company_id",companyId).eq("is_active",true).order("warehouse_name").limit(1000),
+      supabase.from("erp_supplier_bonus_receipt_links").select("bonus_line_id,inventory_movement_id,warehouse_id,receipt_date,received_quantity").eq("company_id",companyId)
     ]);
-    const failed = [p,a,s,d,i,b,n,t,ac,jl].find(x=>x.error);
+    const failed = [p,a,s,d,i,b,n,t,ac,jl,w,br].find(x=>x.error);
     if (failed?.error) setError(failed.error.message);
     setPrograms((p.data||[]) as Program[]); setTiers((t.data||[]) as Tier[]); setAccruals((a.data||[]) as Accrual[]); setSuppliers((s.data||[]) as Party[]);
-    setPurchaseDocs((d.data||[]) as PurchaseDoc[]); setItems((i.data||[]) as BonusItem[]); setBonuses(b.data||[]); setAdjustments(n.data||[]); setAccounts((ac.data||[]) as Account[]); setJournalLinks((jl.data||[]) as IncentiveJournalLink[]);
+    setPurchaseDocs((d.data||[]) as PurchaseDoc[]); setItems((i.data||[]) as BonusItem[]); setBonuses(b.data||[]); setAdjustments(n.data||[]); setAccounts((ac.data||[]) as Account[]); setJournalLinks((jl.data||[]) as IncentiveJournalLink[]); setWarehouses((w.data||[]) as Warehouse[]); setBonusReceiptLinks((br.data||[]) as BonusReceiptLink[]); if (!bonusReceiptForm.warehouse_id && w.data?.length) setBonusReceiptForm(v=>({...v,warehouse_id:w.data[0].id}));
     setLoading(false);
   },[companyId]);
 
@@ -143,7 +150,7 @@ export default function SupplierIncentivesWorkspace() {
     if(!supabase)return;setSaving(true);setError("");const {error:e}=await supabase.rpc("erp_supplier_incentive_approve_bonus_line",{p_bonus_line_id:id});
     if(e)setError(e.message);else setMessage("تم اعتماد سجل البونص. لم تُنشأ حركة مخزنية تلقائية.");setSaving(false);await load();
   };
-  const loadReport = async () => {
+  const receiveBonus = async (id:string) => {\n    if(!supabase)return;\n    if(!bonusReceiptForm.warehouse_id){setError("اختر مخزن الاستلام أولًا.");return;}\n    setSaving(true);setError("");setMessage("");\n    const {data,error:e}=await supabase.rpc("erp_supplier_incentive_receive_bonus",{p_bonus_line_id:id,p_warehouse_id:bonusReceiptForm.warehouse_id,p_receipt_date:bonusReceiptForm.receipt_date,p_batch_number:bonusReceiptForm.batch_number||null,p_expiry_date:bonusReceiptForm.expiry_date||null,p_notes:bonusReceiptForm.notes||null});\n    if(e)setError(e.message);else setMessage("تم استلام البونص في المخزن وإنشاء حركة وارد مستقلة. رقم الحركة: "+data);\n    setSaving(false);await load();\n  };\n  const loadReport = async () => {
     if(!supabase)return;setSaving(true);setError("");setMessage("");
     const {data,error:e}=await supabase.rpc("erp_supplier_incentive_report",{p_company_id:companyId,p_period_from:reportFrom,p_period_to:reportTo});
     if(e)setError(e.message);else setReportRows((data||[]) as IncentiveReportRow[]);
@@ -218,7 +225,17 @@ export default function SupplierIncentivesWorkspace() {
           <label style={labelStyle}>نوع البونص<select value={bonusForm.reward_timing} onChange={e=>setBonusForm(v=>({...v,reward_timing:e.target.value}))} style={inputStyle}><option value="immediate">فوري</option><option value="deferred">مؤجل</option></select></label>
           <label style={labelStyle}>ملاحظات<input value={bonusForm.notes} onChange={e=>setBonusForm(v=>({...v,notes:e.target.value}))} style={inputStyle}/></label><button disabled={saving} style={buttonStyle("primary")}>حفظ سجل البونص</button>
         </form>
-        <div style={panelStyle}><h3 style={headingStyle}>سجل البونص ({bonuses.length})</h3><div style={{overflowX:"auto"}}><table style={tableStyle}><thead><tr><th>المستند</th><th>المورد</th><th>الصنف</th><th>الكمية</th><th>النوع</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>{bonuses.map(b=><tr key={b.id}><td>{purchaseDocs.find(d=>d.id===b.purchase_document_id)?.document_number||b.purchase_document_id.slice(0,8)}</td><td>{supplierName.get(b.supplier_id)||"—"}</td><td>{items.find(i=>i.id===b.item_id)?.item_name||b.item_id.slice(0,8)}</td><td>{b.bonus_quantity}</td><td>{b.reward_timing==="immediate"?"فوري":"مؤجل"}</td><td>{statusName[b.status]||b.status}</td><td>{b.status==="pending"&&canApproveFinancial?<button type="button" disabled={saving} onClick={()=>void approveBonus(b.id)} style={buttonStyle("soft")}><BadgeCheck size={14}/> اعتماد</button>:"—"}</td></tr>)}</tbody></table></div><p style={footnote}>هذا سجل بونص مستقل فقط. لا يُنشئ استلامًا مخزنيًا ولا يغيّر مستند المشتريات أو حركات المخزون تلقائيًا.</p></div>
+        <div style={panelStyle}><h3 style={headingStyle}>سجل البونص ({bonuses.length})</h3>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:8,marginBottom:12,padding:12,background:"#faf8fc",borderRadius:10}}>
+            <label style={labelStyle}>مخزن الاستلام<select value={bonusReceiptForm.warehouse_id} onChange={e=>setBonusReceiptForm(v=>({...v,warehouse_id:e.target.value}))} style={inputStyle}><option value="">اختر المخزن</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.warehouse_code} · {w.warehouse_name}</option>)}</select></label>
+            <label style={labelStyle}>تاريخ الاستلام<input type="date" value={bonusReceiptForm.receipt_date} onChange={e=>setBonusReceiptForm(v=>({...v,receipt_date:e.target.value}))} style={inputStyle}/></label>
+            <label style={labelStyle}>رقم التشغيلة<input value={bonusReceiptForm.batch_number} onChange={e=>setBonusReceiptForm(v=>({...v,batch_number:e.target.value}))} style={inputStyle}/></label>
+            <label style={labelStyle}>تاريخ الصلاحية<input type="date" value={bonusReceiptForm.expiry_date} onChange={e=>setBonusReceiptForm(v=>({...v,expiry_date:e.target.value}))} style={inputStyle}/></label>
+            <label style={{...labelStyle,gridColumn:"1/-1"}}>ملاحظات الاستلام<input value={bonusReceiptForm.notes} onChange={e=>setBonusReceiptForm(v=>({...v,notes:e.target.value}))} style={inputStyle}/></label>
+          </div>
+          <div style={{overflowX:"auto"}}><table style={tableStyle}><thead><tr><th>المستند</th><th>المورد</th><th>الصنف</th><th>الكمية</th><th>النوع</th><th>الحالة</th><th>الاستلام المخزني</th><th>الإجراء</th></tr></thead><tbody>{bonuses.map(b=>{const receipt=bonusReceiptLinks.find(x=>x.bonus_line_id===b.id);return <tr key={b.id}><td>{purchaseDocs.find(d=>d.id===b.purchase_document_id)?.document_number||b.purchase_document_id.slice(0,8)}</td><td>{supplierName.get(b.supplier_id)||"—"}</td><td>{items.find(i=>i.id===b.item_id)?.item_name||b.item_id.slice(0,8)}</td><td>{b.bonus_quantity}</td><td>{b.reward_timing==="immediate"?"فوري":"مؤجل"}</td><td>{statusName[b.status]||b.status}</td><td>{receipt?<>تم الاستلام · {warehouses.find(w=>w.id===receipt.warehouse_id)?.warehouse_name||"المخزن"} · {receipt.receipt_date}</>:"لم يُستلم"}</td><td>{receipt?"—":b.status==="approved"?<button type="button" disabled={saving||!bonusReceiptForm.warehouse_id} onClick={()=>void receiveBonus(b.id)} style={buttonStyle("primary")}>استلام بالمخزن</button>:b.status==="pending"&&canApproveFinancial?<button type="button" disabled={saving} onClick={()=>void approveBonus(b.id)} style={buttonStyle("soft")}><BadgeCheck size={14}/> اعتماد</button>:"بانتظار الاعتماد"}</td></tr>})}</tbody></table></div>
+          <p style={footnote}>الاستلام ينشئ حركة وارد مخزنية مستقلة مرتبطة بسجل البونص، ولا يعدّل فاتورة الشراء أو بنودها. لا يمكن استلام سجل واحد مرتين. أدخل بيانات التشغيلة والصلاحية عند الحاجة.</p>
+        </div>
       </div>}
       {tab==="report"&&<div style={panelStyle}>
         <div style={{display:"flex",alignItems:"end",gap:10,flexWrap:"wrap",marginBottom:14}}>
