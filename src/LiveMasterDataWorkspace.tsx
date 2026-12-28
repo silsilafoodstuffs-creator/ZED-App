@@ -87,7 +87,9 @@ export default function LiveMasterDataWorkspace({kind,initialLevel}:{kind:Kind;i
   if(a.data)setActivities(a.data);if(p.data)setParents(p.data);if(g.data)setGroups(g.data);if(countryRows.data)setCountries(countryRows.data);
   const optionError=a.error||p.error||g.error||countryRows.error;
   if(optionError)setError("تعذر تحميل القوائم المرتبطة: "+optionError.message);
- }; useEffect(()=>{void loadOptions();},[companyId,kind]);
+ };
+ useEffect(()=>{void load();},[companyId,kind,page,query,level,columnFilters,countries,permissionsReady,canRead]);
+ useEffect(()=>{void loadOptions();},[companyId,kind]);
  useEffect(()=>{setPageInput(String(page+1));},[page]);
  const childCount=useMemo(()=>{const m=new Map<string,number>();for(const r of rows)if(r.parent_id)m.set(r.parent_id,(m.get(r.parent_id)||0)+1);return m;},[rows]);
  const columns=kind==="geo"?[{key:"number",label:"م"},{key:"code",label:"الكود"},{key:"name",label:"الاسم بالعربية"},{key:"country",label:"الدولة"},{key:"level",label:"المستوى"},{key:"admin",label:"التقسيم الإداري"},{key:"active",label:"نشط أو لا"}]:kind==="brands"?[{key:"code",label:"الكود"},{key:"name",label:"البراند"},{key:"group",label:"المجموعة"},{key:"activity",label:"النشاط"},{key:"active",label:"نشط أو لا"},{key:"app",label:"عرض بالتطبيق"}]:[{key:"code",label:"الكود"},{key:"name",label:kind==="categories"?"اسم الفئة":"المجموعة"},{key:"activity",label:"النشاط"},{key:"active",label:"نشط أو لا"},{key:"app",label:"عرض بالتطبيق"}];
