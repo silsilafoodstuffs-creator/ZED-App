@@ -8,6 +8,7 @@ type Tier = { id:string; program_id:string; minimum_value:number; maximum_value:
 type Accrual = { id: string; program_id: string; supplier_id: string; source_kind: string; source_reference: string | null; period_start: string; period_end: string; eligible_base: number; eligible_quantity: number; applied_rate: number; accrued_amount: number; settled_amount: number; status: string; notes: string | null };
 type PurchaseDoc = { id: string; document_number: string; supplier_id: string; document_date: string; document_type: string };
 type BonusItem = { id: string; item_code: string; item_name: string };
+type IncentiveReportRow = { supplier_id:string; supplier_name:string; program_id:string; program_name:string; period_start:string; period_end:string; eligible_purchase_value:number; eligible_quantity:number; accrued_amount:number; settled_amount:number; outstanding_amount:number; purchase_documents_count:number };
 
 const money = (value: unknown) => new Intl.NumberFormat("ar-EG", { style: "currency", currency: "EGP", maximumFractionDigits: 2 }).format(Number(value || 0));
 const statusName: Record<string,string> = { draft: "مسودة", active: "نشط", suspended: "موقوف", closed: "مغلق", estimated: "تقديري", confirmed: "مؤكد", partially_settled: "مسدد جزئيًا", settled: "تمت التسوية", reversed: "معكوس", approved: "معتمد", posted: "مرحّل", cancelled: "ملغي", pending: "معلق", received: "تم الاستلام", issued: "تم الصرف" };
@@ -29,6 +30,9 @@ export default function SupplierIncentivesWorkspace() {
   const [items,setItems] = useState<BonusItem[]>([]);
   const [bonuses,setBonuses] = useState<any[]>([]);
   const [adjustments,setAdjustments] = useState<any[]>([]);
+  const [reportRows,setReportRows] = useState<IncentiveReportRow[]>([]);
+  const [reportFrom,setReportFrom] = useState(today().slice(0,7)+"-01");
+  const [reportTo,setReportTo] = useState(today());
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
   const [error,setError] = useState("");
@@ -132,12 +136,18 @@ export default function SupplierIncentivesWorkspace() {
     if(!supabase)return;setSaving(true);setError("");const {error:e}=await supabase.rpc("erp_supplier_incentive_approve_bonus_line",{p_bonus_line_id:id});
     if(e)setError(e.message);else setMessage("تم اعتماد سجل البونص. لم تُنشأ حركة مخزنية تلقائية.");setSaving(false);await load();
   };
+  const loadReport = async () => {
+    if(!supabase)return;setSaving(true);setError("");setMessage("");
+    const {data,error:e}=await supabase.rpc("erp_supplier_incentive_report",{p_company_id:companyId,p_period_from:reportFrom,p_period_to:reportTo});
+    if(e)setError(e.message);else setReportRows((data||[]) as IncentiveReportRow[]);
+    setSaving(false);
+  };
   const approveNotice = async (id:string) => {
     if(!supabase)return;setSaving(true);setError("");const {error:e}=await supabase.rpc("erp_supplier_incentive_approve_adjustment_document",{p_document_id:id});
     if(e)setError(e.message);else setMessage("تم اعتماد المستند. الاعتماد لا يرحّل قيدًا محاسبيًا تلقائيًا.");setSaving(false);await load();
   };
 
-  const tabs=[["programs","برامج الحوافز"],["accruals","الاستحقاقات"],["settlements","التسويات"],["bonuses","البونص العيني"],["notices","إشعارات الموردين"]] as const;
+  const tabs=[["programs","برامج الحوافز"],["accruals","الاستحقاقات"],["settlements","التسويات"],["bonuses","البونص العيني"],["notices","إشعارات الموردين"],["report","التقارير"]] as const;
   return <section dir="rtl" style={{background:"#fff",border:"1px solid #e9e1f1",borderRadius:16,padding:18,boxShadow:"0 8px 28px #3e007d0d",color:"#241b2b"}}>
     <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:16}}>
       <div style={{display:"flex",alignItems:"center",gap:12}}><span style={{width:44,height:44,borderRadius:13,display:"grid",placeItems:"center",background:"#f1eafa",color:"#3E007D"}}><Award size={24}/></span><div><h2 style={{margin:0,color:"#3E007D",fontSize:22}}>حوافز الموردين والمؤجلات</h2><p style={{margin:"4px 0 0",color:"#766b80",fontSize:13}}>برامج الحوافز · احتساب من المشتريات المرحلة · أرصدة افتتاحية · تسويات وبونص</p></div></div>
@@ -194,6 +204,23 @@ export default function SupplierIncentivesWorkspace() {
           <label style={labelStyle}>ملاحظات<input value={bonusForm.notes} onChange={e=>setBonusForm(v=>({...v,notes:e.target.value}))} style={inputStyle}/></label><button disabled={saving} style={buttonStyle("primary")}>حفظ سجل البونص</button>
         </form>
         <div style={panelStyle}><h3 style={headingStyle}>سجل البونص ({bonuses.length})</h3><div style={{overflowX:"auto"}}><table style={tableStyle}><thead><tr><th>المستند</th><th>المورد</th><th>الصنف</th><th>الكمية</th><th>النوع</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>{bonuses.map(b=><tr key={b.id}><td>{purchaseDocs.find(d=>d.id===b.purchase_document_id)?.document_number||b.purchase_document_id.slice(0,8)}</td><td>{supplierName.get(b.supplier_id)||"—"}</td><td>{items.find(i=>i.id===b.item_id)?.item_name||b.item_id.slice(0,8)}</td><td>{b.bonus_quantity}</td><td>{b.reward_timing==="immediate"?"فوري":"مؤجل"}</td><td>{statusName[b.status]||b.status}</td><td>{b.status==="pending"&&canApproveFinancial?<button type="button" disabled={saving} onClick={()=>void approveBonus(b.id)} style={buttonStyle("soft")}><BadgeCheck size={14}/> اعتماد</button>:"—"}</td></tr>)}</tbody></table></div><p style={footnote}>هذا سجل بونص مستقل فقط. لا يُنشئ استلامًا مخزنيًا ولا يغيّر مستند المشتريات أو حركات المخزون تلقائيًا.</p></div>
+      </div>}
+      {tab==="report"&&<div style={panelStyle}>
+        <div style={{display:"flex",alignItems:"end",gap:10,flexWrap:"wrap",marginBottom:14}}>
+          <label style={{...labelStyle,minWidth:170}}>من تاريخ الفترة<input type="date" value={reportFrom} onChange={e=>setReportFrom(e.target.value)} style={inputStyle}/></label>
+          <label style={{...labelStyle,minWidth:170}}>إلى تاريخ الفترة<input type="date" value={reportTo} onChange={e=>setReportTo(e.target.value)} style={inputStyle}/></label>
+          <button type="button" disabled={saving} onClick={()=>void loadReport()} style={buttonStyle("primary")}><Calculator size={15}/> عرض التقرير</button>
+          <button type="button" disabled={!reportRows.length} onClick={()=>{const rows=[["المورد","البرنامج","بداية الفترة","نهاية الفترة","صافي المشتريات المؤهلة","الكمية","الاستحقاق","المسدد","المتبقي","عدد مستندات الشراء"],...reportRows.map(r=>[r.supplier_name,r.program_name,r.period_start,r.period_end,r.eligible_purchase_value,r.eligible_quantity,r.accrued_amount,r.settled_amount,r.outstanding_amount,r.purchase_documents_count])];const csv="\\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("\\r\\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));const a=document.createElement("a");a.href=url;a.download="supplier-incentives-report.csv";a.click();URL.revokeObjectURL(url);}} style={buttonStyle("soft")}>تصدير Excel CSV</button>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:9,marginBottom:14}}>
+          <div style={panelStyle}><small>إجمالي الاستحقاقات</small><h3 style={{color:"#3E007D",margin:"7px 0"}}>{money(reportRows.reduce((s,r)=>s+Number(r.accrued_amount),0))}</h3></div>
+          <div style={panelStyle}><small>إجمالي المسدد</small><h3 style={{color:"#3E007D",margin:"7px 0"}}>{money(reportRows.reduce((s,r)=>s+Number(r.settled_amount),0))}</h3></div>
+          <div style={panelStyle}><small>الرصيد المتبقي</small><h3 style={{color:"#3E007D",margin:"7px 0"}}>{money(reportRows.reduce((s,r)=>s+Number(r.outstanding_amount),0))}</h3></div>
+          <div style={panelStyle}><small>مستندات الشراء</small><h3 style={{color:"#3E007D",margin:"7px 0"}}>{reportRows.reduce((s,r)=>s+Number(r.purchase_documents_count),0)}</h3></div>
+        </div>
+        <div style={{overflowX:"auto"}}><table style={tableStyle}><thead><tr><th>المورد</th><th>برنامج الحافز</th><th>الفترة</th><th>صافي المشتريات المؤهلة</th><th>الكمية</th><th>الاستحقاق</th><th>المسدد</th><th>المتبقي</th><th>مستندات الشراء</th></tr></thead><tbody>{reportRows.map((r,i)=><tr key={r.supplier_id+":"+r.program_id+":"+r.period_start+":"+i}><td>{r.supplier_name}</td><td>{r.program_name}</td><td>{r.period_start} — {r.period_end}</td><td>{money(r.eligible_purchase_value)}</td><td>{Number(r.eligible_quantity).toLocaleString("ar-EG")}</td><td>{money(r.accrued_amount)}</td><td>{money(r.settled_amount)}</td><td>{money(r.outstanding_amount)}</td><td>{r.purchase_documents_count}</td></tr>)}</tbody></table></div>
+        {!reportRows.length&&<p style={emptyStyle}>لا توجد نتائج محملة. حدد الفترة واضغط «عرض التقرير»؛ لن تُنشأ أي بيانات تلقائيًا.</p>}
+        <p style={footnote}>يعرض التقرير الفترات التي لها استحقاقات فعلية مسجلة فقط، ويستبعد الاستحقاقات المعكوسة. قيمة المشتريات المؤهلة مأخوذة من محرك الحوافز وليست بديلًا عن تقرير الأستاذ أو ميزان المراجعة.</p>
       </div>}
       {tab==="notices"&&<div style={{display:"grid",gridTemplateColumns:"minmax(280px,.8fr) minmax(420px,1.2fr)",gap:16}}>
         <form onSubmit={createNotice} style={panelStyle}><h3 style={headingStyle}><FilePlus2 size={17}/> إشعار / مستند تسوية مورد</h3>
