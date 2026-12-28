@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type CSSProperties } from "react";
 import { Award, BadgeCheck, Calculator, CheckCircle2, CircleDollarSign, FilePlus2, Plus, RefreshCw, ShieldCheck, Wallet } from "lucide-react";
 import { supabase } from "./supabase";
 
@@ -193,13 +193,13 @@ export default function SupplierIncentivesWorkspace() {
   </section>;
 }
 
-const buttonStyle = (kind:"primary"|"soft"):React.CSSProperties => ({display:"inline-flex",alignItems:"center",justifyContent:"center",gap:7,border:kind==="primary"?"1px solid #3E007D":"1px solid #e5dced",background:kind==="primary"?"#3E007D":"#faf7fd",color:kind==="primary"?"#fff":"#3E007D",borderRadius:9,padding:"9px 12px",fontWeight:700,cursor:"pointer",whiteSpace:"nowrap"});
-const panelStyle:React.CSSProperties = {border:"1px solid #eee7f3",borderRadius:13,padding:14,background:"#fff"};
-const headingStyle:React.CSSProperties = {display:"flex",alignItems:"center",gap:8,color:"#3E007D",fontSize:16,margin:"0 0 14px"};
-const labelStyle:React.CSSProperties = {display:"flex",flexDirection:"column",gap:5,fontSize:12,fontWeight:700,color:"#51445c",marginBottom:10};
-const inputStyle:React.CSSProperties = {border:"1px solid #ded5e8",borderRadius:8,padding:"9px 10px",minHeight:38,fontFamily:"inherit",fontSize:13,background:"#fff",color:"#251b2b",width:"100%",boxSizing:"border-box"};
-const twoCol:React.CSSProperties = {display:"grid",gridTemplateColumns:"1fr 1fr",gap:8};
-const tableStyle:React.CSSProperties = {width:"100%",borderCollapse:"collapse",fontSize:12,minWidth:680};
-const emptyStyle:React.CSSProperties = {padding:22,color:"#887d91",textAlign:"center"};
-const footnote:React.CSSProperties = {fontSize:11,color:"#81768a",lineHeight:1.7,marginTop:12};
-const alertStyle = (kind:"error"|"success"):React.CSSProperties => ({background:kind==="error"?"#fff0f0":"#eef9f0",border:"1px solid "+(kind==="error"?"#f2caca":"#cfe9d2"),color:kind==="error"?"#9b2525":"#276238",padding:10,borderRadius:9,fontSize:13});
+const buttonStyle = (kind:"primary"|"soft"):CSSProperties => ({display:"inline-flex",alignItems:"center",justifyContent:"center",gap:7,border:kind==="primary"?"1px solid #3E007D":"1px solid #e5dced",background:kind==="primary"?"#3E007D":"#faf7fd",color:kind==="primary"?"#fff":"#3E007D",borderRadius:9,padding:"9px 12px",fontWeight:700,cursor:"pointer",whiteSpace:"nowrap"});
+const panelStyle:CSSProperties = {border:"1px solid #eee7f3",borderRadius:13,padding:14,background:"#fff"};
+const headingStyle:CSSProperties = {display:"flex",alignItems:"center",gap:8,color:"#3E007D",fontSize:16,margin:"0 0 14px"};
+const labelStyle:CSSProperties = {display:"flex",flexDirection:"column",gap:5,fontSize:12,fontWeight:700,color:"#51445c",marginBottom:10};
+const inputStyle:CSSProperties = {border:"1px solid #ded5e8",borderRadius:8,padding:"9px 10px",minHeight:38,fontFamily:"inherit",fontSize:13,background:"#fff",color:"#251b2b",width:"100%",boxSizing:"border-box"};
+const twoCol:CSSProperties = {display:"grid",gridTemplateColumns:"1fr 1fr",gap:8};
+const tableStyle:CSSProperties = {width:"100%",borderCollapse:"collapse",fontSize:12,minWidth:680};
+const emptyStyle:CSSProperties = {padding:22,color:"#887d91",textAlign:"center"};
+const footnote:CSSProperties = {fontSize:11,color:"#81768a",lineHeight:1.7,marginTop:12};
+const alertStyle = (kind:"error"|"success"):CSSProperties => ({background:kind==="error"?"#fff0f0":"#eef9f0",border:"1px solid "+(kind==="error"?"#f2caca":"#cfe9d2"),color:kind==="error"?"#9b2525":"#276238",padding:10,borderRadius:9,fontSize:13});
