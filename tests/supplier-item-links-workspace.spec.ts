@@ -52,7 +52,7 @@ test("supplier item links screen loads master data and saves supplier-specific l
   await page.getByLabel("أقل كمية سكر 1 كجم").fill("1");
   await page.getByRole("button", { name: "حفظ الربط المحدد" }).click();
 
-  await expect(page.getByRole("status")).toContainText("تم حفظ 1 ربطًا");
+  await expect(page.getByRole("status").filter({ hasText: "تم حفظ 1 ربطًا للمورد" })).toBeVisible();
   expect(writes.some(write => write.table === "erp_supplier_item_links" && Array.isArray(write.body) && (write.body as any[])[0]?.supplier_item_code === "SUP-001")).toBeTruthy();
   expect(errors).toEqual([]);
 });
