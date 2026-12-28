@@ -1,0 +1,25 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { BackupSource } from "./engine";
+
+/** Read-only adapter: select, list and download only. */
+export const supabaseSource = (client: SupabaseClient): BackupSource => ({
+  async page(table, filter, order, from, to) {
+    let query = client.from(table).select("*", { count: "exact" }).in(filter.column, filter.values);
+    for (const column of order) query = query.order(column);
+    const { data, count, error } = await query.range(from, to);
+    return { rows: data || [], total: count, error: error?.message };
+  },
+  async list(bucket, prefix) {
+    const entries: { name: string; folder: boolean; type?: string }[] = [];
+    for (let offset = 0; ; offset += 100) {
+      const { data, error } = await client.storage.from(bucket).list(prefix, { limit: 100, offset });
+      if (error) return { entries, error: error.message };
+      entries.push(...(data || []).map(e => ({ name: e.name, folder: !e.id, type: e.metadata?.mimetype as string | undefined })));
+      if (!data || data.length < 100) return { entries };
+    }
+  },
+  async download(bucket, path) {
+    const { data, error } = await client.storage.from(bucket).download(path);
+    return data ? { bytes: new Uint8Array(await data.arrayBuffer()) } : { error: error?.message };
+  }
+});

@@ -148,12 +148,13 @@ test("backup creates a company-scoped operational JSON snapshot and can download
   await expect(page.getByRole("heading", { name: "النسخ الاحتياطي" })).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "إنشاء نسخة تشغيلية" }).click()
+    page.getByRole("button", { name: "إنشاء نسخة", exact: true }).click()
   ]);
-  await expect(page.getByText(/تم إنشاء نسخة تشغيلية مختارة/)).toBeVisible();
+  await expect(page.getByText(/تم إنشاء النسخة وتنزيلها/)).toBeVisible();
   expect(download.suggestedFilename()).toMatch(/^ZED-.*\.json$/);
   expect(storedBackup?.company_id).toBe(COMPANY_ID);
-  expect(storedBackup?.record_count).toBe(4);
+  expect(storedBackup?.payload.format).toBe("zed-company-backup");
+  expect(storedBackup?.payload.checksum).toMatch(/^[0-9a-f]{64}$/);
   expect(storedBackup?.payload.tables.erp_journal_lines[0].entry_id).toBe("entry-1");
-  await expect(page.getByRole("cell", { name: storedBackup?.backup_id })).toBeVisible();
+  await expect(page.getByRole("cell", { name: storedBackup?.backup_id, exact: true })).toBeVisible();
 });
