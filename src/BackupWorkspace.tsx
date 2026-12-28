@@ -7,7 +7,7 @@ import {supabaseSource} from "./backup/supabaseSource";
 type Saved={id:string;backup_id:string;record_count:number;created_at:string;summary:{bytes?:number;files?:number;complete?:boolean;stored?:boolean}|null};
 const STORE_LIMIT=5_000_000;
 const size=(n?:number)=>n==null?"—":n<1048576?Math.ceil(n/1024)+" KB":(n/1048576).toFixed(1)+" MB";
-const download=(name:string,data:unknown)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+const download=(name:string,data:unknown)=>{const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 
 export default function BackupWorkspace(){
  const company=sessionStorage.getItem("zed-company-id")||"";
