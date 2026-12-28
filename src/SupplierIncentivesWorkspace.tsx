@@ -190,7 +190,11 @@ export default function SupplierIncentivesWorkspace() {
       setSettlementIdempotencyKeys(current=>{const next={...current};delete next[row.id];return next;});
       setMessage("تم إنشاء سند قبض من المورد كمسودة. صافي المقبوض: "+money(amount)+"، والضريبة المستقطعة بشهادة: "+money(withholding)+". لن تُسوى قيمة الحافز إلا بعد ترحيل السند محاسبيًا. رقم السند: "+data);
     }
-    setSaving(false);await load();
+    setSaving(false);
+    await load();
+    // load() clears stale alerts before refreshing; restore the RPC failure afterward
+    // so the user can see it and retry with the same idempotency key.
+    if(e)setError(e.message);
   };
   const receiveBonus = async (id:string) => {
     if(!supabase)return;
