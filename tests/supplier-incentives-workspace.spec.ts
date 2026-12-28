@@ -1,0 +1,158 @@
+import { expect, test, type Page } from "@playwright/test";
+import { loginAsAdmin } from "./helpers/auth";
+
+const COMPANY_ID = "47278c99-7743-4dd4-9ce6-d11f28e02504";
+const PROGRAM_ID = "program-incentive-001";
+const corsHeaders = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
+  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, accept, accept-profile, content-profile, prefer, range, range-unit, x-upsert",
+  "access-control-expose-headers": "content-range, x-total-count"
+};
+
+async function openIncentives(page: Page) {
+  const group = page.locator(".nav-main-toggle").filter({ hasText: "المشتريات" }).first();
+  if ((await group.getAttribute("aria-expanded")) !== "true") await group.click();
+  const section = page.locator(".nav-group").filter({ hasText: "المشتريات" })
+    .locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).first();
+  if ((await section.getAttribute("aria-expanded")) !== "true") await section.click();
+  await page.locator(".nav-item").filter({ hasText: /^حوافز الموردين$/ }).first().click();
+  await expect(page.getByRole("heading", { name: "حوافز الموردين والمؤجلات" })).toBeVisible();
+}
+
+function installProgramRoutes(page: Page, options: {
+  rows?: Array<Record<string, unknown>>;
+  onInsert?: (payload: Record<string, unknown>) => void;
+  insertStatus?: number;
+  insertError?: string;
+} = {}) {
+  const rows = options.rows || [];
+  page.route("**/rest/v1/erp_supplier_incentive_programs*", async route => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { ...corsHeaders, "content-range": `0-${Math.max(0, rows.length - 1)}/${rows.length}` },
+        body: JSON.stringify(rows)
+      });
+      return;
+    }
+    if (route.request().method() === "POST") {
+      const payload = route.request().postDataJSON() as Record<string, unknown>;
+      options.onInsert?.(payload);
+      if (options.insertStatus && options.insertStatus >= 400) {
+        await route.fulfill({
+          status: options.insertStatus,
+          contentType: "application/json",
+          headers: corsHeaders,
+          body: JSON.stringify({ message: options.insertError || "تعذر حفظ البرنامج" })
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        headers: corsHeaders,
+        body: JSON.stringify({ id: PROGRAM_ID, ...payload })
+      });
+      return;
+    }
+    await route.fallback();
+  });
+}
+
+test("supplier incentives workspace loads all five workflow tabs without demo records", async ({ page }) => {
+  await loginAsAdmin(page);
+  await openIncentives(page);
+
+  await expect(page.getByText("لا توجد برامج حوافز بعد.")).toBeVisible();
+  await expect(page.getByText("لا توجد بيانات", { exact: false })).toHaveCount(0);
+
+  for (const [tab, heading] of [
+    ["الاستحقاقات", "احتساب الاستحقاقات"],
+    ["التسويات", "التسويات الجزئية وأرصدة السنوات السابقة"],
+    ["البونص العيني", "تسجيل بونص عيني"],
+    ["إشعارات الموردين", "إشعار / مستند تسوية مورد"]
+  ]) {
+    await page.getByRole("button", { name: tab, exact: true }).click();
+    await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+  }
+});
+
+test("supplier incentive program is saved as a company-scoped draft and never activated on creation", async ({ page }) => {
+  await loginAsAdmin(page);
+  let saved: Record<string, unknown> | undefined;
+  installProgramRoutes(page, { onInsert: payload => { saved = payload; } });
+  await openIncentives(page);
+
+  await page.getByRole("textbox", { name: "كود البرنامج" }).fill("SUP-INC-QA-01");
+  await page.getByRole("textbox", { name: "اسم البرنامج" }).fill("حافز مشتريات تجريبي");
+  await page.getByRole("button", { name: "حفظ كمسودة" }).click();
+
+  await expect(page.getByRole("status")).toContainText("تم إنشاء برنامج الحوافز كمسودة");
+  expect(saved).toBeDefined();
+  expect(saved?.company_id).toBe(COMPANY_ID);
+  expect(saved?.program_code).toBe("SUP-INC-QA-01");
+  expect(saved?.status).toBe("draft");
+  expect(saved?.reward_timing).toBe("deferred");
+  expect(saved?.tax_treatment).toBe("unconfigured");
+});
+
+test("only the explicit approval RPC activates a saved supplier incentive program", async ({ page }) => {
+  await loginAsAdmin(page);
+  const approvalCalls: Array<Record<string, unknown>> = [];
+  installProgramRoutes(page, {
+    rows: [{
+      id: PROGRAM_ID,
+      company_id: COMPANY_ID,
+      program_code: "SUP-INC-01",
+      program_name: "برنامج حافز المورد",
+      starts_on: "2026-12-01",
+      ends_on: "2026-12-31",
+      period_kind: "monthly",
+      reward_timing: "deferred",
+      calculation_method: "percent_of_net",
+      tier_basis: "net_value",
+      default_rate: 1,
+      status: "draft",
+      tax_treatment: "unconfigured"
+    }]
+  });
+  page.route("**/rest/v1/rpc/erp_supplier_incentive_approve_program", async route => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    approvalCalls.push(route.request().postDataJSON() as Record<string, unknown>);
+    await route.fulfill({ status: 200, contentType: "application/json", headers: corsHeaders, body: "null" });
+  });
+
+  await openIncentives(page);
+  await page.getByRole("button", { name: "اعتماد وتفعيل" }).click();
+  await expect(page.getByRole("status")).toContainText("تم اعتماد برنامج الحوافز وتفعيله");
+  expect(approvalCalls).toHaveLength(1);
+  expect(approvalCalls[0].p_program_id).toBe(PROGRAM_ID);
+});
+
+test("supplier incentive load failures remain visible and do not show fake success", async ({ page }) => {
+  await loginAsAdmin(page);
+  page.route("**/rest/v1/erp_supplier_incentive_programs*", async route => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    await route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      headers: corsHeaders,
+      body: JSON.stringify({ message: "incentive schema unavailable" })
+    });
+  });
+  await openIncentives(page);
+  await expect(page.getByRole("alert")).toContainText("incentive schema unavailable");
+  await expect(page.getByRole("status")).toHaveCount(0);
+});
