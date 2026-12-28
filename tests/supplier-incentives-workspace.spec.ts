@@ -224,7 +224,7 @@ test("cash incentive settlement creates a draft cash voucher and waits for posti
   await row.locator('input[type="number"]').fill("25");
   await row.getByRole("button", { name: "إنشاء سند صرف" }).click();
 
-  await expect(page.getByRole("status")).toContainText("مسودة");
+  await expect(page.getByText(/تم إنشاء سند صرف خزينة كمسودة/)).toBeVisible();
   expect(cashCalls).toHaveLength(1);
   expect(cashCalls[0]).toMatchObject({
     p_accrual_id: accrualId,
