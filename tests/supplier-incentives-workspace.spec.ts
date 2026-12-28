@@ -209,6 +209,13 @@ test("supplier incentive collection creates a draft receipt voucher and waits fo
       return;
     }
     cashCalls.push(route.request().postDataJSON() as Record<string, unknown>);
+    if (cashCalls.length === 1) {
+      await route.fulfill({
+        status: 503, contentType: "application/json", headers: corsHeaders,
+        body: JSON.stringify({ message: "temporary network failure" })
+      });
+      return;
+    }
     await route.fulfill({
       status: 200, contentType: "application/json", headers: corsHeaders,
       body: JSON.stringify("cash-voucher-qa-001")
@@ -231,11 +238,16 @@ test("supplier incentive collection creates a draft receipt voucher and waits fo
   await row.getByLabel("رقم شهادة الخصم").fill("WHT-QA-2026-001");
   await row.getByLabel("تاريخ شهادة الخصم").fill("2026-12-28");
   await row.getByLabel("حساب الضريبة المستحقة").selectOption(withholdingAccountId);
-  await row.getByRole("button", { name: "إنشاء سند قبض" }).click();
+  const createReceiptButton = row.getByRole("button", { name: "إنشاء سند قبض" });
+  await createReceiptButton.click();
+  await expect(page.getByRole("alert")).toContainText("temporary network failure");
+  await createReceiptButton.click();
 
   await expect(page.locator('p[role="status"]')).toContainText("سند قبض");
-  expect(cashCalls).toHaveLength(1);
-  expect(cashCalls[0]).toMatchObject({
+  expect(cashCalls).toHaveLength(2);
+  expect(cashCalls[0].p_idempotency_key).toBeTruthy();
+  expect(cashCalls[1].p_idempotency_key).toBe(cashCalls[0].p_idempotency_key);
+  expect(cashCalls[1]).toMatchObject({
     p_accrual_id: accrualId,
     p_cashbox_id: cashboxId,
     p_amount: 25,
