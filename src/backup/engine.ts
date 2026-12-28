@@ -26,6 +26,29 @@ export const EXCLUDED = [
 ];
 
 const PAGE = 1000, CHUNK = 100;
+const UNLISTABLE = "silsila-public-ads";
+
+function referencedPaths(tables: Record<string, Row[]>, bucket: string, companyId: string): { path: string; type: string }[] {
+  const paths = new Map<string, string>();
+  const marker = `/object/public/${bucket}/`;
+  const add = (candidate: unknown, mime?: unknown) => {
+    if (typeof candidate !== "string") return;
+    let path = candidate.trim();
+    const at = path.indexOf(marker);
+    if (at >= 0) path = path.slice(at + marker.length).split("?")[0];
+    try { path = decodeURIComponent(path); } catch { /* keep stored path */ }
+    if (path.startsWith(companyId + "/") && !path.includes("..") && /\\.\\w{2,5}$/.test(path))
+      paths.set(path, typeof mime === "string" && mime ? mime : "application/octet-stream");
+  };
+  // The live erp_app_assets schema stores relative storage_path values.
+  if (bucket === UNLISTABLE) for (const asset of tables.erp_app_assets || []) add(asset.storage_path, asset.mime_type);
+  const walk = (v: unknown) => {
+    if (typeof v === "string") add(v);
+    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+  };
+  walk(tables);
+  return [...paths].map(([path, type]) => ({ path, type }));
+}
 
 /** Stable serialisation so that the checksum survives download and re-reading. */
 export const stable = (v: unknown): string =>
@@ -90,7 +113,13 @@ export async function createBackup(source: BackupSource, companyId: string, prog
   }
   const files: FileEntry[] = [];
   for (const bucket of BUCKETS) {
-    for (const f of await listAll(source, bucket, companyId, failures)) {
+    const found = await listAll(source, bucket, companyId, failures);
+    if (bucket === UNLISTABLE) {
+      const known = new Set(found.map(f => f.path));
+      for (const f of referencedPaths(tables, bucket, companyId)) if (!known.has(f.path)) found.push(f);
+      failures.push({ target: bucket, reason: "لا يمكن سرد كل ملفات الإعلانات بصلاحيات الحالية؛ نُسخت الملفات المذكورة في السجلات فقط" });
+    }
+    for (const f of found) {
       progress(`الملفات: ${files.length + 1}`);
       const { bytes, error } = await source.download(bucket, f.path);
       if (!bytes) { failures.push({ target: `${bucket}/${f.path}`, reason: error || "تعذر التنزيل" }); continue; }
