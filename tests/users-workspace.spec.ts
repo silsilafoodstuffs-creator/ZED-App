@@ -236,7 +236,7 @@ test("permission management offers multi-user template application with explicit
 
   const applied: Array<Record<string, unknown>> = [];
   await page.route("**/rest/v1/rpc/erp_apply_user_permission_template", async route => {
-    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, accept, accept-profile, content-profile, prefer, range, range-unit, x-upsert" } });
     applied.push(route.request().postDataJSON() as Record<string, unknown>);
     return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "62" });
   });
