@@ -116,6 +116,15 @@ test("activity review is read-only and renders the audit trail", async ({ page }
 
 test("backup creates a company-scoped operational JSON snapshot and can download it", async ({ page }) => {
   await loginAsAdmin(page);
+  await page.route("**/rest/v1/rpc/erp_list_company_silsila_ad_files", async route => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    return route.fulfill(reply([
+      { name: "app-id/banner_ad/sample.png", mime_type: "image/png", size: 1234 }
+    ]));
+  });
+  await page.route("**/storage/v1/object/public/silsila-public-ads/**", route =>
+    route.fulfill({ status: 200, contentType: "image/png", body: "sample-image-bytes" })
+  );
   let storedBackup: Record<string, any> | null = null;
   await page.route("**/rest/v1/erp_data_backups*", async route => {
     const request = route.request();
@@ -156,5 +165,8 @@ test("backup creates a company-scoped operational JSON snapshot and can download
   expect(storedBackup?.payload.format).toBe("zed-company-backup");
   expect(storedBackup?.payload.checksum).toMatch(/^[0-9a-f]{64}$/);
   expect(storedBackup?.payload.tables.erp_journal_lines[0].entry_id).toBe("entry-1");
+  expect(storedBackup?.payload.files).toEqual(expect.arrayContaining([
+    expect.objectContaining({ bucket: "silsila-public-ads", path: COMPANY_ID + "/app-id/banner_ad/sample.png", type: "image/png" })
+  ]));
   await expect(page.getByRole("cell", { name: storedBackup?.backup_id, exact: true })).toBeVisible();
 });
