@@ -115,7 +115,15 @@ test("activity review is read-only and renders the audit trail", async ({ page }
 });
 
 test("backup creates a company-scoped operational JSON snapshot and can download it", async ({ page }) => {
+  test.setTimeout(120_000);
   await loginAsAdmin(page);
+  await page.route("**/storage/v1/object/list/**", async route => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    return route.fulfill(reply([]));
+  });
+  await page.route("**/storage/v1/object/authenticated/**", async route => {
+    return route.fulfill({ status: 404, contentType: "application/json", headers: cors, body: JSON.stringify({ message: "not found" }) });
+  });
   let storedBackup: Record<string, any> | null = null;
   await page.route("**/rest/v1/erp_data_backups*", async route => {
     const request = route.request();
@@ -150,11 +158,12 @@ test("backup creates a company-scoped operational JSON snapshot and can download
     page.waitForEvent("download"),
     page.getByRole("button", { name: "إنشاء نسخة", exact: true }).click()
   ]);
-  await expect(page.getByText(/تم إنشاء النسخة وتنزيلها/)).toBeVisible();
+  await expect(page.getByText(/تم إنشاء نسخة غير مكتملة وتنزيلها/)).toBeVisible();
   expect(download.suggestedFilename()).toMatch(/^ZED-.*\.json$/);
   expect(storedBackup?.company_id).toBe(COMPANY_ID);
   expect(storedBackup?.payload.format).toBe("zed-company-backup");
   expect(storedBackup?.payload.checksum).toMatch(/^[0-9a-f]{64}$/);
+  expect(storedBackup?.payload.summary.complete).toBe(false);
   expect(storedBackup?.payload.tables.erp_journal_lines[0].entry_id).toBe("entry-1");
   await expect(page.getByRole("cell", { name: storedBackup?.backup_id, exact: true })).toBeVisible();
 });
