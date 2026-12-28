@@ -93,7 +93,7 @@ test("supplier incentive program is saved as a company-scoped draft and never ac
   await page.getByRole("textbox", { name: "اسم البرنامج" }).fill("حافز مشتريات تجريبي");
   await page.getByRole("button", { name: "حفظ كمسودة" }).click();
 
-  await expect(page.getByRole("status")).toContainText("تم إنشاء برنامج الحوافز كمسودة");
+  await expect(page.locator('p[role="status"]')).toContainText("تم إنشاء برنامج الحوافز كمسودة");
   expect(saved).toBeDefined();
   expect(saved?.company_id).toBe(COMPANY_ID);
   expect(saved?.program_code).toBe("SUP-INC-QA-01");
@@ -133,7 +133,7 @@ test("only the explicit approval RPC activates a saved supplier incentive progra
 
   await openIncentives(page);
   await page.getByRole("button", { name: "اعتماد وتفعيل" }).click();
-  await expect(page.getByRole("status")).toContainText("تم اعتماد برنامج الحوافز وتفعيله");
+  await expect(page.locator('p[role="status"]')).toContainText("تم اعتماد برنامج الحوافز وتفعيله");
   expect(approvalCalls).toHaveLength(1);
   expect(approvalCalls[0].p_program_id).toBe(PROGRAM_ID);
 });
