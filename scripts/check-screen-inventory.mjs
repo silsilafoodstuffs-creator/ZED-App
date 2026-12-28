@@ -36,20 +36,20 @@ const result = {
   approvedCrossModuleAliases: approvedAliases,
   unexpectedDuplicates,
   duplicates,
-  targetScreens: 179,
-  uniqueLabelGapToTarget: Math.max(0, 179 - counts.size),
+  targetScreens: 180,
+  uniqueLabelGapToTarget: Math.max(0, 180 - counts.size),
   note: "Navigation inventory only; it does not prove functional completion."
 };
 
 console.log(JSON.stringify(result, null, 2));
 
 if (
-  labels.length !== 184 ||
-  counts.size !== 179 ||
+  labels.length !== 185 ||
+  counts.size !== 180 ||
   duplicates.length !== 5 ||
   unexpectedDuplicates.length !== 0 ||
   JSON.stringify(actualDuplicates) !== JSON.stringify(approvedAliases)
 ) {
-  console.error("Screen inventory changed. Reconcile duplicate aliases and the official 179-screen reference before changing the baseline.");
+  console.error("Screen inventory changed. Reconcile duplicate aliases and the official 180-screen reference before changing the baseline.");
   process.exit(1);
 }
