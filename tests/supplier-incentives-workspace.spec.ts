@@ -203,7 +203,7 @@ test("supplier incentive collection creates a draft receipt voucher and waits fo
     id: withholdingAccountId, account_code: "11502", account_name: "ضرائب خصم وتحصيل مستقطعة لحساب الشركة",
     account_type: "asset", normal_balance: "debit"
   }]));
-  page.route("**/rest/v1/rpc/erp_supplier_incentive_create_cash_settlement", async route => {
+  page.route("**/rest/v1/rpc/erp_supplier_incentive_create_cash_settlement_with_withholding", async route => {
     if (route.request().method() === "OPTIONS") {
       await route.fulfill({ status: 204, headers: corsHeaders });
       return;
