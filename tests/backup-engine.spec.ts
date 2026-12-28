@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createBackup, simulateRestore, verifyBackup, type Backup, type BackupSource, type Row } from "../src/backup/engine";
+import { createBackup, sha256, stable, simulateRestore, verifyBackup, type Backup, type BackupSource, type Row } from "../src/backup/engine";
 import { TABLES } from "../src/backup/manifest";
 
 const A = "company-a", B = "company-b";
@@ -94,6 +94,8 @@ test("manifest includes all retained company category recovery snapshots", () =>
 test("restore simulation explicitly reports tables missing from an otherwise valid backup", async () => {
   const backup = await createBackup(fake(), A);
   delete backup.tables.erp_accounts;
+  const { checksum: _checksum, ...body } = backup;
+  backup.checksum = await sha256(stable(body));
   const plan = await simulateRestore(fake(), backup, A);
   expect(plan).toHaveLength(TABLES.length);
   expect(plan.find(p => p.table === "erp_accounts")).toMatchObject({
