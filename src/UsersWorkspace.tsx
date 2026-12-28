@@ -358,60 +358,14 @@ export default function UsersWorkspace({ initialTab = "users", managementMode = 
   // Keep the user's existing custom matrix untouched when the assigned template did not change.
   const applyPermissionTemplateToUser = async (userId: string, templateId: string) => {
     if (!supabase || !companyId) throw new Error("يلزم الاتصال بقاعدة البيانات.");
-    const { data: source, error: sourceError } = await supabase
-      .from("erp_permission_template_rules")
-      .select("menu_name,submenu_name,page_name,can_access,can_add,can_save,can_edit,can_delete,can_refresh,can_preview,can_print,can_import_excel,can_export_excel,can_print_pdf,show_in_quick_tasks")
-      .eq("company_id", companyId)
-      .eq("template_id", templateId);
-    if (sourceError) throw sourceError;
-    const templateRules = (source || []) as Array<Record<string, any>>;
-    if (!templateRules.length) throw new Error("القالب المحدد لا يحتوي على قواعد محفوظة؛ لم يتم استبدال صلاحيات المستخدم الحالية.");
-
-    const payload = templateRules.map(rule => ({
-      company_id: companyId,
-      user_id: userId,
-      menu_name: rule.menu_name,
-      submenu_name: rule.submenu_name || "",
-      page_name: rule.page_name,
-      can_access: rule.can_access === true || ["can_add","can_save","can_edit","can_delete","can_refresh","can_preview","can_print","can_import_excel","can_export_excel","can_print_pdf","show_in_quick_tasks"].some(field => rule[field] === true),
-      can_add: rule.can_add === true,
-      can_save: rule.can_save === true,
-      can_edit: rule.can_edit === true,
-      can_delete: rule.can_delete === true,
-      can_refresh: rule.can_refresh === true,
-      can_preview: rule.can_preview === true,
-      can_print: rule.can_print === true,
-      can_import_excel: rule.can_import_excel === true,
-      can_export_excel: rule.can_export_excel === true,
-      can_print_pdf: rule.can_print_pdf === true,
-      show_in_quick_tasks: rule.show_in_quick_tasks === true,
-      updated_at: new Date().toISOString()
-    }));
-    const { error: upsertError } = await supabase
-      .from("erp_user_permission_matrix")
-      .upsert(payload, { onConflict: "user_id,menu_name,submenu_name,page_name" });
-    if (upsertError) throw upsertError;
-
-    const sourceKeys = new Set(templateRules.map(rule =>
-      [rule.menu_name, rule.submenu_name || "", rule.page_name].join("|")
-    ));
-    const { data: existing, error: existingError } = await supabase
-      .from("erp_user_permission_matrix")
-      .select("id,menu_name,submenu_name,page_name")
-      .eq("company_id", companyId)
-      .eq("user_id", userId);
-    if (existingError) throw existingError;
-    for (const row of existing || []) {
-      const key = [row.menu_name, row.submenu_name || "", row.page_name].join("|");
-      if (!sourceKeys.has(key)) {
-        const { error: deleteError } = await supabase
-          .from("erp_user_permission_matrix")
-          .delete()
-          .eq("company_id", companyId)
-          .eq("user_id", userId)
-          .eq("id", row.id);
-        if (deleteError) throw deleteError;
-      }
+    const { data, error } = await supabase.rpc("erp_apply_user_permission_template", {
+      p_company_id: companyId,
+      p_user_id: userId,
+      p_template_id: templateId
+    });
+    if (error) throw error;
+    if (typeof data !== "number" || data < 1) {
+      throw new Error("لم يتم تطبيق أي قاعدة صلاحيات من القالب المحدد.");
     }
   };
 
