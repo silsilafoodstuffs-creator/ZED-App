@@ -105,7 +105,7 @@ export default function ProgramPoliciesWorkspace(){
    if(!canReadPolicies)throw new Error("لا تملك صلاحية عرض سياسات البرنامج.");
    // Merge the legacy typography/color category into the single visual-identity category.
    // Keep every policy row and its immutable identifiers/value; only normalize its category.
-   if(canManagePolicies){
+   if(canEditPolicies){
     const {error:identityMergeError}=await supabase.from("erp_program_policies").update({category:"الهوية البصرية",updated_at:new Date().toISOString()}).eq("company_id",companyId).eq("category","الخطوط والألوان");
     if(identityMergeError)setNotice("تم جمع تبويبي الهوية في العرض، لكن تعذر توحيد تصنيف بعض السجلات في قاعدة البيانات: "+identityMergeError.message);
    }
@@ -130,7 +130,7 @@ export default function ProgramPoliciesWorkspace(){
     {key:"governance_migrated.purchase_match",name:"مطابقة الشراء والاستلام والفاتورة",name_en:"Purchase, receipt, and invoice matching",category:"شرائية"}
    ];
    const missing=reclassified.filter((p:any)=>!policyRows.some((r:any)=>text(r.policy_key)===p.key||((text(r.name_ar)===p.name)&&text(r.category)===p.category)));
-   if(missing.length&&canManagePolicies){
+   if(missing.length&&canEditPolicies){
     try{
      const insertedRows:any[]=[];
      for(const policy of missing){
