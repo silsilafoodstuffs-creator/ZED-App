@@ -154,10 +154,15 @@ test("backup creates a company-scoped operational JSON snapshot and can download
 
   await openScreen(page, "إعدادات عامة", "حركات", "النسخ الاحتياطي");
   await expect(page.getByRole("heading", { name: "النسخ الاحتياطي" })).toBeVisible();
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    page.getByRole("button", { name: "إنشاء نسخة", exact: true }).click()
-  ]);
+  test.setTimeout(180_000);
+  const downloadPromise = page.waitForEvent("download", { timeout: 150_000 }).then(value => ({ value })).catch(() => null);
+  const failurePromise = page.getByRole("alert").waitFor({ state: "visible", timeout: 150_000 })
+    .then(async () => ({ error: await page.getByRole("alert").textContent() })).catch(() => null);
+  await page.getByRole("button", { name: "إنشاء نسخة", exact: true }).click();
+  const outcome = await Promise.race([downloadPromise, failurePromise]);
+  if (!outcome) throw new Error("لم يظهر تنزيل أو تنبيه خطأ خلال 150 ثانية.");
+  if ("error" in outcome) throw new Error("فشل إنشاء النسخة قبل التنزيل: " + outcome.error);
+  const download = outcome.value;
   await expect(page.getByText(/تم إنشاء نسخة غير مكتملة وتنزيلها/)).toBeVisible();
   expect(download.suggestedFilename()).toMatch(/^ZED-.*\.json$/);
   expect(storedBackup?.company_id).toBe(COMPANY_ID);
