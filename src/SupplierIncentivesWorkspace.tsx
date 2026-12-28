@@ -11,6 +11,8 @@ type BonusItem = { id: string; item_code: string; item_name: string };
 type Account = { id:string; account_code:string; account_name:string };
 type Warehouse = { id:string; warehouse_code:string; warehouse_name:string; branch_id:string|null };
 type BonusReceiptLink = { bonus_line_id:string; inventory_movement_id:string; warehouse_id:string; receipt_date:string; received_quantity:number };
+type CashboxOption = { id:string; cashbox_code:string; cashbox_name:string; is_bank_account:boolean };
+type CashSettlementLink = { accrual_id:string; cash_voucher_id:string; cash_movement_id:string; amount:number; status:string };
 type IncentiveJournalLink = { adjustment_document_id:string; journal_entry_id:string };
 type IncentiveReportRow = { supplier_id:string; supplier_name:string; program_id:string; program_name:string; period_start:string; period_end:string; eligible_purchase_value:number; eligible_quantity:number; accrued_amount:number; settled_amount:number; outstanding_amount:number; purchase_documents_count:number };
 
@@ -35,6 +37,9 @@ export default function SupplierIncentivesWorkspace() {
   const [bonuses,setBonuses] = useState<any[]>([]);
   const [warehouses,setWarehouses] = useState<Warehouse[]>([]);
   const [bonusReceiptLinks,setBonusReceiptLinks] = useState<BonusReceiptLink[]>([]);
+  const [cashboxes,setCashboxes] = useState<CashboxOption[]>([]);
+  const [cashSettlementLinks,setCashSettlementLinks] = useState<CashSettlementLink[]>([]);
+  const [settlementCashboxId,setSettlementCashboxId] = useState("");
   const [bonusReceiptForm,setBonusReceiptForm] = useState({warehouse_id:"",receipt_date:today(),batch_number:"",expiry_date:"",notes:""});
   const [adjustments,setAdjustments] = useState<any[]>([]);
   const [accounts,setAccounts] = useState<Account[]>([]);
@@ -58,7 +63,7 @@ export default function SupplierIncentivesWorkspace() {
   const load = useCallback(async () => {
     if (!supabase || !companyId) { setError("تعذر تحديد المنشأة أو الاتصال بقاعدة البيانات."); setLoading(false); return; }
     setLoading(true); setError("");
-    const [p,a,s,d,i,b,n,t,ac,jl,w,br] = await Promise.all([
+    const [p,a,s,d,i,b,n,t,ac,jl,w,br,cb,cs] = await Promise.all([
       supabase.from("erp_supplier_incentive_programs").select("*").eq("company_id",companyId).order("created_at",{ascending:false}),
       supabase.from("erp_supplier_incentive_accruals").select("*").eq("company_id",companyId).order("created_at",{ascending:false}).limit(500),
       supabase.from("erp_parties").select("id,party_name").eq("company_id",companyId).eq("can_be_supplier",true).eq("is_active",true).order("party_name").limit(3000),
@@ -70,12 +75,14 @@ export default function SupplierIncentivesWorkspace() {
       supabase.from("erp_accounts").select("id,account_code,account_name").eq("company_id",companyId).eq("is_active",true).eq("is_postable",true).order("account_code").limit(2000),
       supabase.from("erp_supplier_incentive_journal_links").select("adjustment_document_id,journal_entry_id").eq("company_id",companyId),
       supabase.from("erp_warehouses").select("id,warehouse_code,warehouse_name,branch_id").eq("company_id",companyId).eq("is_active",true).order("warehouse_name").limit(1000),
-      supabase.from("erp_supplier_bonus_receipt_links").select("bonus_line_id,inventory_movement_id,warehouse_id,receipt_date,received_quantity").eq("company_id",companyId)
+      supabase.from("erp_supplier_bonus_receipt_links").select("bonus_line_id,inventory_movement_id,warehouse_id,receipt_date,received_quantity").eq("company_id",companyId),
+      supabase.from("erp_cashboxes").select("id,cashbox_code,cashbox_name,is_bank_account").eq("company_id",companyId).eq("is_active",true).order("cashbox_name").limit(500),
+      supabase.from("erp_supplier_incentive_cash_settlements").select("accrual_id,cash_voucher_id,cash_movement_id,amount,status").eq("company_id",companyId).order("created_at",{ascending:false})
     ]);
-    const failed = [p,a,s,d,i,b,n,t,ac,jl,w,br].find(x=>x.error);
+    const failed = [p,a,s,d,i,b,n,t,ac,jl,w,br,cb,cs].find(x=>x.error);
     if (failed?.error) setError(failed.error.message);
     setPrograms((p.data||[]) as Program[]); setTiers((t.data||[]) as Tier[]); setAccruals((a.data||[]) as Accrual[]); setSuppliers((s.data||[]) as Party[]);
-    setPurchaseDocs((d.data||[]) as PurchaseDoc[]); setItems((i.data||[]) as BonusItem[]); setBonuses(b.data||[]); setAdjustments(n.data||[]); setAccounts((ac.data||[]) as Account[]); setJournalLinks((jl.data||[]) as IncentiveJournalLink[]); setWarehouses((w.data||[]) as Warehouse[]); setBonusReceiptLinks((br.data||[]) as BonusReceiptLink[]); if (!bonusReceiptForm.warehouse_id && w.data?.length) setBonusReceiptForm(v=>({...v,warehouse_id:w.data[0].id}));
+    setPurchaseDocs((d.data||[]) as PurchaseDoc[]); setItems((i.data||[]) as BonusItem[]); setBonuses(b.data||[]); setAdjustments(n.data||[]); setAccounts((ac.data||[]) as Account[]); setJournalLinks((jl.data||[]) as IncentiveJournalLink[]); setWarehouses((w.data||[]) as Warehouse[]); setBonusReceiptLinks((br.data||[]) as BonusReceiptLink[]); if (!bonusReceiptForm.warehouse_id && w.data?.length) setBonusReceiptForm(v=>({...v,warehouse_id:w.data[0].id})); setCashboxes((cb.data||[]) as CashboxOption[]); setCashSettlementLinks((cs.data||[]) as CashSettlementLink[]); if (!settlementCashboxId && cb.data?.length) setSettlementCashboxId(cb.data[0].id);
     setLoading(false);
   },[companyId]);
 
@@ -150,7 +157,7 @@ export default function SupplierIncentivesWorkspace() {
     if(!supabase)return;setSaving(true);setError("");const {error:e}=await supabase.rpc("erp_supplier_incentive_approve_bonus_line",{p_bonus_line_id:id});
     if(e)setError(e.message);else setMessage("تم اعتماد سجل البونص. لم تُنشأ حركة مخزنية تلقائية.");setSaving(false);await load();
   };
-  const receiveBonus = async (id:string) => {
+  const createCashSettlement = async (row:Accrual) => {\n    if(!supabase)return;\n    if(!settlementCashboxId){setError("لا توجد خزينة أو بنك نشط متاح للتسوية.");return;}\n    const amount=Number(settlementAmounts[row.id]||0);\n    if(!amount||amount<=0){setError("أدخل قيمة تسوية نقدية صحيحة.");return;}\n    setSaving(true);setError("");setMessage("");\n    const {data,error:e}=await supabase.rpc("erp_supplier_incentive_create_cash_settlement",{p_accrual_id:row.id,p_cashbox_id:settlementCashboxId,p_amount:amount,p_movement_date:today(),p_idempotency_key:"zed-cash-incentive-"+crypto.randomUUID(),p_description:"صرف حافز مورد - "+(row.source_reference||row.id)});\n    if(e)setError(e.message);else setMessage("تم إنشاء سند صرف خزينة كمسودة. لن يتغير رصيد الحافز إلى مسدد إلا بعد ترحيل السند محاسبيًا. رقم السند: "+data);\n    setSaving(false);await load();\n  };\n  const receiveBonus = async (id:string) => {
     if(!supabase)return;
     if(!bonusReceiptForm.warehouse_id){setError("اختر مخزن الاستلام أولًا.");return;}
     setSaving(true);setError("");setMessage("");
@@ -214,7 +221,7 @@ export default function SupplierIncentivesWorkspace() {
         <p style={footnote}>يستبعد الاحتساب ضريبة القيمة المضافة ويستخدم قيمة البنود بعد الخصم. إعادة تشغيل المستند لا تنشئ استحقاقًا مكررًا.</p>
       </div>}
       {tab==="settlements"&&<div style={panelStyle}><h3 style={headingStyle}><Wallet size={17}/> التسويات الجزئية وأرصدة السنوات السابقة</h3>
-        <h4 style={{margin:"8px 0"}}>تسوية الاستحقاقات المؤكدة</h4><div style={{overflowX:"auto"}}><table style={tableStyle}><thead><tr><th>المورد</th><th>البرنامج</th><th>الاستحقاق</th><th>المسدد</th><th>المتبقي</th><th>مستند التسوية</th><th>قيمة التسوية</th><th></th></tr></thead><tbody>{accruals.filter(a=>["confirmed","partially_settled"].includes(a.status)).map(a=><tr key={a.id}><td>{supplierName.get(a.supplier_id)||"—"}</td><td>{programName.get(a.program_id)||"—"}</td><td>{money(a.accrued_amount)}</td><td>{money(a.settled_amount)}</td><td>{money(Number(a.accrued_amount)-Number(a.settled_amount))}</td><td><select value={settlementDocIds[a.id]||""} onChange={e=>setSettlementDocIds(v=>({...v,[a.id]:e.target.value}))} style={{...inputStyle,minWidth:150}}><option value="">بدون مستند</option>{adjustments.filter(d=>d.document_kind==="supplier_settlement"&&d.status==="approved"&&d.supplier_id===a.supplier_id).map(d=><option key={d.id} value={d.id}>{d.document_number}</option>)}</select></td><td><input type="number" min="0.01" step="0.01" value={settlementAmounts[a.id]||""} onChange={e=>setSettlementAmounts(v=>({...v,[a.id]:e.target.value}))} style={{...inputStyle,width:120}}/></td><td><button type="button" disabled={saving} onClick={()=>void settleAccrual(a)} style={buttonStyle("primary")}>تسوية</button></td></tr>)}</tbody></table></div>
+        <h4 style={{margin:"8px 0"}}>تسوية الاستحقاقات المؤكدة</h4><div style={{display:"flex",gap:10,alignItems:"end",flexWrap:"wrap",marginBottom:12}}><label style={{...labelStyle,minWidth:260}}>الخزينة / البنك لصرف الحافز<select value={settlementCashboxId} onChange={e=>setSettlementCashboxId(e.target.value)} style={inputStyle}><option value="">اختر الخزينة أو البنك</option>{cashboxes.map(cb=><option key={cb.id} value={cb.id}>{cb.cashbox_code} · {cb.cashbox_name} ({cb.is_bank_account?"بنك":"خزينة"})</option>)}</select></label><small style={{color:"#756b7d"}}>إنشاء السند لا يسدد الاستحقاق؛ يتم السداد بعد ترحيل سند الصرف من شاشة سندات الخزينة.</small></div><div style={{overflowX:"auto"}}><table style={tableStyle}><thead><tr><th>المورد</th><th>البرنامج</th><th>الاستحقاق</th><th>المسدد</th><th>المتبقي</th><th>مستند التسوية</th><th>قيمة التسوية</th><th>حالة سند الصرف</th><th></th></tr></thead><tbody>{accruals.filter(a=>["confirmed","partially_settled"].includes(a.status)).map(a=><tr key={a.id}><td>{supplierName.get(a.supplier_id)||"—"}</td><td>{programName.get(a.program_id)||"—"}</td><td>{money(a.accrued_amount)}</td><td>{money(a.settled_amount)}</td><td>{money(Number(a.accrued_amount)-Number(a.settled_amount))}</td><td><select value={settlementDocIds[a.id]||""} onChange={e=>setSettlementDocIds(v=>({...v,[a.id]:e.target.value}))} style={{...inputStyle,minWidth:150}}><option value="">بدون مستند</option>{adjustments.filter(d=>d.document_kind==="supplier_settlement"&&d.status==="approved"&&d.supplier_id===a.supplier_id).map(d=><option key={d.id} value={d.id}>{d.document_number}</option>)}</select></td><td><input type="number" min="0.01" step="0.01" value={settlementAmounts[a.id]||""} onChange={e=>setSettlementAmounts(v=>({...v,[a.id]:e.target.value}))} style={{...inputStyle,width:120}}/></td><td>{cashSettlementLinks.filter(x=>x.accrual_id===a.id).map(x=><div key={x.cash_voucher_id}>{x.status==="settled"?"مرحل ومسدد":"مسودة بانتظار الترحيل"} · {money(x.amount)}</div>)}</td><td><div style={{display:"flex",gap:5,flexWrap:"wrap"}}><button type="button" disabled={saving} onClick={()=>void settleAccrual(a)} style={buttonStyle("soft")}>تخصيص تسوية معتمدة</button><button type="button" disabled={saving||!settlementCashboxId} onClick={()=>void createCashSettlement(a)} style={buttonStyle("primary")}>إنشاء سند صرف</button></div></td></tr>)}</tbody></table></div>
         <div style={{borderTop:"1px solid #eee",marginTop:18,paddingTop:16}}><h4 style={headingStyle}><CircleDollarSign size={17}/> ترحيل رصيد افتتاحي من سنة سابقة</h4><form onSubmit={addOpening} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10}}>
           <label style={labelStyle}>البرنامج<select required value={opening.program_id} onChange={e=>setOpening(v=>({...v,program_id:e.target.value}))} style={inputStyle}><option value="">اختر البرنامج</option>{programs.map(p=><option key={p.id} value={p.id}>{p.program_name}</option>)}</select></label>
           <label style={labelStyle}>المورد<select required value={opening.supplier_id} onChange={e=>setOpening(v=>({...v,supplier_id:e.target.value}))} style={inputStyle}><option value="">اختر المورد</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.party_name}</option>)}</select></label>
