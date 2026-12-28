@@ -198,6 +198,11 @@ test("supplier incentive collection creates a draft receipt voucher and waits fo
   page.route("**/rest/v1/erp_cashboxes*", route => respondRows(route, [{
     id: cashboxId, cashbox_code: "CB-QA", cashbox_name: "خزينة اختبار", is_bank_account: false
   }]));
+  const withholdingAccountId = "account-wht-qa-001";
+  page.route("**/rest/v1/erp_accounts*", route => respondRows(route, [{
+    id: withholdingAccountId, account_code: "11502", account_name: "ضرائب خصم وتحصيل مستقطعة لحساب الشركة",
+    account_type: "asset", normal_balance: "debit"
+  }]));
   page.route("**/rest/v1/rpc/erp_supplier_incentive_create_cash_settlement", async route => {
     if (route.request().method() === "OPTIONS") {
       await route.fulfill({ status: 204, headers: corsHeaders });
@@ -221,7 +226,11 @@ test("supplier incentive collection creates a draft receipt voucher and waits fo
   await openIncentives(page);
   await page.getByRole("button", { name: "التسويات", exact: true }).click();
   const row = page.getByRole("row").filter({ hasText: "مورد اختبار التسوية" });
-  await row.locator('input[type="number"]').fill("25");
+  await row.locator('input[type="number"]').nth(0).fill("25");
+  await row.locator('input[type="number"]').nth(1).fill("5");
+  await row.getByLabel("رقم شهادة الخصم").fill("WHT-QA-2026-001");
+  await row.getByLabel("تاريخ شهادة الخصم").fill("2026-12-28");
+  await row.getByLabel("حساب الضريبة المستحقة").selectOption(withholdingAccountId);
   await row.getByRole("button", { name: "إنشاء سند قبض" }).click();
 
   await expect(page.locator('p[role="status"]')).toContainText("سند قبض");
@@ -230,6 +239,10 @@ test("supplier incentive collection creates a draft receipt voucher and waits fo
     p_accrual_id: accrualId,
     p_cashbox_id: cashboxId,
     p_amount: 25,
+    p_withholding_amount: 5,
+    p_withholding_certificate_number: "WHT-QA-2026-001",
+    p_withholding_certificate_date: "2026-12-28",
+    p_withholding_account_id: withholdingAccountId,
     p_description: expect.stringContaining("تحصيل حافز مستحق من المورد")
   });
   expect(allocationCalls).toHaveLength(0);
