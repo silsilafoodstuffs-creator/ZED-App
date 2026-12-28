@@ -1,4 +1,0 @@
-create index if not exists idx_supplier_incentive_journal_links_posted_by
-on public.erp_supplier_incentive_journal_links(posted_by);
-create index if not exists idx_supplier_incentive_journal_links_rebate_account
-on public.erp_supplier_incentive_journal_links(rebate_account_id);
