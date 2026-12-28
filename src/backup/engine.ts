@@ -38,7 +38,7 @@ function referencedPaths(tables: Record<string, Row[]>, bucket: string, companyI
     if (at >= 0) path = path.slice(at + marker.length).split("?")[0];
     try { path = decodeURIComponent(path); } catch { /* keep stored path */ }
     if (path.startsWith(companyId + "/") && !path.includes(".."))
-      paths.set(path, typeof mime === "string" && mime ? mime : "application/octet-stream");
+      paths.set(path, typeof mime === "string" && mime ? mime : (paths.get(path) || "application/octet-stream"));
   };
   // The live erp_app_assets schema stores relative storage_path values.
   if (bucket === UNLISTABLE) for (const asset of tables.erp_app_assets || []) add(asset.storage_path, asset.mime_type);
@@ -84,6 +84,19 @@ async function readTable(source: BackupSource, spec: TableSpec, filter: Filter):
   return { rows };
 }
 
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (true) {
+      const index = cursor++;
+      if (index >= items.length) return;
+      results[index] = await fn(items[index], index);
+    }
+  }));
+  return results;
+}
+
 async function listAll(source: BackupSource, bucket: string, prefix: string, failures: Failure[]): Promise<{ path: string; type: string }[]> {
   const { entries, error } = await source.list(bucket, prefix);
   if (error) { failures.push({ target: `${bucket}/${prefix}`, reason: error }); return []; }
@@ -99,18 +112,32 @@ async function listAll(source: BackupSource, bucket: string, prefix: string, fai
 export async function createBackup(source: BackupSource, companyId: string, progress: (text: string) => void = () => {}): Promise<Backup> {
   const tables: Record<string, Row[]> = {}, failures: Failure[] = [];
   const specs: TableSpec[] = [{ name: "erp_companies", key: ["id"], refs: [], scope: { column: "id" } }, ...TABLES];
-  let i = 0;
-  for (const spec of specs) {
-    progress(`الجدول ${++i} من ${specs.length}`);
+  let completed = 0;
+  const readSpec = async (spec: TableSpec): Promise<Row[] | null> => {
     let filter: Filter = { column: spec.scope.column, values: [companyId] };
     if (spec.scope.parent) {
-      if (!tables[spec.scope.parent]) { failures.push({ target: spec.name, reason: `تعذر لأن الجدول الأب ${spec.scope.parent} لم يُنسخ` }); continue; }
+      if (!tables[spec.scope.parent]) {
+        failures.push({ target: spec.name, reason: `تعذر لأن الجدول الأب ${spec.scope.parent} لم يُنسخ` });
+        return null;
+      }
       filter = { column: spec.scope.column, values: tables[spec.scope.parent].map(r => String(r.id)) };
     }
     const res = await readTable(source, spec, filter);
-    // A partially read table is reported and left out, never presented as complete.
-    if (res.error) failures.push({ target: spec.name, reason: res.error }); else tables[spec.name] = res.rows;
-  }
+    if (res.error) { failures.push({ target: spec.name, reason: res.error }); return null; }
+    return res.rows;
+  };
+  const readGroup = async (group: TableSpec[]) => {
+    const results = await mapLimit(group, 8, async spec => {
+      const rows = await readSpec(spec);
+      completed += 1;
+      progress(`الجداول: ${completed}/${specs.length} — ${spec.name}`);
+      return rows;
+    });
+    group.forEach((spec, index) => { if (results[index]) tables[spec.name] = results[index]!; });
+  };
+  // Read company-scoped parent tables first, then dependent detail tables.
+  await readGroup(specs.filter(spec => !spec.scope.parent));
+  await readGroup(specs.filter(spec => Boolean(spec.scope.parent)));
   const files: FileEntry[] = [];
   for (const bucket of BUCKETS) {
     const found = await listAll(source, bucket, companyId, failures);
