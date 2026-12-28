@@ -35,7 +35,9 @@ test("full backup: pagination, company isolation, nested files, integrity after 
   expect(backup.tables.erp_accounts.map(r => r.id)).toEqual(["acc"]);
   expect(backup.tables.erp_journal_lines.map(r => r.id)).toEqual(["jl"]);
   expect(backup.files.map(f => f.path)).toEqual([A + "/docs/logo.png"]);
-  expect(await verifyBackup(reread(backup), A)).toMatchObject({ valid: true, complete: true, files: 1 });
+  const report = await verifyBackup(reread(backup), A);
+  expect(report).toMatchObject({ valid: true, complete: false, files: 1 });
+  expect(report.warnings).toHaveLength(1);
 });
 
 test("tampering, another company and broken files are rejected or reported", async () => {
@@ -103,4 +105,16 @@ test("restore simulation explicitly reports tables missing from an otherwise val
     error: "الجدول غير موجود في النسخة"
   });
   expect(backup.excluded.join(" ")).toContain("erp_data_backups");
+});
+
+test("ad images referenced by actual storage_path rows are copied when bucket listing is unavailable", async () => {
+  const db = data();
+  db.erp_managed_apps = [{ id: "app", company_id: A }];
+  db.erp_app_assets = [{ id: "asset", app_id: "app", storage_path: `${A}/app/banner_ad/a.png`, mime_type: "image/png" }];
+  const backup = await createBackup(fake(db), A);
+  expect(backup.files.map(f => f.path)).toContain(A + "/app/banner_ad/a.png");
+  expect(backup.files.find(f => f.path.endsWith("a.png"))?.type).toBe("image/png");
+  const report = await verifyBackup(reread(backup), A);
+  expect(report.complete).toBe(false);
+  expect(report.warnings.join(" ")).toContain("لا يمكن سرد كل ملفات الإعلانات");
 });
