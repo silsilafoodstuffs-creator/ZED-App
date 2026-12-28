@@ -78,6 +78,24 @@ test("first shipping company saves without a profile and always sends a non-null
   expect(rpc.saves).toHaveLength(1);
 });
 
+test("shipping directory pagination supports more than the former 500-row server cap", async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.unroute("**/rest/v1/**");
+  const rpc = installShippingRpc(page);
+  rpc.seed(Array.from({ length: 501 }, (_, index) => ({
+    id: "shipping-" + (index + 1), profile_id: null, name: "شركة " + (index + 1), phone: null,
+    is_active: true, classification: "غير مصنف", governorate: null, district: null,
+    minimum_invoice: null, maximum_invoice: null, minimum_cartons: null, maximum_cartons: null,
+    pricing_method: "fixed_area", is_suspended: false, suspension_ends_at: null, show_in_app: true
+  })));
+  await openShippingCompanies(page);
+  await expect(page.getByRole("button", { name: "التالي", exact: true })).toBeEnabled();
+  for (let index = 0; index < 5; index++) {
+    await page.getByRole("button", { name: "التالي", exact: true }).click();
+  }
+  await expect(page.locator(".shipping-companies-table-wrap tbody tr").first()).toContainText("شركة 501");
+});
+
 test("classification is a select and row actions open preview and edit flows", async ({ page }) => {
   await loginAsAdmin(page);
   await page.unroute("**/rest/v1/**");

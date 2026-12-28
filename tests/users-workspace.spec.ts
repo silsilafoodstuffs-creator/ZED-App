@@ -230,9 +230,24 @@ test("permission management offers multi-user template application with explicit
   await expect(template).toBeVisible();
   const apply = page.getByRole("button", { name: "تطبيق القالب على المحددين" });
   await expect(apply).toBeDisabled();
-  await targets.selectOption(["794d967b-c1d3-4b46-a284-62f44ac51b6b"]);
+  await targets.selectOption(["0c2c7960-c84a-4c70-b23d-e07110e64c67"]);
   await template.selectOption("10d569e6-d0db-468d-b554-9c498a04e522");
   await expect(apply).toBeEnabled();
+
+  const applied: Array<Record<string, unknown>> = [];
+  await page.route("**/rest/v1/rpc/erp_apply_user_permission_template", async route => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "authorization, apikey, content-type, x-client-info, accept, accept-profile, content-profile, prefer, range, range-unit, x-upsert" } });
+    applied.push(route.request().postDataJSON() as Record<string, unknown>);
+    return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "62" });
+  });
+  page.once("dialog", dialog => void dialog.accept());
+  await apply.click();
+  await expect(page.getByText(/تم تطبيق قالب/)).toBeVisible();
+  expect(applied).toEqual([{
+    p_company_id: "47278c99-7743-4dd4-9ce6-d11f28e02504",
+    p_user_id: "0c2c7960-c84a-4c70-b23d-e07110e64c67",
+    p_template_id: "10d569e6-d0db-468d-b554-9c498a04e522"
+  }]);
 });
 
 
