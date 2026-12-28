@@ -156,3 +156,139 @@ test("supplier incentive load failures remain visible and do not show fake succe
   await expect(page.getByRole("alert")).toContainText("incentive schema unavailable");
   await expect(page.getByRole("status")).toHaveCount(0);
 });
+
+
+test("cash incentive settlement creates a draft cash voucher and waits for posting", async ({ page }) => {
+  await loginAsAdmin(page);
+  const accrualId = "accrual-cash-qa-001";
+  const supplierId = "supplier-cash-qa-001";
+  const programId = "program-cash-qa-001";
+  const cashboxId = "cashbox-cash-qa-001";
+  const cashCalls: Array<Record<string, unknown>> = [];
+  const allocationCalls: Array<Record<string, unknown>> = [];
+
+  const respondRows = async (route: import("@playwright/test").Route, rows: unknown[]) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { ...corsHeaders, "content-range": `0-${Math.max(0, rows.length - 1)}/${rows.length}` },
+      body: JSON.stringify(rows)
+    });
+  };
+
+  page.route("**/rest/v1/erp_supplier_incentive_accruals*", route => respondRows(route, [{
+    id: accrualId, company_id: COMPANY_ID, program_id: programId, supplier_id: supplierId,
+    source_kind: "purchase", source_reference: "PUR-QA-01", period_start: "2026-12-01",
+    period_end: "2026-12-31", eligible_base: 1000, eligible_quantity: 10,
+    applied_rate: 1, accrued_amount: 100, settled_amount: 0, status: "confirmed", notes: null
+  }]));
+  page.route("**/rest/v1/erp_supplier_incentive_programs*", route => respondRows(route, [{
+    id: programId, program_code: "INC-QA", program_name: "برنامج اختبار التسوية",
+    starts_on: "2026-12-01", ends_on: "2026-12-31", period_kind: "monthly",
+    reward_timing: "deferred", calculation_method: "percent_of_net", tier_basis: "net_value",
+    default_rate: 1, status: "active", tax_treatment: "unconfigured"
+  }]));
+  page.route("**/rest/v1/erp_parties*", route => respondRows(route, [{
+    id: supplierId, party_name: "مورد اختبار التسوية"
+  }]));
+  page.route("**/rest/v1/erp_cashboxes*", route => respondRows(route, [{
+    id: cashboxId, cashbox_code: "CB-QA", cashbox_name: "خزينة اختبار", is_bank_account: false
+  }]));
+  page.route("**/rest/v1/rpc/erp_supplier_incentive_create_cash_settlement", async route => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    cashCalls.push(route.request().postDataJSON() as Record<string, unknown>);
+    await route.fulfill({
+      status: 200, contentType: "application/json", headers: corsHeaders,
+      body: JSON.stringify("cash-voucher-qa-001")
+    });
+  });
+  page.route("**/rest/v1/rpc/erp_supplier_incentive_allocate_settlement", async route => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    allocationCalls.push(route.request().postDataJSON() as Record<string, unknown>);
+    await route.fulfill({ status: 200, contentType: "application/json", headers: corsHeaders, body: JSON.stringify("allocation-qa-001") });
+  });
+
+  await openIncentives(page);
+  await page.getByRole("button", { name: "التسويات", exact: true }).click();
+  const row = page.getByRole("row").filter({ hasText: "مورد اختبار التسوية" });
+  await row.locator('input[type="number"]').fill("25");
+  await row.getByRole("button", { name: "إنشاء سند صرف" }).click();
+
+  await expect(page.getByRole("status")).toContainText("مسودة");
+  expect(cashCalls).toHaveLength(1);
+  expect(cashCalls[0]).toMatchObject({
+    p_accrual_id: accrualId,
+    p_cashbox_id: cashboxId,
+    p_amount: 25
+  });
+  expect(allocationCalls).toHaveLength(0);
+});
+
+test("approved supplier bonus is received through a separate inventory movement RPC", async ({ page }) => {
+  await loginAsAdmin(page);
+  const bonusId = "bonus-receipt-qa-001";
+  const supplierId = "supplier-bonus-qa-001";
+  const itemId = "item-bonus-qa-001";
+  const warehouseId = "warehouse-bonus-qa-001";
+  const receiveCalls: Array<Record<string, unknown>> = [];
+
+  const respondRows = async (route: import("@playwright/test").Route, rows: unknown[]) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { ...corsHeaders, "content-range": `0-${Math.max(0, rows.length - 1)}/${rows.length}` },
+      body: JSON.stringify(rows)
+    });
+  };
+
+  page.route("**/rest/v1/erp_purchase_bonus_lines*", route => respondRows(route, [{
+    id: bonusId, company_id: COMPANY_ID, purchase_document_id: "purchase-bonus-qa-001",
+    supplier_id: supplierId, item_id: itemId, bonus_quantity: 3, estimated_unit_cost: 0,
+    reward_timing: "immediate", status: "approved"
+  }]));
+  page.route("**/rest/v1/erp_purchase_documents*", route => respondRows(route, [{
+    id: "purchase-bonus-qa-001", document_number: "PUR-BONUS-QA", supplier_id: supplierId,
+    document_date: "2026-12-20", document_type: "invoice"
+  }]));
+  page.route("**/rest/v1/erp_parties*", route => respondRows(route, [{ id: supplierId, party_name: "مورد البونص" }]));
+  page.route("**/rest/v1/erp_items*", route => respondRows(route, [{ id: itemId, item_code: "BONUS-QA", item_name: "صنف بونص اختباري" }]));
+  page.route("**/rest/v1/erp_warehouses*", route => respondRows(route, [{
+    id: warehouseId, warehouse_code: "WH-QA", warehouse_name: "مخزن اختبار", branch_id: MAIN_BRANCH_ID
+  }]));
+  page.route("**/rest/v1/rpc/erp_supplier_incentive_receive_bonus", async route => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    receiveCalls.push(route.request().postDataJSON() as Record<string, unknown>);
+    await route.fulfill({
+      status: 200, contentType: "application/json", headers: corsHeaders,
+      body: JSON.stringify("inventory-movement-qa-001")
+    });
+  });
+
+  await openIncentives(page);
+  await page.getByRole("button", { name: "البونص العيني", exact: true }).click();
+  await page.getByRole("button", { name: "استلام بالمخزن" }).click();
+
+  await expect(page.getByRole("status")).toContainText("تم استلام البونص");
+  expect(receiveCalls).toHaveLength(1);
+  expect(receiveCalls[0]).toMatchObject({
+    p_bonus_line_id: bonusId,
+    p_warehouse_id: warehouseId
+  });
+});
