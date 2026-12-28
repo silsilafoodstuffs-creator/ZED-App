@@ -119,10 +119,13 @@ export default function SupplierIncentivesWorkspace() {
     event.preventDefault(); if(!supabase)return; setSaving(true);setError("");setMessage("");
     const amount=Number(noticeForm.amount),tax=Number(noticeForm.tax_amount),withholding=Number(noticeForm.withholding_tax_amount);
     if(amount<0||tax<0||withholding<0||amount+tax<withholding){setError("راجع المبالغ؛ لا يمكن أن يصبح صافي الإشعار سالبًا.");setSaving(false);return;}
-    const {data,error:e}=await supabase.from("erp_supplier_adjustment_documents").insert({company_id:companyId,supplier_id:noticeForm.supplier_id,document_number:noticeForm.document_number.trim(),document_kind:noticeForm.document_kind,document_date:today(),status:"draft",subtotal:amount,tax_amount:tax,withholding_tax_amount:withholding,net_amount:amount+tax-withholding,created_by:userId||null,notes:noticeForm.description}).select("id").single();
-    if(e){setError(e.message);setSaving(false);return;}
-    const {error:lineError}=await supabase.from("erp_supplier_adjustment_lines").insert({company_id:companyId,adjustment_document_id:data.id,line_kind:noticeForm.document_kind==="incentive_notice"?"incentive":"other",description:noticeForm.description.trim(),quantity:1,unit_amount:amount,line_amount:amount,tax_amount:tax,withholding_tax_amount:withholding});
-    if(lineError)setError("تم إنشاء المستند لكن تعذر إنشاء البند: "+lineError.message);else setMessage("تم إنشاء مستند مورد مسودة. الضرائب والاستقطاعات مدخلة يدويًا دون افتراض نسبة قانونية.");
+    const {error:e}=await supabase.rpc("erp_supplier_incentive_create_adjustment_document",{
+      p_company_id:companyId,p_supplier_id:noticeForm.supplier_id,p_document_number:noticeForm.document_number.trim(),
+      p_document_kind:noticeForm.document_kind,p_document_date:today(),p_subtotal:amount,p_tax_amount:tax,
+      p_withholding_tax_amount:withholding,p_description:noticeForm.description.trim()
+    });
+    if(e)setError(e.message);
+    else setMessage("تم إنشاء مستند المورد وبنوده في معاملة واحدة كمسودة. الضرائب والاستقطاعات مدخلة يدويًا دون افتراض نسبة قانونية.");
     setSaving(false);await load();
   };
   const approveBonus = async (id:string) => {
