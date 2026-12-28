@@ -36,7 +36,7 @@ function referencedPaths(tables: Record<string, Row[]>, bucket: string, companyI
     const at = path.indexOf(marker);
     if (at >= 0) path = path.slice(at + marker.length).split("?")[0];
     try { path = decodeURIComponent(path); } catch { /* keep stored path */ }
-    if (path.startsWith(companyId + "/") && !path.includes("..") && /\\.\\w{2,5}$/.test(path)) paths.add(path);
+    if (path.startsWith(companyId + "/") && !path.includes("..") && /\.\w{2,5}$/.test(path)) paths.add(path);
   };
   // erp_app_assets.storage_path is a relative object path in the live schema.
   if (bucket === "silsila-public-ads") for (const asset of tables.erp_app_assets || []) add(asset.storage_path);
