@@ -357,9 +357,6 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   setSaving(true);setMessage("");
   const {data:stockMovementId,error}=await supabase.rpc(kind==="sale"?"erp_post_sales_document":"erp_post_purchase_document",{p_document_id:doc.id});
   if(error||!stockMovementId){setMessage("لم يتم تأكيد ترحيل حركة المخزون: "+(error?.message||"لم يرجع الخادم رقم حركة المخزون."));setSaving(false);return;}
-  const {data:journalId,error:accountingError}=await supabase.rpc("erp_post_operational_document_accounting",{p_document_id:doc.id,p_kind:kind==="sale"?"sales":"purchase"});
-  await loadData(false);
-  if(accountingError||!journalId){setMessage("تم ترحيل حركة المخزون للمستند "+doc.document_number+"، لكن القيد المحاسبي لم يكتمل: "+(accountingError?.message||"لم يرجع الخادم رقم قيد اليومية.")+"؛ استخدم «إعادة محاولة المحاسبة» بعد معالجة السبب.");setSaving(false);return;}
   let incentiveMessage="";
   if(kind==="purchase"){
    const {data:incentiveCount,error:incentiveError}=await supabase.rpc("erp_supplier_incentive_accrue_purchase",{p_document_id:doc.id});
@@ -367,6 +364,9 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
     ?" تعذر احتساب حوافز المورد تلقائيًا: "+incentiveError.message+"؛ يمكنك إعادة المحاولة من شاشة حوافز الموردين."
     :" تم فحص برامج المورد المؤجلة وتسجيل "+Number(incentiveCount||0)+" استحقاق جديد.";
   }
+  const {data:journalId,error:accountingError}=await supabase.rpc("erp_post_operational_document_accounting",{p_document_id:doc.id,p_kind:kind==="sale"?"sales":"purchase"});
+  await loadData(false);
+  if(accountingError||!journalId){setMessage("تم ترحيل حركة المخزون للمستند "+doc.document_number+"، لكن القيد المحاسبي لم يكتمل: "+(accountingError?.message||"لم يرجع الخادم رقم قيد اليومية.")+"؛ استخدم «إعادة محاولة المحاسبة» بعد معالجة السبب."+incentiveMessage);setSaving(false);return;}
   setMessage("تم ترحيل "+doc.document_number+" مخزنيًا ومحاسبيًا. رقم قيد اليومية: "+String(journalId||"—")+"."+incentiveMessage);setSaving(false);
  };
  const toggleDetails=async(doc:Doc)=>{
