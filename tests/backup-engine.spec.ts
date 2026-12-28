@@ -81,3 +81,24 @@ test("storage bucket listing failures are recorded and never reported as a compl
   expect(report.complete).toBe(false);
   expect(report.warnings.join(" ")).toContain("permission denied to list bucket");
 });
+
+test("manifest includes all retained company category recovery snapshots", () => {
+  const byName = new Map(TABLES.map(spec => [spec.name, spec]));
+  expect(byName.get("erp_item_categories_archive_20261028")?.key).toEqual(["id"]);
+  expect(byName.get("erp_item_categories_pre_activity_recode_20261118")?.key).toEqual(["id"]);
+  expect(byName.get("erp_item_categories_pre_recovery_20261118")?.key).toEqual(["id"]);
+  expect(byName.get("erp_item_category_assignments_backup_20261028")?.key)
+    .toEqual(["company_id", "item_id", "category_code", "activity_code"]);
+});
+
+test("restore simulation explicitly reports tables missing from an otherwise valid backup", async () => {
+  const backup = await createBackup(fake(), A);
+  delete backup.tables.erp_accounts;
+  const plan = await simulateRestore(fake(), backup, A);
+  expect(plan).toHaveLength(TABLES.length);
+  expect(plan.find(p => p.table === "erp_accounts")).toMatchObject({
+    inBackup: 0,
+    error: "الجدول غير موجود في النسخة"
+  });
+  expect(backup.excluded.join(" ")).toContain("erp_data_backups");
+});
