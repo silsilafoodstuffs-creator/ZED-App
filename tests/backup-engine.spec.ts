@@ -34,7 +34,9 @@ test("full backup: pagination, company isolation, nested files, integrity after 
   expect(backup.tables.erp_accounts.map(r => r.id)).toEqual(["acc"]);
   expect(backup.tables.erp_journal_lines.map(r => r.id)).toEqual(["jl"]);
   expect(backup.files.map(f => f.path)).toEqual([A + "/docs/logo.png"]);
-  expect(await verifyBackup(reread(backup), A)).toMatchObject({ valid: true, complete: true, files: 1 });
+  const report = await verifyBackup(reread(backup), A);
+  expect(report).toMatchObject({ valid: true, complete: false, files: 1 });
+  expect(report.warnings).toHaveLength(1);
 });
 
 test("tampering, another company and broken files are rejected or reported", async () => {
@@ -70,4 +72,12 @@ test("parents are ordered before children", () => {
   expect(at("erp_accounts")).toBeLessThan(at("erp_journal_lines"));
   expect(at("erp_journal_entries")).toBeLessThan(at("erp_journal_lines"));
   expect(at("erp_items")).toBeLessThan(at("erp_sales_lines"));
+});
+
+test("ad images referenced by rows are copied even when the bucket cannot be listed", async () => {
+  const db = data();
+  db.erp_managed_apps = [{ id: "app", company_id: A }];
+  db.erp_app_assets = [{ id: "asset", app_id: "app", storage_path: `${A}/app/banner_ad/a.png` }];
+  const backup = await createBackup(fake(db), A);
+  expect(backup.files.map(f => f.path)).toContain(A + "/app/banner_ad/a.png");
 });

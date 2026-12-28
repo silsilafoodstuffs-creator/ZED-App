@@ -19,6 +19,10 @@ export const supabaseSource = (client: SupabaseClient): BackupSource => ({
     }
   },
   async download(bucket, path) {
+    if (bucket === "silsila-public-ads") {
+      const response = await fetch(client.storage.from(bucket).getPublicUrl(path).data.publicUrl);
+      return response.ok ? { bytes: new Uint8Array(await response.arrayBuffer()) } : { error: "HTTP " + response.status };
+    }
     const { data, error } = await client.storage.from(bucket).download(path);
     return data ? { bytes: new Uint8Array(await data.arrayBuffer()) } : { error: error?.message };
   }
