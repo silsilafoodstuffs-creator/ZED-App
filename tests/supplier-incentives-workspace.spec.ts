@@ -158,7 +158,7 @@ test("supplier incentive load failures remain visible and do not show fake succe
 });
 
 
-test("cash incentive settlement creates a draft cash voucher and waits for posting", async ({ page }) => {
+test("supplier incentive collection creates a draft receipt voucher and waits for posting", async ({ page }) => {
   await loginAsAdmin(page);
   const accrualId = "accrual-cash-qa-001";
   const supplierId = "supplier-cash-qa-001";
@@ -222,14 +222,15 @@ test("cash incentive settlement creates a draft cash voucher and waits for posti
   await page.getByRole("button", { name: "التسويات", exact: true }).click();
   const row = page.getByRole("row").filter({ hasText: "مورد اختبار التسوية" });
   await row.locator('input[type="number"]').fill("25");
-  await row.getByRole("button", { name: "إنشاء سند صرف" }).click();
+  await row.getByRole("button", { name: "إنشاء سند قبض" }).click();
 
-  await expect(page.locator('p[role="status"]')).toContainText("مسودة");
+  await expect(page.locator('p[role="status"]')).toContainText("سند قبض");
   expect(cashCalls).toHaveLength(1);
   expect(cashCalls[0]).toMatchObject({
     p_accrual_id: accrualId,
     p_cashbox_id: cashboxId,
-    p_amount: 25
+    p_amount: 25,
+    p_description: expect.stringContaining("تحصيل حافز مستحق من المورد")
   });
   expect(allocationCalls).toHaveLength(0);
 });
