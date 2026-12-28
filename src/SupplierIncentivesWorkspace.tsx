@@ -8,6 +8,8 @@ type Tier = { id:string; program_id:string; minimum_value:number; maximum_value:
 type Accrual = { id: string; program_id: string; supplier_id: string; source_kind: string; source_reference: string | null; period_start: string; period_end: string; eligible_base: number; eligible_quantity: number; applied_rate: number; accrued_amount: number; settled_amount: number; status: string; notes: string | null };
 type PurchaseDoc = { id: string; document_number: string; supplier_id: string; document_date: string; document_type: string };
 type BonusItem = { id: string; item_code: string; item_name: string };
+type Account = { id:string; account_code:string; account_name:string };
+type IncentiveJournalLink = { adjustment_document_id:string; journal_entry_id:string };
 type IncentiveReportRow = { supplier_id:string; supplier_name:string; program_id:string; program_name:string; period_start:string; period_end:string; eligible_purchase_value:number; eligible_quantity:number; accrued_amount:number; settled_amount:number; outstanding_amount:number; purchase_documents_count:number };
 
 const money = (value: unknown) => new Intl.NumberFormat("ar-EG", { style: "currency", currency: "EGP", maximumFractionDigits: 2 }).format(Number(value || 0));
@@ -30,6 +32,9 @@ export default function SupplierIncentivesWorkspace() {
   const [items,setItems] = useState<BonusItem[]>([]);
   const [bonuses,setBonuses] = useState<any[]>([]);
   const [adjustments,setAdjustments] = useState<any[]>([]);
+  const [accounts,setAccounts] = useState<Account[]>([]);
+  const [journalLinks,setJournalLinks] = useState<IncentiveJournalLink[]>([]);
+  const [noticeRebateAccountId,setNoticeRebateAccountId] = useState("");
   const [reportRows,setReportRows] = useState<IncentiveReportRow[]>([]);
   const [reportFrom,setReportFrom] = useState(today().slice(0,7)+"-01");
   const [reportTo,setReportTo] = useState(today());
@@ -48,7 +53,7 @@ export default function SupplierIncentivesWorkspace() {
   const load = useCallback(async () => {
     if (!supabase || !companyId) { setError("تعذر تحديد المنشأة أو الاتصال بقاعدة البيانات."); setLoading(false); return; }
     setLoading(true); setError("");
-    const [p,a,s,d,i,b,n,t] = await Promise.all([
+    const [p,a,s,d,i,b,n,t,ac,jl] = await Promise.all([
       supabase.from("erp_supplier_incentive_programs").select("*").eq("company_id",companyId).order("created_at",{ascending:false}),
       supabase.from("erp_supplier_incentive_accruals").select("*").eq("company_id",companyId).order("created_at",{ascending:false}).limit(500),
       supabase.from("erp_parties").select("id,party_name").eq("company_id",companyId).eq("can_be_supplier",true).eq("is_active",true).order("party_name").limit(3000),
@@ -56,12 +61,14 @@ export default function SupplierIncentivesWorkspace() {
       supabase.from("erp_items").select("id,item_code,item_name").eq("company_id",companyId).eq("is_active",true).order("item_code").limit(3000),
       supabase.from("erp_purchase_bonus_lines").select("*").eq("company_id",companyId).order("created_at",{ascending:false}).limit(500),
       supabase.from("erp_supplier_adjustment_documents").select("*").eq("company_id",companyId).order("document_date",{ascending:false}).limit(500),
-      supabase.from("erp_supplier_incentive_tiers").select("*").eq("company_id",companyId).order("minimum_value",{ascending:true})
+      supabase.from("erp_supplier_incentive_tiers").select("*").eq("company_id",companyId).order("minimum_value",{ascending:true}),
+      supabase.from("erp_accounts").select("id,account_code,account_name").eq("company_id",companyId).eq("is_active",true).eq("is_postable",true).order("account_code").limit(2000),
+      supabase.from("erp_supplier_incentive_journal_links").select("adjustment_document_id,journal_entry_id").eq("company_id",companyId)
     ]);
-    const failed = [p,a,s,d,i,b,n,t].find(x=>x.error);
+    const failed = [p,a,s,d,i,b,n,t,ac,jl].find(x=>x.error);
     if (failed?.error) setError(failed.error.message);
     setPrograms((p.data||[]) as Program[]); setTiers((t.data||[]) as Tier[]); setAccruals((a.data||[]) as Accrual[]); setSuppliers((s.data||[]) as Party[]);
-    setPurchaseDocs((d.data||[]) as PurchaseDoc[]); setItems((i.data||[]) as BonusItem[]); setBonuses(b.data||[]); setAdjustments(n.data||[]);
+    setPurchaseDocs((d.data||[]) as PurchaseDoc[]); setItems((i.data||[]) as BonusItem[]); setBonuses(b.data||[]); setAdjustments(n.data||[]); setAccounts((ac.data||[]) as Account[]); setJournalLinks((jl.data||[]) as IncentiveJournalLink[]);
     setLoading(false);
   },[companyId]);
 
@@ -141,6 +148,14 @@ export default function SupplierIncentivesWorkspace() {
     const {data,error:e}=await supabase.rpc("erp_supplier_incentive_report",{p_company_id:companyId,p_period_from:reportFrom,p_period_to:reportTo});
     if(e)setError(e.message);else setReportRows((data||[]) as IncentiveReportRow[]);
     setSaving(false);
+  };
+  const postNotice = async (id:string) => {
+    if(!supabase)return;
+    if(!noticeRebateAccountId){setError("اختر حساب حوافز/خصومات الموردين من دليل الحسابات أولًا.");return;}
+    setSaving(true);setError("");setMessage("");
+    const {error:e}=await supabase.rpc("erp_supplier_incentive_post_adjustment_document",{p_document_id:id,p_rebate_account_id:noticeRebateAccountId});
+    if(e)setError(e.message);else setMessage("تم ترحيل إشعار الحافز وربط قيده بالأستاذ العام. تم استخدام حساب الحافز الذي اخترته وحسابات الموردين والضريبة من إعدادات الشركة.");
+    setSaving(false);await load();
   };
   const approveNotice = async (id:string) => {
     if(!supabase)return;setSaving(true);setError("");const {error:e}=await supabase.rpc("erp_supplier_incentive_approve_adjustment_document",{p_document_id:id});
@@ -230,9 +245,10 @@ export default function SupplierIncentivesWorkspace() {
           <label style={labelStyle}>البيان<input required value={noticeForm.description} onChange={e=>setNoticeForm(v=>({...v,description:e.target.value}))} style={inputStyle}/></label>
           <div style={twoCol}><label style={labelStyle}>المبلغ قبل الضريبة<input type="number" min="0" step="0.01" value={noticeForm.amount} onChange={e=>setNoticeForm(v=>({...v,amount:e.target.value}))} style={inputStyle}/></label><label style={labelStyle}>ضريبة القيمة المضافة<input type="number" min="0" step="0.01" value={noticeForm.tax_amount} onChange={e=>setNoticeForm(v=>({...v,tax_amount:e.target.value}))} style={inputStyle}/></label></div>
           <label style={labelStyle}>ضريبة الخصم والتحصيل (مدخل يدوي)<input type="number" min="0" step="0.01" value={noticeForm.withholding_tax_amount} onChange={e=>setNoticeForm(v=>({...v,withholding_tax_amount:e.target.value}))} style={inputStyle}/></label>
+          <label style={labelStyle}>حساب الحافز / خصم المشتريات (دائن)<select value={noticeRebateAccountId} onChange={e=>setNoticeRebateAccountId(e.target.value)} style={inputStyle}><option value="">اختر الحساب من دليل حسابات الشركة عند الترحيل</option>{accounts.map(a=><option key={a.id} value={a.id}>{a.account_code} · {a.account_name}</option>)}</select></label>
           <button disabled={saving} style={buttonStyle("primary")}>حفظ مستند مسودة</button><p style={footnote}>لا توجد نسب ضريبية ثابتة هنا؛ يجب إدخال المعالجة المعتمدة من المحاسب.</p>
         </form>
-        <div style={panelStyle}><h3 style={headingStyle}>مستندات الموردين ({adjustments.length})</h3><div style={{overflowX:"auto"}}><table style={tableStyle}><thead><tr><th>رقم المستند</th><th>المورد</th><th>النوع</th><th>الصافي</th><th>الحالة</th><th></th></tr></thead><tbody>{adjustments.map(d=><tr key={d.id}><td>{d.document_number}</td><td>{supplierName.get(d.supplier_id)||"—"}</td><td>{d.document_kind==="incentive_notice"?"إشعار حافز":d.document_kind==="supplier_settlement"?"تسوية مورد":"تسوية عادية"}</td><td>{money(d.net_amount)}</td><td>{statusName[d.status]||d.status}</td><td>{d.status==="draft"&&canApproveFinancial?<button type="button" disabled={saving} onClick={()=>void approveNotice(d.id)} style={buttonStyle("soft")}><BadgeCheck size={14}/> اعتماد</button>:"—"}</td></tr>)}</tbody></table></div><p style={footnote}>الاعتماد يحفظ موافقة المستند فقط ولا ينشئ قيدًا محاسبيًا أو يرحّل المستند إلى الأستاذ العام.</p></div>
+        <div style={panelStyle}><h3 style={headingStyle}>مستندات الموردين ({adjustments.length})</h3><div style={{overflowX:"auto"}}><table style={tableStyle}><thead><tr><th>رقم المستند</th><th>المورد</th><th>النوع</th><th>الصافي</th><th>الحالة</th><th></th></tr></thead><tbody>{adjustments.map(d=><tr key={d.id}><td>{d.document_number}</td><td>{supplierName.get(d.supplier_id)||"—"}</td><td>{d.document_kind==="incentive_notice"?"إشعار حافز":d.document_kind==="supplier_settlement"?"تسوية مورد":"تسوية عادية"}</td><td>{money(d.net_amount)}</td><td>{statusName[d.status]||d.status}</td><td>{journalLinks.some(x=>x.adjustment_document_id===d.id)?<span style={{color:"#24713a",fontWeight:700}}>مرحل محاسبيًا</span>:<div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{d.status==="draft"&&canApproveFinancial?<button type="button" disabled={saving} onClick={()=>void approveNotice(d.id)} style={buttonStyle("soft")}><BadgeCheck size={14}/> اعتماد</button>:null}{d.status==="approved"&&d.document_kind==="incentive_notice"&&canApproveFinancial?<button type="button" disabled={saving||!noticeRebateAccountId} onClick={()=>void postNotice(d.id)} style={buttonStyle("primary")}><Calculator size={14}/> ترحيل القيد</button>:null}{d.status==="draft"?"—":null}</div>}</td></tr>)}</tbody></table></div><p style={footnote}>بعد الاعتماد، اختر حساب خصم/حافز الموردين ثم رحّل القيد. يُستخدم حساب الموردين وحساب ضريبة المدخلات من خريطة الحسابات التشغيلية للشركة. إشعارات ضريبة الخصم والتحصيل لا تُرحّل آليًا قبل ضبط معالجتها المحاسبية المعتمدة.</p></div>
       </div>}
     </>}
   </section>;
