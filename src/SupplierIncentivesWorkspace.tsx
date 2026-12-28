@@ -1,0 +1,205 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Award, BadgeCheck, Calculator, CheckCircle2, CircleDollarSign, FilePlus2, Plus, RefreshCw, ShieldCheck, Wallet } from "lucide-react";
+import { supabase } from "./supabase";
+
+type Party = { id: string; party_name: string };
+type Program = { id: string; program_code: string; program_name: string; starts_on: string; ends_on: string; period_kind: string; reward_timing: string; calculation_method: string; tier_basis: string; default_rate: number; status: string; tax_treatment: string };
+type Accrual = { id: string; program_id: string; supplier_id: string; source_kind: string; source_reference: string | null; period_start: string; period_end: string; eligible_base: number; eligible_quantity: number; applied_rate: number; accrued_amount: number; settled_amount: number; status: string; notes: string | null };
+type PurchaseDoc = { id: string; document_number: string; supplier_id: string; document_date: string; document_type: string };
+type BonusItem = { id: string; item_code: string; item_name: string };
+
+const money = (value: unknown) => new Intl.NumberFormat("ar-EG", { style: "currency", currency: "EGP", maximumFractionDigits: 2 }).format(Number(value || 0));
+const statusName: Record<string,string> = { draft: "مسودة", active: "نشط", suspended: "موقوف", closed: "مغلق", estimated: "تقديري", confirmed: "مؤكد", partially_settled: "مسدد جزئيًا", settled: "تمت التسوية", reversed: "معكوس", approved: "معتمد", posted: "مرحّل", cancelled: "ملغي", pending: "معلق", received: "تم الاستلام", issued: "تم الصرف" };
+const today = () => new Date().toISOString().slice(0,10);
+
+export default function SupplierIncentivesWorkspace() {
+  const companyId = typeof window !== "undefined" ? sessionStorage.getItem("zed-company-id") || "" : "";
+  const userId = typeof window !== "undefined" ? sessionStorage.getItem("zed-user-id") || "" : "";
+  const role = typeof window !== "undefined" ? sessionStorage.getItem("zed-member-role") || "" : "";
+  const canApprovePrograms = ["owner","admin"].includes(role);
+  const canApproveFinancial = ["owner","admin","accountant"].includes(role);
+  const [tab,setTab] = useState<"programs"|"accruals"|"settlements"|"bonuses"|"notices">("programs");
+  const [programs,setPrograms] = useState<Program[]>([]);
+  const [accruals,setAccruals] = useState<Accrual[]>([]);
+  const [suppliers,setSuppliers] = useState<Party[]>([]);
+  const [purchaseDocs,setPurchaseDocs] = useState<PurchaseDoc[]>([]);
+  const [items,setItems] = useState<BonusItem[]>([]);
+  const [bonuses,setBonuses] = useState<any[]>([]);
+  const [adjustments,setAdjustments] = useState<any[]>([]);
+  const [loading,setLoading] = useState(true);
+  const [saving,setSaving] = useState(false);
+  const [error,setError] = useState("");
+  const [message,setMessage] = useState("");
+  const [programForm,setProgramForm] = useState({program_code:"",program_name:"",supplier_id:"",starts_on:today(),ends_on:today(),period_kind:"monthly",reward_timing:"deferred",calculation_method:"percent_of_net",tier_basis:"net_value",default_rate:"1",tax_treatment:"unconfigured"});
+  const [accrualDocId,setAccrualDocId] = useState("");
+  const [settlementAmounts,setSettlementAmounts] = useState<Record<string,string>>({});
+  const [opening,setOpening] = useState({program_id:"",supplier_id:"",amount:"",period_start:"2025-01-01",period_end:"2025-12-31",notes:""});
+  const [bonusForm,setBonusForm] = useState({purchase_document_id:"",supplier_id:"",item_id:"",bonus_quantity:"1",estimated_unit_cost:"0",reward_timing:"immediate",notes:""});
+  const [noticeForm,setNoticeForm] = useState({supplier_id:"",document_number:"",document_kind:"incentive_notice",description:"إشعار حافز مورد",amount:"0",tax_amount:"0",withholding_tax_amount:"0"});
+
+  const load = useCallback(async () => {
+    if (!supabase || !companyId) { setError("تعذر تحديد المنشأة أو الاتصال بقاعدة البيانات."); setLoading(false); return; }
+    setLoading(true); setError("");
+    const [p,a,s,d,i,b,n] = await Promise.all([
+      supabase.from("erp_supplier_incentive_programs").select("*").eq("company_id",companyId).order("created_at",{ascending:false}),
+      supabase.from("erp_supplier_incentive_accruals").select("*").eq("company_id",companyId).order("created_at",{ascending:false}).limit(500),
+      supabase.from("erp_parties").select("id,party_name").eq("company_id",companyId).eq("can_be_supplier",true).eq("is_active",true).order("party_name").limit(3000),
+      supabase.from("erp_purchase_documents").select("id,document_number,supplier_id,document_date,document_type").eq("company_id",companyId).eq("status","posted").in("document_type",["receipt","invoice"]).order("document_date",{ascending:false}).limit(500),
+      supabase.from("erp_items").select("id,item_code,item_name").eq("company_id",companyId).eq("is_active",true).order("item_code").limit(3000),
+      supabase.from("erp_purchase_bonus_lines").select("*").eq("company_id",companyId).order("created_at",{ascending:false}).limit(500),
+      supabase.from("erp_supplier_adjustment_documents").select("*").eq("company_id",companyId).order("document_date",{ascending:false}).limit(500)
+    ]);
+    const failed = [p,a,s,d,i,b,n].find(x=>x.error);
+    if (failed?.error) setError(failed.error.message);
+    setPrograms((p.data||[]) as Program[]); setAccruals((a.data||[]) as Accrual[]); setSuppliers((s.data||[]) as Party[]);
+    setPurchaseDocs((d.data||[]) as PurchaseDoc[]); setItems((i.data||[]) as BonusItem[]); setBonuses(b.data||[]); setAdjustments(n.data||[]);
+    setLoading(false);
+  },[companyId]);
+
+  useEffect(()=>{ void load(); },[load]);
+  const supplierName = useMemo(()=>new Map(suppliers.map(x=>[x.id,x.party_name])),[suppliers]);
+  const programName = useMemo(()=>new Map(programs.map(x=>[x.id,x.program_name])),[programs]);
+
+  const createProgram = async (event:FormEvent) => {
+    event.preventDefault(); if (!supabase) return;
+    setSaving(true); setError(""); setMessage("");
+    const payload = {company_id:companyId,program_code:programForm.program_code.trim(),program_name:programForm.program_name.trim(),starts_on:programForm.starts_on,ends_on:programForm.ends_on,period_kind:programForm.period_kind,reward_timing:programForm.reward_timing,calculation_method:programForm.calculation_method,tier_basis:programForm.tier_basis,default_rate:Number(programForm.default_rate),tax_treatment:programForm.tax_treatment,status:"draft",created_by:userId||null};
+    const {data,error:saveError}=await supabase.from("erp_supplier_incentive_programs").insert(payload).select("id").single();
+    if (saveError) {setError(saveError.message);setSaving(false);return;}
+    if (programForm.supplier_id) {
+      const {error:scopeError}=await supabase.from("erp_supplier_incentive_scopes").insert({company_id:companyId,program_id:data.id,supplier_id:programForm.supplier_id});
+      if (scopeError) {setError("تم إنشاء البرنامج، لكن تعذر حفظ نطاق المورد: "+scopeError.message);setSaving(false);await load();return;}
+    }
+    setMessage("تم إنشاء برنامج الحوافز كمسودة. يلزم اعتماده قبل بدء الاحتساب."); setProgramForm(v=>({...v,program_code:"",program_name:""})); setSaving(false); await load();
+  };
+
+  const approveProgram = async (id:string) => {
+    if (!supabase) return; setSaving(true); setError(""); const {error:e}=await supabase.rpc("erp_supplier_incentive_approve_program",{p_program_id:id});
+    if(e) setError(e.message); else setMessage("تم اعتماد برنامج الحوافز وتفعيله."); setSaving(false); await load();
+  };
+  const runAccrual = async () => {
+    if (!supabase||!accrualDocId) return; setSaving(true); setError(""); setMessage("");
+    const {data,error:e}=await supabase.rpc("erp_supplier_incentive_accrue_purchase",{p_document_id:accrualDocId});
+    if(e) setError(e.message); else setMessage("تم إنشاء "+Number(data||0)+" استحقاق جديد. المستندات المكررة تم تجاهلها تلقائيًا.");
+    setSaving(false); await load();
+  };
+  const confirmAccrual = async (id:string) => {
+    if(!supabase)return; setSaving(true); setError(""); const {error:e}=await supabase.rpc("erp_supplier_incentive_confirm_accrual",{p_accrual_id:id});
+    if(e)setError(e.message);else setMessage("تم تأكيد الاستحقاق."); setSaving(false); await load();
+  };
+  const settleAccrual = async (row:Accrual) => {
+    if(!supabase)return; const amount=Number(settlementAmounts[row.id]||0); if(!amount||amount<=0){setError("أدخل قيمة تسوية صحيحة.");return;}
+    setSaving(true);setError("");setMessage("");
+    const {error:e}=await supabase.rpc("erp_supplier_incentive_allocate_settlement",{p_accrual_id:row.id,p_amount:amount,p_idempotency_key:"zed-settlement-"+crypto.randomUUID(),p_adjustment_document_id:null});
+    if(e)setError(e.message);else setMessage("تم تسجيل التسوية الجزئية/الكلية وتحديث الرصيد.");setSaving(false);await load();
+  };
+  const addOpening = async (event:FormEvent) => {
+    event.preventDefault(); if(!supabase)return; setSaving(true);setError("");setMessage("");
+    const {error:e}=await supabase.rpc("erp_supplier_incentive_add_opening_balance",{p_program_id:opening.program_id,p_supplier_id:opening.supplier_id,p_amount:Number(opening.amount),p_period_start:opening.period_start,p_period_end:opening.period_end,p_idempotency_key:"zed-opening-"+crypto.randomUUID(),p_notes:opening.notes||null});
+    if(e)setError(e.message);else setMessage("تم تسجيل الرصيد الافتتاحي كاستحقاق مؤكد مستقل عن مشتريات الفترة الحالية.");setSaving(false);await load();
+  };
+  const addBonus = async (event:FormEvent) => {
+    event.preventDefault(); if(!supabase)return; setSaving(true);setError("");setMessage("");
+    const doc=purchaseDocs.find(x=>x.id===bonusForm.purchase_document_id);
+    if(!doc){setError("اختر مستند مشتريات مرحّلًا.");setSaving(false);return;}
+    const {error:e}=await supabase.from("erp_purchase_bonus_lines").insert({company_id:companyId,purchase_document_id:doc.id,supplier_id:doc.supplier_id,item_id:bonusForm.item_id,bonus_quantity:Number(bonusForm.bonus_quantity),estimated_unit_cost:Number(bonusForm.estimated_unit_cost),reward_timing:bonusForm.reward_timing,idempotency_key:"zed-bonus-"+crypto.randomUUID(),notes:bonusForm.notes||null,created_by:userId||null});
+    if(e)setError(e.message);else setMessage("تم تسجيل البونص في سجل مستقل. لم تُنشأ حركة مخزنية تلقائية ولم يُعدّل مستند الشراء الأصلي.");setSaving(false);await load();
+  };
+  const createNotice = async (event:FormEvent) => {
+    event.preventDefault(); if(!supabase)return; setSaving(true);setError("");setMessage("");
+    const amount=Number(noticeForm.amount),tax=Number(noticeForm.tax_amount),withholding=Number(noticeForm.withholding_tax_amount);
+    if(amount<0||tax<0||withholding<0||amount+tax<withholding){setError("راجع المبالغ؛ لا يمكن أن يصبح صافي الإشعار سالبًا.");setSaving(false);return;}
+    const {data,error:e}=await supabase.from("erp_supplier_adjustment_documents").insert({company_id:companyId,supplier_id:noticeForm.supplier_id,document_number:noticeForm.document_number.trim(),document_kind:noticeForm.document_kind,document_date:today(),status:"draft",subtotal:amount,tax_amount:tax,withholding_tax_amount:withholding,net_amount:amount+tax-withholding,created_by:userId||null,notes:noticeForm.description}).select("id").single();
+    if(e){setError(e.message);setSaving(false);return;}
+    const {error:lineError}=await supabase.from("erp_supplier_adjustment_lines").insert({company_id:companyId,adjustment_document_id:data.id,line_kind:noticeForm.document_kind==="incentive_notice"?"incentive":"other",description:noticeForm.description.trim(),quantity:1,unit_amount:amount,line_amount:amount,tax_amount:tax,withholding_tax_amount:withholding});
+    if(lineError)setError("تم إنشاء المستند لكن تعذر إنشاء البند: "+lineError.message);else setMessage("تم إنشاء مستند مورد مسودة. الضرائب والاستقطاعات مدخلة يدويًا دون افتراض نسبة قانونية.");
+    setSaving(false);await load();
+  };
+  const approveNotice = async (id:string) => {
+    if(!supabase)return;setSaving(true);setError("");const {error:e}=await supabase.rpc("erp_supplier_incentive_approve_adjustment_document",{p_document_id:id});
+    if(e)setError(e.message);else setMessage("تم اعتماد المستند. الاعتماد لا يرحّل قيدًا محاسبيًا تلقائيًا.");setSaving(false);await load();
+  };
+
+  const tabs=[["programs","برامج الحوافز"],["accruals","الاستحقاقات"],["settlements","التسويات"],["bonuses","البونص العيني"],["notices","إشعارات الموردين"]] as const;
+  return <section dir="rtl" style={{background:"#fff",border:"1px solid #e9e1f1",borderRadius:16,padding:18,boxShadow:"0 8px 28px #3e007d0d",color:"#241b2b"}}>
+    <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:16}}>
+      <div style={{display:"flex",alignItems:"center",gap:12}}><span style={{width:44,height:44,borderRadius:13,display:"grid",placeItems:"center",background:"#f1eafa",color:"#3E007D"}}><Award size={24}/></span><div><h2 style={{margin:0,color:"#3E007D",fontSize:22}}>حوافز الموردين والمؤجلات</h2><p style={{margin:"4px 0 0",color:"#766b80",fontSize:13}}>برامج الحوافز · احتساب من المشتريات المرحلة · أرصدة افتتاحية · تسويات وبونص</p></div></div>
+      <button type="button" onClick={()=>void load()} disabled={loading||saving} style={buttonStyle("soft")}><RefreshCw size={15}/> تحديث البيانات</button>
+    </header>
+    <div style={{display:"flex",gap:7,flexWrap:"wrap",borderBottom:"1px solid #eee",paddingBottom:12,marginBottom:16}}>
+      {tabs.map(([key,label])=><button type="button" key={key} onClick={()=>setTab(key)} style={{...buttonStyle(tab===key?"primary":"soft"),fontSize:13}}>{label}</button>)}
+    </div>
+    {error&&<p role="alert" style={alertStyle("error")}>{error}</p>}{message&&<p role="status" style={alertStyle("success")}>{message}</p>}
+    {loading?<p style={{padding:20}}>جارٍ تحميل بيانات الحوافز...</p>:<>
+      {tab==="programs"&&<div style={{display:"grid",gridTemplateColumns:"minmax(300px, .9fr) minmax(420px,1.4fr)",gap:16}}>
+        <form onSubmit={createProgram} style={panelStyle}><h3 style={headingStyle}><Plus size={17}/> إنشاء برنامج حوافز</h3>
+          <label style={labelStyle}>كود البرنامج<input required value={programForm.program_code} onChange={e=>setProgramForm(v=>({...v,program_code:e.target.value}))} style={inputStyle} placeholder="SUP-INC-001"/></label>
+          <label style={labelStyle}>اسم البرنامج<input required value={programForm.program_name} onChange={e=>setProgramForm(v=>({...v,program_name:e.target.value}))} style={inputStyle} placeholder="حافز مشتريات الربع"/></label>
+          <label style={labelStyle}>المورد (اختياري؛ اتركه فارغًا لتطبيق النطاق العام)<select value={programForm.supplier_id} onChange={e=>setProgramForm(v=>({...v,supplier_id:e.target.value}))} style={inputStyle}><option value="">كل الموردين حسب النطاق</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.party_name}</option>)}</select></label>
+          <div style={twoCol}><label style={labelStyle}>من تاريخ<input type="date" required value={programForm.starts_on} onChange={e=>setProgramForm(v=>({...v,starts_on:e.target.value}))} style={inputStyle}/></label><label style={labelStyle}>إلى تاريخ<input type="date" required value={programForm.ends_on} onChange={e=>setProgramForm(v=>({...v,ends_on:e.target.value}))} style={inputStyle}/></label></div>
+          <label style={labelStyle}>دورية الاحتساب<select value={programForm.period_kind} onChange={e=>setProgramForm(v=>({...v,period_kind:e.target.value}))} style={inputStyle}><option value="per_document">لكل مستند</option><option value="monthly">شهري</option><option value="quarterly">ربع سنوي</option><option value="annual">سنوي</option></select></label>
+          <label style={labelStyle}>نوع الحافز<select value={programForm.reward_timing} onChange={e=>setProgramForm(v=>({...v,reward_timing:e.target.value}))} style={inputStyle}><option value="deferred">مؤجل</option><option value="immediate">فوري</option></select></label>
+          <label style={labelStyle}>طريقة الاحتساب<select value={programForm.calculation_method} onChange={e=>setProgramForm(v=>({...v,calculation_method:e.target.value}))} style={inputStyle}><option value="percent_of_net">نسبة من صافي قيمة الشراء قبل الضريبة</option><option value="amount_per_unit">مبلغ عن كل وحدة</option><option value="fixed_per_invoice">مبلغ ثابت لكل فاتورة</option></select></label>
+          <label style={labelStyle}>أساس الشرائح<select value={programForm.tier_basis} onChange={e=>setProgramForm(v=>({...v,tier_basis:e.target.value}))} style={inputStyle}><option value="net_value">قيمة الشراء</option><option value="quantity">الكمية</option></select></label>
+          <label style={labelStyle}>قيمة الحافز الافتراضية<input type="number" min="0" step="0.000001" required value={programForm.default_rate} onChange={e=>setProgramForm(v=>({...v,default_rate:e.target.value}))} style={inputStyle}/><small style={{color:"#756b7d"}}>النسبة المئوية أو قيمة الوحدة أو المبلغ الثابت حسب طريقة الاحتساب.</small></label>
+          <label style={labelStyle}>المعالجة الضريبية<select value={programForm.tax_treatment} onChange={e=>setProgramForm(v=>({...v,tax_treatment:e.target.value}))} style={inputStyle}><option value="unconfigured">غير محددة – تحتاج مراجعة محاسب</option><option value="accountant_review">مراجعة محاسب مطلوبة</option><option value="taxable">خاضع للضريبة (بعد تحديد الحسابات)</option><option value="non_taxable">غير خاضع (بعد التحقق)</option></select></label>
+          <button disabled={saving} style={buttonStyle("primary")}><Plus size={16}/> حفظ كمسودة</button>
+        </form>
+        <div style={panelStyle}><h3 style={headingStyle}><Award size={17}/> البرامج المسجلة ({programs.length})</h3>{programs.length===0?<p style={emptyStyle}>لا توجد برامج حوافز بعد.</p>:<div style={{overflowX:"auto"}}><table style={tableStyle}><thead><tr><th>الكود</th><th>البرنامج</th><th>الفترة</th><th>الطريقة</th><th>القيمة</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>{programs.map(p=><tr key={p.id}><td>{p.program_code}</td><td>{p.program_name}</td><td>{p.starts_on} – {p.ends_on}</td><td>{p.calculation_method==="percent_of_net"?"نسبة":p.calculation_method==="amount_per_unit"?"للوحدة":"ثابت"}</td><td>{p.default_rate}</td><td>{statusName[p.status]||p.status}</td><td>{p.status==="draft"&&canApprovePrograms?<button type="button" disabled={saving} onClick={()=>void approveProgram(p.id)} style={buttonStyle("soft")}><BadgeCheck size={14}/> اعتماد وتفعيل</button>: "—"}</td></tr>)}</tbody></table></div>}
+          <div style={{marginTop:16,padding:12,background:"#fff8e9",borderRadius:10,fontSize:12,color:"#75531b"}}><ShieldCheck size={15} style={{verticalAlign:"middle",marginLeft:6}}/> لا يبدأ الاحتساب إلا بعد اعتماد البرنامج من المالك أو مدير النظام. لا توجد نسبة ضريبية افتراضية.</div>
+        </div>
+      </div>}
+      {tab==="accruals"&&<div style={panelStyle}>
+        <h3 style={headingStyle}><Calculator size={17}/> احتساب الاستحقاقات</h3>
+        <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"end",marginBottom:14}}><label style={{...labelStyle,flex:1,minWidth:260}}>مستند مشتريات مرحّل<select value={accrualDocId} onChange={e=>setAccrualDocId(e.target.value)} style={inputStyle}><option value="">اختر مستندًا مرحّلًا</option>{purchaseDocs.map(d=><option key={d.id} value={d.id}>{d.document_number} · {d.document_date} · {supplierName.get(d.supplier_id)||"مورد"}</option>)}</select></label><button type="button" disabled={saving||!accrualDocId} onClick={()=>void runAccrual()} style={buttonStyle("primary")}><Calculator size={15}/> احتساب الحوافز</button></div>
+        <div style={{overflowX:"auto"}}><table style={tableStyle}><thead><tr><th>المورد</th><th>البرنامج</th><th>المصدر</th><th>الفترة</th><th>أساس الاحتساب</th><th>الاستحقاق</th><th>المسدد</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>{accruals.map(a=><tr key={a.id}><td>{supplierName.get(a.supplier_id)||a.supplier_id.slice(0,8)}</td><td>{programName.get(a.program_id)||"—"}</td><td>{a.source_reference||a.source_kind}</td><td>{a.period_start} – {a.period_end}</td><td>{money(a.eligible_base)}</td><td>{money(a.accrued_amount)}</td><td>{money(a.settled_amount)}</td><td>{statusName[a.status]||a.status}</td><td>{a.status==="estimated"?<button type="button" disabled={saving} onClick={()=>void confirmAccrual(a.id)} style={buttonStyle("soft")}><CheckCircle2 size={14}/> تأكيد</button>:"—"}</td></tr>)}</tbody></table></div>
+        <p style={footnote}>يستبعد الاحتساب ضريبة القيمة المضافة ويستخدم قيمة البنود بعد الخصم. إعادة تشغيل المستند لا تنشئ استحقاقًا مكررًا.</p>
+      </div>}
+      {tab==="settlements"&&<div style={panelStyle}><h3 style={headingStyle}><Wallet size={17}/> التسويات الجزئية وأرصدة السنوات السابقة</h3>
+        <h4 style={{margin:"8px 0"}}>تسوية الاستحقاقات المؤكدة</h4><div style={{overflowX:"auto"}}><table style={tableStyle}><thead><tr><th>المورد</th><th>البرنامج</th><th>الاستحقاق</th><th>المسدد</th><th>المتبقي</th><th>قيمة التسوية</th><th></th></tr></thead><tbody>{accruals.filter(a=>["confirmed","partially_settled"].includes(a.status)).map(a=><tr key={a.id}><td>{supplierName.get(a.supplier_id)||"—"}</td><td>{programName.get(a.program_id)||"—"}</td><td>{money(a.accrued_amount)}</td><td>{money(a.settled_amount)}</td><td>{money(Number(a.accrued_amount)-Number(a.settled_amount))}</td><td><input type="number" min="0.01" step="0.01" value={settlementAmounts[a.id]||""} onChange={e=>setSettlementAmounts(v=>({...v,[a.id]:e.target.value}))} style={{...inputStyle,width:120}}/></td><td><button type="button" disabled={saving} onClick={()=>void settleAccrual(a)} style={buttonStyle("primary")}>تسوية</button></td></tr>)}</tbody></table></div>
+        <div style={{borderTop:"1px solid #eee",marginTop:18,paddingTop:16}}><h4 style={headingStyle}><CircleDollarSign size={17}/> ترحيل رصيد افتتاحي من سنة سابقة</h4><form onSubmit={addOpening} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10}}>
+          <label style={labelStyle}>البرنامج<select required value={opening.program_id} onChange={e=>setOpening(v=>({...v,program_id:e.target.value}))} style={inputStyle}><option value="">اختر البرنامج</option>{programs.map(p=><option key={p.id} value={p.id}>{p.program_name}</option>)}</select></label>
+          <label style={labelStyle}>المورد<select required value={opening.supplier_id} onChange={e=>setOpening(v=>({...v,supplier_id:e.target.value}))} style={inputStyle}><option value="">اختر المورد</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.party_name}</option>)}</select></label>
+          <label style={labelStyle}>قيمة الرصيد<input required type="number" min="0.01" step="0.01" value={opening.amount} onChange={e=>setOpening(v=>({...v,amount:e.target.value}))} style={inputStyle}/></label>
+          <label style={labelStyle}>بداية الفترة<input required type="date" value={opening.period_start} onChange={e=>setOpening(v=>({...v,period_start:e.target.value}))} style={inputStyle}/></label>
+          <label style={labelStyle}>نهاية الفترة<input required type="date" value={opening.period_end} onChange={e=>setOpening(v=>({...v,period_end:e.target.value}))} style={inputStyle}/></label>
+          <label style={{...labelStyle,gridColumn:"1/-1"}}>ملاحظات / مرجع مستند الرصيد<input value={opening.notes} onChange={e=>setOpening(v=>({...v,notes:e.target.value}))} style={inputStyle}/></label>
+          <button disabled={saving} style={buttonStyle("primary")}>تسجيل رصيد افتتاحي</button>
+        </form><p style={footnote}>الرصيد الافتتاحي يسجل كمصدر مستقل ولا يدخل مرة أخرى ضمن احتساب مشتريات الفترة الحالية. استخدم مرجعًا موثقًا؛ لا يتم إنشاء بيانات تاريخية تلقائيًا.</p></div>
+      </div>}
+      {tab==="bonuses"&&<div style={{display:"grid",gridTemplateColumns:"minmax(280px,.8fr) minmax(420px,1.2fr)",gap:16}}>
+        <form onSubmit={addBonus} style={panelStyle}><h3 style={headingStyle}><Plus size={17}/> تسجيل بونص عيني</h3>
+          <label style={labelStyle}>مستند المشتريات المرحّل<select required value={bonusForm.purchase_document_id} onChange={e=>{const d=purchaseDocs.find(x=>x.id===e.target.value);setBonusForm(v=>({...v,purchase_document_id:e.target.value,supplier_id:d?.supplier_id||""}));}} style={inputStyle}><option value="">اختر المستند</option>{purchaseDocs.map(d=><option key={d.id} value={d.id}>{d.document_number} · {d.document_date}</option>)}</select></label>
+          <label style={labelStyle}>الصنف المجاني<select required value={bonusForm.item_id} onChange={e=>setBonusForm(v=>({...v,item_id:e.target.value}))} style={inputStyle}><option value="">اختر الصنف</option>{items.map(i=><option key={i.id} value={i.id}>{i.item_code} · {i.item_name}</option>)}</select></label>
+          <div style={twoCol}><label style={labelStyle}>كمية البونص<input type="number" min="0.0001" step="0.0001" required value={bonusForm.bonus_quantity} onChange={e=>setBonusForm(v=>({...v,bonus_quantity:e.target.value}))} style={inputStyle}/></label><label style={labelStyle}>تكلفة الوحدة التقديرية<input type="number" min="0" step="0.0001" value={bonusForm.estimated_unit_cost} onChange={e=>setBonusForm(v=>({...v,estimated_unit_cost:e.target.value}))} style={inputStyle}/></label></div>
+          <label style={labelStyle}>نوع البونص<select value={bonusForm.reward_timing} onChange={e=>setBonusForm(v=>({...v,reward_timing:e.target.value}))} style={inputStyle}><option value="immediate">فوري</option><option value="deferred">مؤجل</option></select></label>
+          <label style={labelStyle}>ملاحظات<input value={bonusForm.notes} onChange={e=>setBonusForm(v=>({...v,notes:e.target.value}))} style={inputStyle}/></label><button disabled={saving} style={buttonStyle("primary")}>حفظ سجل البونص</button>
+        </form>
+        <div style={panelStyle}><h3 style={headingStyle}>سجل البونص ({bonuses.length})</h3><div style={{overflowX:"auto"}}><table style={tableStyle}><thead><tr><th>المستند</th><th>المورد</th><th>الصنف</th><th>الكمية</th><th>النوع</th><th>الحالة</th></tr></thead><tbody>{bonuses.map(b=><tr key={b.id}><td>{purchaseDocs.find(d=>d.id===b.purchase_document_id)?.document_number||b.purchase_document_id.slice(0,8)}</td><td>{supplierName.get(b.supplier_id)||"—"}</td><td>{items.find(i=>i.id===b.item_id)?.item_name||b.item_id.slice(0,8)}</td><td>{b.bonus_quantity}</td><td>{b.reward_timing==="immediate"?"فوري":"مؤجل"}</td><td>{statusName[b.status]||b.status}</td></tr>)}</tbody></table></div><p style={footnote}>هذا سجل بونص مستقل فقط. لا يُنشئ استلامًا مخزنيًا ولا يغيّر مستند المشتريات أو حركات المخزون تلقائيًا.</p></div>
+      </div>}
+      {tab==="notices"&&<div style={{display:"grid",gridTemplateColumns:"minmax(280px,.8fr) minmax(420px,1.2fr)",gap:16}}>
+        <form onSubmit={createNotice} style={panelStyle}><h3 style={headingStyle}><FilePlus2 size={17}/> إشعار / مستند تسوية مورد</h3>
+          <label style={labelStyle}>المورد<select required value={noticeForm.supplier_id} onChange={e=>setNoticeForm(v=>({...v,supplier_id:e.target.value}))} style={inputStyle}><option value="">اختر المورد</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.party_name}</option>)}</select></label>
+          <label style={labelStyle}>رقم المستند<input required value={noticeForm.document_number} onChange={e=>setNoticeForm(v=>({...v,document_number:e.target.value}))} style={inputStyle}/></label>
+          <label style={labelStyle}>نوع المستند<select value={noticeForm.document_kind} onChange={e=>setNoticeForm(v=>({...v,document_kind:e.target.value}))} style={inputStyle}><option value="incentive_notice">إشعار حافز</option><option value="supplier_settlement">مستند تسوية</option><option value="normal_adjustment">تسوية عادية</option></select></label>
+          <label style={labelStyle}>البيان<input required value={noticeForm.description} onChange={e=>setNoticeForm(v=>({...v,description:e.target.value}))} style={inputStyle}/></label>
+          <div style={twoCol}><label style={labelStyle}>المبلغ قبل الضريبة<input type="number" min="0" step="0.01" value={noticeForm.amount} onChange={e=>setNoticeForm(v=>({...v,amount:e.target.value}))} style={inputStyle}/></label><label style={labelStyle}>ضريبة القيمة المضافة<input type="number" min="0" step="0.01" value={noticeForm.tax_amount} onChange={e=>setNoticeForm(v=>({...v,tax_amount:e.target.value}))} style={inputStyle}/></label></div>
+          <label style={labelStyle}>ضريبة الخصم والتحصيل (مدخل يدوي)<input type="number" min="0" step="0.01" value={noticeForm.withholding_tax_amount} onChange={e=>setNoticeForm(v=>({...v,withholding_tax_amount:e.target.value}))} style={inputStyle}/></label>
+          <button disabled={saving} style={buttonStyle("primary")}>حفظ مستند مسودة</button><p style={footnote}>لا توجد نسب ضريبية ثابتة هنا؛ يجب إدخال المعالجة المعتمدة من المحاسب.</p>
+        </form>
+        <div style={panelStyle}><h3 style={headingStyle}>مستندات الموردين ({adjustments.length})</h3><div style={{overflowX:"auto"}}><table style={tableStyle}><thead><tr><th>رقم المستند</th><th>المورد</th><th>النوع</th><th>الصافي</th><th>الحالة</th><th></th></tr></thead><tbody>{adjustments.map(d=><tr key={d.id}><td>{d.document_number}</td><td>{supplierName.get(d.supplier_id)||"—"}</td><td>{d.document_kind==="incentive_notice"?"إشعار حافز":d.document_kind==="supplier_settlement"?"تسوية مورد":"تسوية عادية"}</td><td>{money(d.net_amount)}</td><td>{statusName[d.status]||d.status}</td><td>{d.status==="draft"&&canApproveFinancial?<button type="button" disabled={saving} onClick={()=>void approveNotice(d.id)} style={buttonStyle("soft")}><BadgeCheck size={14}/> اعتماد</button>:"—"}</td></tr>)}</tbody></table></div><p style={footnote}>الاعتماد يحفظ موافقة المستند فقط ولا ينشئ قيدًا محاسبيًا أو يرحّل المستند إلى الأستاذ العام.</p></div>
+      </div>}
+    </>}
+  </section>;
+}
+
+const buttonStyle = (kind:"primary"|"soft"):React.CSSProperties => ({display:"inline-flex",alignItems:"center",justifyContent:"center",gap:7,border:kind==="primary"?"1px solid #3E007D":"1px solid #e5dced",background:kind==="primary"?"#3E007D":"#faf7fd",color:kind==="primary"?"#fff":"#3E007D",borderRadius:9,padding:"9px 12px",fontWeight:700,cursor:"pointer",whiteSpace:"nowrap"});
+const panelStyle:React.CSSProperties = {border:"1px solid #eee7f3",borderRadius:13,padding:14,background:"#fff"};
+const headingStyle:React.CSSProperties = {display:"flex",alignItems:"center",gap:8,color:"#3E007D",fontSize:16,margin:"0 0 14px"};
+const labelStyle:React.CSSProperties = {display:"flex",flexDirection:"column",gap:5,fontSize:12,fontWeight:700,color:"#51445c",marginBottom:10};
+const inputStyle:React.CSSProperties = {border:"1px solid #ded5e8",borderRadius:8,padding:"9px 10px",minHeight:38,fontFamily:"inherit",fontSize:13,background:"#fff",color:"#251b2b",width:"100%",boxSizing:"border-box"};
+const twoCol:React.CSSProperties = {display:"grid",gridTemplateColumns:"1fr 1fr",gap:8};
+const tableStyle:React.CSSProperties = {width:"100%",borderCollapse:"collapse",fontSize:12,minWidth:680};
+const emptyStyle:React.CSSProperties = {padding:22,color:"#887d91",textAlign:"center"};
+const footnote:React.CSSProperties = {fontSize:11,color:"#81768a",lineHeight:1.7,marginTop:12};
+const alertStyle = (kind:"error"|"success"):React.CSSProperties => ({background:kind==="error"?"#fff0f0":"#eef9f0",border:"1px solid "+(kind==="error"?"#f2caca":"#cfe9d2"),color:kind==="error"?"#9b2525":"#276238",padding:10,borderRadius:9,fontSize:13});
