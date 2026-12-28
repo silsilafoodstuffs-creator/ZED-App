@@ -37,7 +37,7 @@ function referencedPaths(tables: Record<string, Row[]>, bucket: string, companyI
     const at = path.indexOf(marker);
     if (at >= 0) path = path.slice(at + marker.length).split("?")[0];
     try { path = decodeURIComponent(path); } catch { /* keep stored path */ }
-    if (path.startsWith(companyId + "/") && !path.includes("..") && /\\.\\w{2,5}$/.test(path))
+    if (path.startsWith(companyId + "/") && !path.includes("..") && /\.\w{2,5}$/.test(path))
       paths.set(path, typeof mime === "string" && mime ? mime : "application/octet-stream");
   };
   // The live erp_app_assets schema stores relative storage_path values.
