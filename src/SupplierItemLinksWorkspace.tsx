@@ -30,10 +30,12 @@ export default function SupplierItemLinksWorkspace() {
   const load = useCallback(async () => {
     if (!supabase || !companyId) { setError("سجّل الدخول إلى المنشأة لعرض ربط الأصناف بالموردين."); setLoading(false); return; }
     setLoading(true); setError("");
+    const client = supabase;
+    if (!client) { setLoading(false); setError("اتصال قاعدة البيانات غير متاح."); return; }
     const fetchAll = async (table: string, columns: string, order: string, filters: (q: any) => any = (q) => q) => {
       const rows: any[] = []; let offset = 0; const size = 500;
       while (true) {
-        const { data, error } = await filters(supabase.from(table).select(columns).eq("company_id", companyId)).order(order, { ascending: true }).order("id", { ascending: true }).range(offset, offset + size - 1);
+        const { data, error } = await filters(client.from(table).select(columns).eq("company_id", companyId)).order(order, { ascending: true }).order("id", { ascending: true }).range(offset, offset + size - 1);
         if (error) return { data: null, error };
         const page = data || []; rows.push(...page); if (page.length < size) break; offset += size;
       }
