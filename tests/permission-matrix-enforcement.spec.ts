@@ -81,3 +81,45 @@ test("program policies screen honors matrix denial even when legacy permissions 
   await openMenuItem(page, "إعدادات عامة", "سياسات البرنامج");
   await expect(page.getByRole("alert")).toContainText("لا تملك صلاحية عرض سياسات البرنامج");
 });
+
+
+test("program policies screen performs no initialization writes when matrix edit permission is denied", async ({ page }) => {
+  await loginAsAdmin(page);
+  const policyWrites: string[] = [];
+  await page.route("**/rest/v1/erp_users*", route => rows(route, [{
+    id: ERP_ADMIN_ID, auth_user_id: ADMIN_ID, company_id: COMPANY_ID,
+    user_type_id: ADMIN_TYPE_ID, is_active: true
+  }]));
+  await page.route("**/rest/v1/erp_user_types*", route => rows(route, [{
+    id: ADMIN_TYPE_ID, company_id: COMPANY_ID, name_ar: "ادمن", is_active: true
+  }]));
+  await page.route("**/rest/v1/erp_user_permission_matrix*", route => rows(route, [{
+    company_id: COMPANY_ID, user_id: ERP_ADMIN_ID,
+    menu_name: "إعدادات عامة", submenu_name: "بيانات أساسية", page_name: "سياسات البرنامج",
+    can_access: true, can_add: false, can_save: false, can_edit: false, can_delete: false
+  }]));
+  await page.route("**/rest/v1/erp_user_permissions*", route => rows(route, [{
+    company_id: COMPANY_ID, user_id: ADMIN_ID,
+    menu_key: "إعدادات عامة::بيانات أساسية::سياسات البرنامج",
+    allow_access: true, can_add: true, can_edit: true, can_delete: true, can_save: true
+  }]));
+  await page.route("**/rest/v1/erp_program_policies*", async route => {
+    const method = route.request().method();
+    if (method === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: cors });
+      return;
+    }
+    if (method !== "GET") {
+      policyWrites.push(method);
+      await route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: "[]" });
+      return;
+    }
+    await rows(route, []);
+  });
+  await page.route("**/rest/v1/erp_program_settings*", route => rows(route, []));
+
+  await openMenuItem(page, "إعدادات عامة", "سياسات البرنامج");
+  await expect(page.getByRole("heading", { name: "سياسات البرنامج" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(policyWrites).toHaveLength(0);
+});
