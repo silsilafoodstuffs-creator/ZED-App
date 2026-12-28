@@ -4,6 +4,7 @@ import { supabase } from "./supabase";
 
 type Party = { id: string; party_name: string };
 type Program = { id: string; program_code: string; program_name: string; starts_on: string; ends_on: string; period_kind: string; reward_timing: string; calculation_method: string; tier_basis: string; default_rate: number; status: string; tax_treatment: string };
+type Tier = { id:string; program_id:string; minimum_value:number; maximum_value:number|null; reward_rate:number; tier_label:string|null };
 type Accrual = { id: string; program_id: string; supplier_id: string; source_kind: string; source_reference: string | null; period_start: string; period_end: string; eligible_base: number; eligible_quantity: number; applied_rate: number; accrued_amount: number; settled_amount: number; status: string; notes: string | null };
 type PurchaseDoc = { id: string; document_number: string; supplier_id: string; document_date: string; document_type: string };
 type BonusItem = { id: string; item_code: string; item_name: string };
@@ -20,6 +21,8 @@ export default function SupplierIncentivesWorkspace() {
   const canApproveFinancial = ["owner","admin","accountant"].includes(role);
   const [tab,setTab] = useState<"programs"|"accruals"|"settlements"|"bonuses"|"notices">("programs");
   const [programs,setPrograms] = useState<Program[]>([]);
+  const [tiers,setTiers] = useState<Tier[]>([]);
+  const [tierForm,setTierForm] = useState({program_id:"",minimum_value:"0",maximum_value:"",reward_rate:"",tier_label:""});
   const [accruals,setAccruals] = useState<Accrual[]>([]);
   const [suppliers,setSuppliers] = useState<Party[]>([]);
   const [purchaseDocs,setPurchaseDocs] = useState<PurchaseDoc[]>([]);
@@ -33,6 +36,7 @@ export default function SupplierIncentivesWorkspace() {
   const [programForm,setProgramForm] = useState({program_code:"",program_name:"",supplier_id:"",starts_on:today(),ends_on:today(),period_kind:"monthly",reward_timing:"deferred",calculation_method:"percent_of_net",tier_basis:"net_value",default_rate:"1",tax_treatment:"unconfigured"});
   const [accrualDocId,setAccrualDocId] = useState("");
   const [settlementAmounts,setSettlementAmounts] = useState<Record<string,string>>({});
+  const [settlementDocIds,setSettlementDocIds] = useState<Record<string,string>>({});
   const [opening,setOpening] = useState({program_id:"",supplier_id:"",amount:"",period_start:"2025-01-01",period_end:"2025-12-31",notes:""});
   const [bonusForm,setBonusForm] = useState({purchase_document_id:"",supplier_id:"",item_id:"",bonus_quantity:"1",estimated_unit_cost:"0",reward_timing:"immediate",notes:""});
   const [noticeForm,setNoticeForm] = useState({supplier_id:"",document_number:"",document_kind:"incentive_notice",description:"إشعار حافز مورد",amount:"0",tax_amount:"0",withholding_tax_amount:"0"});
@@ -40,18 +44,19 @@ export default function SupplierIncentivesWorkspace() {
   const load = useCallback(async () => {
     if (!supabase || !companyId) { setError("تعذر تحديد المنشأة أو الاتصال بقاعدة البيانات."); setLoading(false); return; }
     setLoading(true); setError("");
-    const [p,a,s,d,i,b,n] = await Promise.all([
+    const [p,a,s,d,i,b,n,t] = await Promise.all([
       supabase.from("erp_supplier_incentive_programs").select("*").eq("company_id",companyId).order("created_at",{ascending:false}),
       supabase.from("erp_supplier_incentive_accruals").select("*").eq("company_id",companyId).order("created_at",{ascending:false}).limit(500),
       supabase.from("erp_parties").select("id,party_name").eq("company_id",companyId).eq("can_be_supplier",true).eq("is_active",true).order("party_name").limit(3000),
       supabase.from("erp_purchase_documents").select("id,document_number,supplier_id,document_date,document_type").eq("company_id",companyId).eq("status","posted").in("document_type",["receipt","invoice"]).order("document_date",{ascending:false}).limit(500),
       supabase.from("erp_items").select("id,item_code,item_name").eq("company_id",companyId).eq("is_active",true).order("item_code").limit(3000),
       supabase.from("erp_purchase_bonus_lines").select("*").eq("company_id",companyId).order("created_at",{ascending:false}).limit(500),
-      supabase.from("erp_supplier_adjustment_documents").select("*").eq("company_id",companyId).order("document_date",{ascending:false}).limit(500)
+      supabase.from("erp_supplier_adjustment_documents").select("*").eq("company_id",companyId).order("document_date",{ascending:false}).limit(500),
+      supabase.from("erp_supplier_incentive_tiers").select("*").eq("company_id",companyId).order("minimum_value",{ascending:true})
     ]);
-    const failed = [p,a,s,d,i,b,n].find(x=>x.error);
+    const failed = [p,a,s,d,i,b,n,t].find(x=>x.error);
     if (failed?.error) setError(failed.error.message);
-    setPrograms((p.data||[]) as Program[]); setAccruals((a.data||[]) as Accrual[]); setSuppliers((s.data||[]) as Party[]);
+    setPrograms((p.data||[]) as Program[]); setTiers((t.data||[]) as Tier[]); setAccruals((a.data||[]) as Accrual[]); setSuppliers((s.data||[]) as Party[]);
     setPurchaseDocs((d.data||[]) as PurchaseDoc[]); setItems((i.data||[]) as BonusItem[]); setBonuses(b.data||[]); setAdjustments(n.data||[]);
     setLoading(false);
   },[companyId]);
@@ -73,6 +78,11 @@ export default function SupplierIncentivesWorkspace() {
     setMessage("تم إنشاء برنامج الحوافز كمسودة. يلزم اعتماده قبل بدء الاحتساب."); setProgramForm(v=>({...v,program_code:"",program_name:""})); setSaving(false); await load();
   };
 
+  const createTier = async (event:FormEvent) => {
+    event.preventDefault(); if(!supabase)return; setSaving(true);setError("");setMessage("");
+    const {error:e}=await supabase.from("erp_supplier_incentive_tiers").insert({company_id:companyId,program_id:tierForm.program_id,minimum_value:Number(tierForm.minimum_value),maximum_value:tierForm.maximum_value?Number(tierForm.maximum_value):null,reward_rate:Number(tierForm.reward_rate),tier_label:tierForm.tier_label.trim()||null});
+    if(e)setError(e.message);else {setMessage("تمت إضافة شريحة احتساب.");setTierForm(v=>({...v,minimum_value:"0",maximum_value:"",reward_rate:"",tier_label:""}));} setSaving(false);await load();
+  };
   const approveProgram = async (id:string) => {
     if (!supabase) return; setSaving(true); setError(""); const {error:e}=await supabase.rpc("erp_supplier_incentive_approve_program",{p_program_id:id});
     if(e) setError(e.message); else setMessage("تم اعتماد برنامج الحوافز وتفعيله."); setSaving(false); await load();
@@ -90,12 +100,12 @@ export default function SupplierIncentivesWorkspace() {
   const settleAccrual = async (row:Accrual) => {
     if(!supabase)return; const amount=Number(settlementAmounts[row.id]||0); if(!amount||amount<=0){setError("أدخل قيمة تسوية صحيحة.");return;}
     setSaving(true);setError("");setMessage("");
-    const {error:e}=await supabase.rpc("erp_supplier_incentive_allocate_settlement",{p_accrual_id:row.id,p_amount:amount,p_idempotency_key:"zed-settlement-"+crypto.randomUUID(),p_adjustment_document_id:null});
+    const {error:e}=await supabase.rpc("erp_supplier_incentive_allocate_settlement",{p_accrual_id:row.id,p_amount:amount,p_idempotency_key:"zed-settlement-"+crypto.randomUUID(),p_adjustment_document_id:settlementDocIds[row.id]||null});
     if(e)setError(e.message);else setMessage("تم تسجيل التسوية الجزئية/الكلية وتحديث الرصيد.");setSaving(false);await load();
   };
   const addOpening = async (event:FormEvent) => {
     event.preventDefault(); if(!supabase)return; setSaving(true);setError("");setMessage("");
-    const {error:e}=await supabase.rpc("erp_supplier_incentive_add_opening_balance",{p_program_id:opening.program_id,p_supplier_id:opening.supplier_id,p_amount:Number(opening.amount),p_period_start:opening.period_start,p_period_end:opening.period_end,p_idempotency_key:"zed-opening-"+crypto.randomUUID(),p_notes:opening.notes||null});
+    const {error:e}=await supabase.rpc("erp_supplier_incentive_add_opening_balance",{p_program_id:opening.program_id,p_supplier_id:opening.supplier_id,p_amount:Number(opening.amount),p_period_start:opening.period_start,p_period_end:opening.period_end,p_idempotency_key:"opening:"+opening.program_id+":"+opening.supplier_id+":"+opening.period_start+":"+opening.period_end,p_notes:opening.notes||null});
     if(e)setError(e.message);else setMessage("تم تسجيل الرصيد الافتتاحي كاستحقاق مؤكد مستقل عن مشتريات الفترة الحالية.");setSaving(false);await load();
   };
   const addBonus = async (event:FormEvent) => {
@@ -146,6 +156,7 @@ export default function SupplierIncentivesWorkspace() {
           <button disabled={saving} style={buttonStyle("primary")}><Plus size={16}/> حفظ كمسودة</button>
         </form>
         <div style={panelStyle}><h3 style={headingStyle}><Award size={17}/> البرامج المسجلة ({programs.length})</h3>{programs.length===0?<p style={emptyStyle}>لا توجد برامج حوافز بعد.</p>:<div style={{overflowX:"auto"}}><table style={tableStyle}><thead><tr><th>الكود</th><th>البرنامج</th><th>الفترة</th><th>الطريقة</th><th>القيمة</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>{programs.map(p=><tr key={p.id}><td>{p.program_code}</td><td>{p.program_name}</td><td>{p.starts_on} – {p.ends_on}</td><td>{p.calculation_method==="percent_of_net"?"نسبة":p.calculation_method==="amount_per_unit"?"للوحدة":"ثابت"}</td><td>{p.default_rate}</td><td>{statusName[p.status]||p.status}</td><td>{p.status==="draft"&&canApprovePrograms?<button type="button" disabled={saving} onClick={()=>void approveProgram(p.id)} style={buttonStyle("soft")}><BadgeCheck size={14}/> اعتماد وتفعيل</button>: "—"}</td></tr>)}</tbody></table></div>}
+          <div style={{borderTop:"1px solid #eee",marginTop:18,paddingTop:14}}><h4 style={headingStyle}>شرائح الحوافز المتغيرة</h4><form onSubmit={createTier} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:8,alignItems:"end"}}><label style={labelStyle}>البرنامج<select required value={tierForm.program_id} onChange={e=>setTierForm(v=>({...v,program_id:e.target.value}))} style={inputStyle}><option value="">اختر البرنامج</option>{programs.map(p=><option key={p.id} value={p.id}>{p.program_name}</option>)}</select></label><label style={labelStyle}>من قيمة/كمية<input required type="number" min="0" step="0.0001" value={tierForm.minimum_value} onChange={e=>setTierForm(v=>({...v,minimum_value:e.target.value}))} style={inputStyle}/></label><label style={labelStyle}>إلى (اختياري)<input type="number" min="0" step="0.0001" value={tierForm.maximum_value} onChange={e=>setTierForm(v=>({...v,maximum_value:e.target.value}))} style={inputStyle}/></label><label style={labelStyle}>قيمة الحافز<input required type="number" min="0" step="0.000001" value={tierForm.reward_rate} onChange={e=>setTierForm(v=>({...v,reward_rate:e.target.value}))} style={inputStyle}/></label><label style={labelStyle}>اسم الشريحة<input value={tierForm.tier_label} onChange={e=>setTierForm(v=>({...v,tier_label:e.target.value}))} style={inputStyle}/></label><button disabled={saving||!tierForm.program_id} style={buttonStyle("primary")}>إضافة الشريحة</button></form><div style={{overflowX:"auto",marginTop:10}}><table style={tableStyle}><thead><tr><th>البرنامج</th><th>من</th><th>إلى</th><th>قيمة الحافز</th><th>اسم الشريحة</th></tr></thead><tbody>{tiers.map(t=><tr key={t.id}><td>{programName.get(t.program_id)||"—"}</td><td>{t.minimum_value}</td><td>{t.maximum_value??"مفتوح"}</td><td>{t.reward_rate}</td><td>{t.tier_label||"—"}</td></tr>)}</tbody></table></div></div>
           <div style={{marginTop:16,padding:12,background:"#fff8e9",borderRadius:10,fontSize:12,color:"#75531b"}}><ShieldCheck size={15} style={{verticalAlign:"middle",marginLeft:6}}/> لا يبدأ الاحتساب إلا بعد اعتماد البرنامج من المالك أو مدير النظام. لا توجد نسبة ضريبية افتراضية.</div>
         </div>
       </div>}
@@ -156,7 +167,7 @@ export default function SupplierIncentivesWorkspace() {
         <p style={footnote}>يستبعد الاحتساب ضريبة القيمة المضافة ويستخدم قيمة البنود بعد الخصم. إعادة تشغيل المستند لا تنشئ استحقاقًا مكررًا.</p>
       </div>}
       {tab==="settlements"&&<div style={panelStyle}><h3 style={headingStyle}><Wallet size={17}/> التسويات الجزئية وأرصدة السنوات السابقة</h3>
-        <h4 style={{margin:"8px 0"}}>تسوية الاستحقاقات المؤكدة</h4><div style={{overflowX:"auto"}}><table style={tableStyle}><thead><tr><th>المورد</th><th>البرنامج</th><th>الاستحقاق</th><th>المسدد</th><th>المتبقي</th><th>قيمة التسوية</th><th></th></tr></thead><tbody>{accruals.filter(a=>["confirmed","partially_settled"].includes(a.status)).map(a=><tr key={a.id}><td>{supplierName.get(a.supplier_id)||"—"}</td><td>{programName.get(a.program_id)||"—"}</td><td>{money(a.accrued_amount)}</td><td>{money(a.settled_amount)}</td><td>{money(Number(a.accrued_amount)-Number(a.settled_amount))}</td><td><input type="number" min="0.01" step="0.01" value={settlementAmounts[a.id]||""} onChange={e=>setSettlementAmounts(v=>({...v,[a.id]:e.target.value}))} style={{...inputStyle,width:120}}/></td><td><button type="button" disabled={saving} onClick={()=>void settleAccrual(a)} style={buttonStyle("primary")}>تسوية</button></td></tr>)}</tbody></table></div>
+        <h4 style={{margin:"8px 0"}}>تسوية الاستحقاقات المؤكدة</h4><div style={{overflowX:"auto"}}><table style={tableStyle}><thead><tr><th>المورد</th><th>البرنامج</th><th>الاستحقاق</th><th>المسدد</th><th>المتبقي</th><th>مستند التسوية</th><th>قيمة التسوية</th><th></th></tr></thead><tbody>{accruals.filter(a=>["confirmed","partially_settled"].includes(a.status)).map(a=><tr key={a.id}><td>{supplierName.get(a.supplier_id)||"—"}</td><td>{programName.get(a.program_id)||"—"}</td><td>{money(a.accrued_amount)}</td><td>{money(a.settled_amount)}</td><td>{money(Number(a.accrued_amount)-Number(a.settled_amount))}</td><td><select value={settlementDocIds[a.id]||""} onChange={e=>setSettlementDocIds(v=>({...v,[a.id]:e.target.value}))} style={{...inputStyle,minWidth:150}}><option value="">بدون مستند</option>{adjustments.filter(d=>d.document_kind==="supplier_settlement"&&d.status==="approved"&&d.supplier_id===a.supplier_id).map(d=><option key={d.id} value={d.id}>{d.document_number}</option>)}</select></td><td><input type="number" min="0.01" step="0.01" value={settlementAmounts[a.id]||""} onChange={e=>setSettlementAmounts(v=>({...v,[a.id]:e.target.value}))} style={{...inputStyle,width:120}}/></td><td><button type="button" disabled={saving} onClick={()=>void settleAccrual(a)} style={buttonStyle("primary")}>تسوية</button></td></tr>)}</tbody></table></div>
         <div style={{borderTop:"1px solid #eee",marginTop:18,paddingTop:16}}><h4 style={headingStyle}><CircleDollarSign size={17}/> ترحيل رصيد افتتاحي من سنة سابقة</h4><form onSubmit={addOpening} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10}}>
           <label style={labelStyle}>البرنامج<select required value={opening.program_id} onChange={e=>setOpening(v=>({...v,program_id:e.target.value}))} style={inputStyle}><option value="">اختر البرنامج</option>{programs.map(p=><option key={p.id} value={p.id}>{p.program_name}</option>)}</select></label>
           <label style={labelStyle}>المورد<select required value={opening.supplier_id} onChange={e=>setOpening(v=>({...v,supplier_id:e.target.value}))} style={inputStyle}><option value="">اختر المورد</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.party_name}</option>)}</select></label>
