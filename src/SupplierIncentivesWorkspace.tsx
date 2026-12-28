@@ -82,7 +82,7 @@ export default function SupplierIncentivesWorkspace() {
     const failed = [p,a,s,d,i,b,n,t,ac,jl,w,br,cb,cs].find(x=>x.error);
     if (failed?.error) setError(failed.error.message);
     setPrograms((p.data||[]) as Program[]); setTiers((t.data||[]) as Tier[]); setAccruals((a.data||[]) as Accrual[]); setSuppliers((s.data||[]) as Party[]);
-    setPurchaseDocs((d.data||[]) as PurchaseDoc[]); setItems((i.data||[]) as BonusItem[]); setBonuses(b.data||[]); setAdjustments(n.data||[]); setAccounts((ac.data||[]) as Account[]); setJournalLinks((jl.data||[]) as IncentiveJournalLink[]); setWarehouses((w.data||[]) as Warehouse[]); setBonusReceiptLinks((br.data||[]) as BonusReceiptLink[]); if (!bonusReceiptForm.warehouse_id && w.data?.length) setBonusReceiptForm(v=>({...v,warehouse_id:w.data[0].id})); setCashboxes((cb.data||[]) as CashboxOption[]); setCashSettlementLinks((cs.data||[]) as CashSettlementLink[]); if (!settlementCashboxId && cb.data?.length) setSettlementCashboxId(cb.data[0].id);
+    setPurchaseDocs((d.data||[]) as PurchaseDoc[]); setItems((i.data||[]) as BonusItem[]); setBonuses(b.data||[]); setAdjustments(n.data||[]); setAccounts((ac.data||[]) as Account[]); setJournalLinks((jl.data||[]) as IncentiveJournalLink[]); setWarehouses((w.data||[]) as Warehouse[]); setBonusReceiptLinks((br.data||[]) as BonusReceiptLink[]); if (w.data?.length) setBonusReceiptForm(v=>({...v,warehouse_id:v.warehouse_id||w.data[0].id})); setCashboxes((cb.data||[]) as CashboxOption[]); setCashSettlementLinks((cs.data||[]) as CashSettlementLink[]); if (cb.data?.length) setSettlementCashboxId(v=>v||cb.data[0].id);
     setLoading(false);
   },[companyId]);
 
