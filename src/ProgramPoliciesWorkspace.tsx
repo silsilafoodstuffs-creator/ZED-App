@@ -88,15 +88,20 @@ export default function ProgramPoliciesWorkspace(){
    if(permError)throw permError;
    const keys=["إعدادات عامة::بيانات أساسية::سياسات البرنامج","إدارة البرنامج::بيانات أساسية::إعدادات البرنامج","إعدادات عامة::بيانات أساسية::*","إعدادات عامة::*::*","إدارة البرنامج::بيانات أساسية::*","إدارة البرنامج::*::*"];
    const permission=(perms||[]).find((p:any)=>keys.includes(p.menu_key));
-   const {data:currentErpUser}=await supabase.from("erp_users").select("user_type_id").eq("company_id",companyId).eq("auth_user_id",userId).maybeSingle();
+   const {data:currentErpUser,error:currentErpUserError}=await supabase.from("erp_users").select("id,user_type_id").eq("company_id",companyId).eq("auth_user_id",userId).maybeSingle();
+   if(currentErpUserError)throw currentErpUserError;
    let isAdminUserType=false;
    if(currentErpUser?.user_type_id){
-    const {data:currentUserType}=await supabase.from("erp_user_types").select("name_ar,is_active").eq("company_id",companyId).eq("id",currentErpUser.user_type_id).maybeSingle();
+    const {data:currentUserType,error:currentUserTypeError}=await supabase.from("erp_user_types").select("name_ar,is_active").eq("company_id",companyId).eq("id",currentErpUser.user_type_id).maybeSingle();
+    if(currentUserTypeError)throw currentUserTypeError;
     isAdminUserType=currentUserType?.is_active===true&&/^(admin|administrator|ادمن|أدمن|مدير النظام|مسؤول النظام)$/i.test(String(currentUserType?.name_ar||"").trim());
    }
+   const {data:matrixPermission,error:matrixError}=currentErpUser?.id?await supabase.from("erp_user_permission_matrix").select("can_access,can_edit,can_save").eq("company_id",companyId).eq("user_id",currentErpUser.id).eq("menu_name","إعدادات عامة").eq("submenu_name","بيانات أساسية").eq("page_name","سياسات البرنامج").maybeSingle():{data:null,error:null};
+   if(matrixError)throw matrixError;
    const canManagePolicies=["owner","مالك","admin","ادمن","مدير النظام","مدير"].includes(role.trim().toLowerCase())||isAdminUserType;
-   const canReadPolicies=permission?.allow_access!==false||isAdminUserType;
-   setCanRead(canReadPolicies);setCanEdit(canManagePolicies);setPermissionsReady(true);
+   const canReadPolicies=matrixPermission?matrixPermission.can_access===true:(permission?.allow_access!==false||canManagePolicies);
+   const canEditPolicies=canManagePolicies&&(matrixPermission?(matrixPermission.can_edit===true||matrixPermission.can_save===true):true);
+   setCanRead(canReadPolicies);setCanEdit(canEditPolicies);setPermissionsReady(true);
    if(!canReadPolicies)throw new Error("لا تملك صلاحية عرض سياسات البرنامج.");
    // Merge the legacy typography/color category into the single visual-identity category.
    // Keep every policy row and its immutable identifiers/value; only normalize its category.
