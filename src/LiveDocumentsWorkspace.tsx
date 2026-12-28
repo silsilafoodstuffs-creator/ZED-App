@@ -358,7 +358,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const {data:stockMovementId,error}=await supabase.rpc(kind==="sale"?"erp_post_sales_document":"erp_post_purchase_document",{p_document_id:doc.id});
   if(error||!stockMovementId){setMessage("لم يتم تأكيد ترحيل حركة المخزون: "+(error?.message||"لم يرجع الخادم رقم حركة المخزون."));setSaving(false);return;}
   let incentiveMessage="";
-  if(kind==="purchase"){
+  if(kind==="purchase"&&["receipt","invoice"].includes(doc.document_type)){
    const {data:incentiveCount,error:incentiveError}=await supabase.rpc("erp_supplier_incentive_accrue_purchase",{p_document_id:doc.id});
    incentiveMessage=incentiveError
     ?" تعذر احتساب حوافز المورد تلقائيًا: "+incentiveError.message+"؛ يمكنك إعادة المحاولة من شاشة حوافز الموردين."
@@ -392,7 +392,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   if(error)setMessage("تعذرت إعادة المحاسبة: "+error.message);
   else{
    let incentiveMessage="";
-   if(kind==="purchase"){
+   if(kind==="purchase"&&["receipt","invoice"].includes(doc.document_type)){
     const {data:incentiveCount,error:incentiveError}=await supabase.rpc("erp_supplier_incentive_accrue_purchase",{p_document_id:doc.id});
     incentiveMessage=incentiveError
      ?" تعذر احتساب حوافز المورد تلقائيًا: "+incentiveError.message+"؛ يمكنك إعادة المحاولة من شاشة حوافز الموردين."
