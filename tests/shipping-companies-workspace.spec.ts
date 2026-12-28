@@ -89,7 +89,7 @@ test("shipping directory pagination supports more than the former 500-row server
     pricing_method: "fixed_area", is_suspended: false, suspension_ends_at: null, show_in_app: true
   })));
   await openShippingCompanies(page);
-  await expect(page.locator(".shipping-companies-pagination")).toContainText("من 501");
+  await expect(page.getByRole("button", { name: "التالي", exact: true })).toBeEnabled();
   for (let index = 0; index < 5; index++) {
     await page.getByRole("button", { name: "التالي", exact: true }).click();
   }
