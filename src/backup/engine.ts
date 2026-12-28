@@ -25,6 +25,22 @@ export const EXCLUDED = [
 ];
 
 const PAGE = 1000, CHUNK = 100;
+const UNLISTABLE = "silsila-public-ads";
+
+function referencedPaths(tables: Record<string, Row[]>, bucket: string, companyId: string): string[] {
+  const paths = new Set<string>();
+  const marker = `/object/public/${bucket}/`;
+  const walk = (v: unknown) => {
+    if (typeof v === "string") {
+      const at = v.indexOf(marker);
+      let path = at >= 0 ? v.slice(at + marker.length).split("?")[0] : v;
+      try { path = decodeURIComponent(path); } catch { /* keep as stored */ }
+      if (path.startsWith(companyId + "/") && /\.\w{2,5}$/.test(path) && !path.includes("..")) paths.add(path);
+    } else if (v && typeof v === "object") Object.values(v).forEach(walk);
+  };
+  walk(tables);
+  return [...paths];
+}
 
 /** Stable serialisation so that the checksum survives download and re-reading. */
 export const stable = (v: unknown): string =>
@@ -89,7 +105,14 @@ export async function createBackup(source: BackupSource, companyId: string, prog
   }
   const files: FileEntry[] = [];
   for (const bucket of BUCKETS) {
-    for (const f of await listAll(source, bucket, companyId, failures)) {
+    const found = await listAll(source, bucket, companyId, failures);
+    if (bucket === UNLISTABLE) {
+      // No SELECT policy on this bucket: listing returns nothing without an error, so add the paths stored in the rows.
+      const known = new Set(found.map(f => f.path));
+      for (const path of referencedPaths(tables, bucket, companyId)) if (!known.has(path)) found.push({ path, type: "application/octet-stream" });
+      failures.push({ target: bucket, reason: "لا يمكن سرد كل ملفات الإعلانات بصلاحيات الحالية؛ نُسخت الملفات المذكورة في السجلات فقط" });
+    }
+    for (const f of found) {
       progress(`الملفات: ${files.length + 1}`);
       const { bytes, error } = await source.download(bucket, f.path);
       if (!bytes) { failures.push({ target: `${bucket}/${f.path}`, reason: error || "تعذر التنزيل" }); continue; }
