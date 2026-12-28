@@ -73,7 +73,7 @@ export default function LiveMasterDataWorkspace({kind,initialLevel}:{kind:Kind;i
    supabase.from("erp_user_permissions").select("menu_key,allow_access,can_add,can_edit,can_delete,can_save").eq("company_id",companyId).eq("user_id",userId),
    erpUser?.id?supabase.from("erp_user_permission_matrix").select("menu_name,submenu_name,page_name,can_access,can_add,can_edit,can_delete,can_save").eq("company_id",companyId).eq("user_id",erpUser.id).eq("menu_name",matrixPermissionKey.menu_name).eq("submenu_name",matrixPermissionKey.submenu_name).eq("page_name",matrixPermissionKey.page_name).maybeSingle():Promise.resolve({data:null,error:null})
   ]);
-  if(perms.error||matrix.error){const permissionError=perms.error||matrix.error;setError("تعذر تحميل صلاحيات المستخدم: "+permissionError.message);setLoading(false);return;}
+  const permissionError=perms.error??matrix.error;if(permissionError){setError("تعذر تحميل صلاحيات المستخدم: "+permissionError.message);setLoading(false);return;}
   setPermissions(perms.data||[]);setMatrixPermission(matrix.data||null);setPermissionsReady(true);
   const legacyPermission=(perms.data||[]).find(p=>permissionKeys.includes(p.menu_key))||(perms.data||[]).find(p=>["إعدادات عامة::بيانات أساسية::*","إعدادات عامة::*::*","إدارة البرنامج::بيانات أساسية::*","إدارة البرنامج::*::*"].includes(p.menu_key));
   const allowed=matrix.data?matrix.data.can_access===true:legacyPermission?legacyPermission.allow_access!==false:true;
