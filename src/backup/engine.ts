@@ -31,17 +31,18 @@ const UNLISTABLE = "silsila-public-ads";
 function referencedPaths(tables: Record<string, Row[]>, bucket: string, companyId: string): { path: string; type: string }[] {
   const paths = new Map<string, string>();
   const marker = `/object/public/${bucket}/`;
-  const add = (candidate: unknown, mime?: unknown) => {
+  const add = (candidate: unknown, mime?: unknown, allowRelative = false) => {
     if (typeof candidate !== "string") return;
     let path = candidate.trim();
     const at = path.indexOf(marker);
     if (at >= 0) path = path.slice(at + marker.length).split("?")[0];
+    else if (!allowRelative) return;
     try { path = decodeURIComponent(path); } catch { /* keep stored path */ }
     if (path.startsWith(companyId + "/") && !path.includes(".."))
       paths.set(path, typeof mime === "string" && mime ? mime : (paths.get(path) || "application/octet-stream"));
   };
-  // The live erp_app_assets schema stores relative storage_path values.
-  if (bucket === UNLISTABLE) for (const asset of tables.erp_app_assets || []) add(asset.storage_path, asset.mime_type);
+  // Only erp_app_assets.storage_path is known to be a relative path in this bucket.
+  if (bucket === UNLISTABLE) for (const asset of tables.erp_app_assets || []) add(asset.storage_path, asset.mime_type, true);
   const walk = (v: unknown) => {
     if (typeof v === "string") add(v);
     else if (v && typeof v === "object") Object.values(v).forEach(walk);
