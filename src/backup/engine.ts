@@ -17,6 +17,7 @@ export type Backup = {
 export const BUCKETS = ["erp-company-assets", "silsila-public-ads"];
 export const EXCLUDED = [
   "مفاتيح API وسجل استهلاكها (أسرار لا تُنسخ)",
+  "سجل النسخ السابقة erp_data_backups (مستثنى لمنع تضمين نسخ متداخلة وتضخم الحجم)",
   "جداول تطبيق سلسلة غير المرتبطة بمعرف الشركة (الطلبات والمنتجات والمحافظ والقصص وغيرها)",
   "ملفات الوسائط المرفوعة بمجلدات المستخدمين (stories / products / offers / profiles / supplier-offers)",
   "حسابات الدخول وكلمات المرور (Supabase Auth)",
@@ -142,8 +143,9 @@ export async function simulateRestore(source: BackupSource, b: Backup, companyId
   const report = await verifyBackup(b, companyId);
   if (!report.valid) throw new Error(report.errors[0]);
   const current = await createBackup({ ...source, list: async () => ({ entries: [] }) }, companyId);
-  return TABLES.filter(s => b.tables[s.name]).map(spec => {
+  return TABLES.map(spec => {
     const saved = b.tables[spec.name], now = current.tables[spec.name];
+    if (!saved) return { table: spec.name, inBackup: 0, missing: 0, identical: 0, conflicts: 0, onlyCurrent: now?.length ?? 0, error: "الجدول غير موجود في النسخة" };
     const base = { table: spec.name, inBackup: saved.length, missing: 0, identical: 0, conflicts: 0, onlyCurrent: 0 };
     if (!now) return { ...base, error: "تعذر قراءة البيانات الحالية" };
     const keyOf = (r: Row) => stable(spec.key ? spec.key.map(k => r[k]) : r);
