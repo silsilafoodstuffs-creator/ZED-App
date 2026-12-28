@@ -77,7 +77,7 @@ test("parents are ordered before children", () => {
 test("ad images referenced by rows are copied even when the bucket cannot be listed", async () => {
   const db = data();
   db.erp_managed_apps = [{ id: "app", company_id: A }];
-  db.erp_app_assets = [{ id: "asset", app_id: "app", url: `https://x.test/storage/v1/object/public/silsila-public-ads/${A}/app/banner_ad/a.png` }];
+  db.erp_app_assets = [{ id: "asset", app_id: "app", storage_path: `${A}/app/banner_ad/a.png` }];
   const backup = await createBackup(fake(db), A);
   expect(backup.files.map(f => f.path)).toContain(A + "/app/banner_ad/a.png");
 });
