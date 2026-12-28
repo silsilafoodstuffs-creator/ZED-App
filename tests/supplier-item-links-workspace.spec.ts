@@ -45,6 +45,11 @@ test("supplier item links screen loads master data and saves supplier-specific l
   await page.getByLabel("ربط سكر 1 كجم").check();
   await page.getByLabel("كود المورد سكر 1 كجم").fill("SUP-001");
   await page.getByLabel("سعر المورد سكر 1 كجم").fill("35.5");
+  await page.getByLabel("أقل كمية سكر 1 كجم").fill("0");
+  await page.getByRole("button", { name: "حفظ الربط المحدد" }).click();
+  await expect(page.getByRole("alert")).toContainText("الحد الأدنى يجب أن يكون أكبر من صفر");
+  expect(writes.some(write => write.table === "erp_supplier_item_links")).toBeFalsy();
+  await page.getByLabel("أقل كمية سكر 1 كجم").fill("1");
   await page.getByRole("button", { name: "حفظ الربط المحدد" }).click();
 
   await expect(page.getByRole("status")).toContainText("تم حفظ 1 ربطًا");
