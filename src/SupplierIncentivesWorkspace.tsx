@@ -185,7 +185,7 @@ export default function SupplierIncentivesWorkspace() {
     const idempotencyKey=cachedKey?.fingerprint===fingerprint?cachedKey.key:"zed-cash-incentive-"+crypto.randomUUID();
     setSettlementIdempotencyKeys(current=>({...current,[row.id]:{fingerprint,key:idempotencyKey}}));
     setSaving(true);setError("");setMessage("");
-    const {data,error:e}=await supabase.rpc("erp_supplier_incentive_create_cash_settlement",{...request,p_idempotency_key:idempotencyKey});
+    const {data,error:e}=await supabase.rpc("erp_supplier_incentive_create_cash_settlement_with_withholding",{...request,p_idempotency_key:idempotencyKey});
     if(e)setError(e.message);else {
       setSettlementIdempotencyKeys(current=>{const next={...current};delete next[row.id];return next;});
       setMessage("تم إنشاء سند قبض من المورد كمسودة. صافي المقبوض: "+money(amount)+"، والضريبة المستقطعة بشهادة: "+money(withholding)+". لن تُسوى قيمة الحافز إلا بعد ترحيل السند محاسبيًا. رقم السند: "+data);
