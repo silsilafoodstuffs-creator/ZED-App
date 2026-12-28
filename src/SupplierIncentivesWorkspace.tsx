@@ -150,7 +150,15 @@ export default function SupplierIncentivesWorkspace() {
     if(!supabase)return;setSaving(true);setError("");const {error:e}=await supabase.rpc("erp_supplier_incentive_approve_bonus_line",{p_bonus_line_id:id});
     if(e)setError(e.message);else setMessage("تم اعتماد سجل البونص. لم تُنشأ حركة مخزنية تلقائية.");setSaving(false);await load();
   };
-  const receiveBonus = async (id:string) => {\n    if(!supabase)return;\n    if(!bonusReceiptForm.warehouse_id){setError("اختر مخزن الاستلام أولًا.");return;}\n    setSaving(true);setError("");setMessage("");\n    const {data,error:e}=await supabase.rpc("erp_supplier_incentive_receive_bonus",{p_bonus_line_id:id,p_warehouse_id:bonusReceiptForm.warehouse_id,p_receipt_date:bonusReceiptForm.receipt_date,p_batch_number:bonusReceiptForm.batch_number||null,p_expiry_date:bonusReceiptForm.expiry_date||null,p_notes:bonusReceiptForm.notes||null});\n    if(e)setError(e.message);else setMessage("تم استلام البونص في المخزن وإنشاء حركة وارد مستقلة. رقم الحركة: "+data);\n    setSaving(false);await load();\n  };\n  const loadReport = async () => {
+  const receiveBonus = async (id:string) => {
+    if(!supabase)return;
+    if(!bonusReceiptForm.warehouse_id){setError("اختر مخزن الاستلام أولًا.");return;}
+    setSaving(true);setError("");setMessage("");
+    const {data,error:e}=await supabase.rpc("erp_supplier_incentive_receive_bonus",{p_bonus_line_id:id,p_warehouse_id:bonusReceiptForm.warehouse_id,p_receipt_date:bonusReceiptForm.receipt_date,p_batch_number:bonusReceiptForm.batch_number||null,p_expiry_date:bonusReceiptForm.expiry_date||null,p_notes:bonusReceiptForm.notes||null});
+    if(e)setError(e.message);else setMessage("تم استلام البونص في المخزن وإنشاء حركة وارد مستقلة. رقم الحركة: "+data);
+    setSaving(false);await load();
+  };
+  const loadReport = async () => {
     if(!supabase)return;setSaving(true);setError("");setMessage("");
     const {data,error:e}=await supabase.rpc("erp_supplier_incentive_report",{p_company_id:companyId,p_period_from:reportFrom,p_period_to:reportTo});
     if(e)setError(e.message);else setReportRows((data||[]) as IncentiveReportRow[]);
