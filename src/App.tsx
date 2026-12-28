@@ -66,7 +66,7 @@ const nav = [
   {title:"تقارير",items:[{name:"تقارير المبيعات",icon:FileBarChart}]}
  ]},
  { title:"المشتريات",icon:ShoppingBag,sections:[
-  {title:"بيانات أساسية",items:[{name:"الموردون",icon:Building2},{name:"ربط الأصناف بالموردين",icon:Link2},{name:"حوافز الموردين",icon:Award}]},
+  {title:"بيانات أساسية",items:[{name:"الموردون",icon:Building2},{name:"ربط الأصناف بالموردين",icon:Building2},{name:"حوافز الموردين",icon:Award}]},
   {title:"حركات",items:[{name:"طلب شراء",icon:ClipboardList},{name:"أوامر التوريد",icon:Truck},{name:"أوامر الشراء",icon:ClipboardList},{name:"أذون الاستلام",icon:Package},{name:"فواتير الشراء",icon:ShoppingBag},{name:"مرتجعات الشراء",icon:ReceiptText}]},
   {title:"تقارير",items:[{name:"تقارير المشتريات",icon:FileBarChart}]}
  ]},
