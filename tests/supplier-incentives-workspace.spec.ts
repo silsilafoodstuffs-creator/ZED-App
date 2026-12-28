@@ -267,7 +267,7 @@ test("approved supplier bonus is received through a separate inventory movement 
   page.route("**/rest/v1/erp_parties*", route => respondRows(route, [{ id: supplierId, party_name: "مورد البونص" }]));
   page.route("**/rest/v1/erp_items*", route => respondRows(route, [{ id: itemId, item_code: "BONUS-QA", item_name: "صنف بونص اختباري" }]));
   page.route("**/rest/v1/erp_warehouses*", route => respondRows(route, [{
-    id: warehouseId, warehouse_code: "WH-QA", warehouse_name: "مخزن اختبار", branch_id: MAIN_BRANCH_ID
+    id: warehouseId, warehouse_code: "WH-QA", warehouse_name: "مخزن اختبار", branch_id: "be0fcecd-e175-4d47-b48e-cbc3f8737c53"
   }]));
   page.route("**/rest/v1/rpc/erp_supplier_incentive_receive_bonus", async route => {
     if (route.request().method() === "OPTIONS") {
