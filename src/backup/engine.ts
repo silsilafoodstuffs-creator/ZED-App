@@ -17,6 +17,7 @@ export type Backup = {
 export const BUCKETS = ["erp-company-assets", "silsila-public-ads"];
 export const EXCLUDED = [
   "مفاتيح API وسجل استهلاكها (أسرار لا تُنسخ)",
+  "سجل النسخ السابقة erp_data_backups (مستثنى لمنع تضمين نسخ متداخلة وتضخم الحجم)",
   "جداول تطبيق سلسلة غير المرتبطة بمعرف الشركة (الطلبات والمنتجات والمحافظ والقصص وغيرها)",
   "ملفات الوسائط المرفوعة بمجلدات المستخدمين (stories / products / offers / profiles / supplier-offers)",
   "حسابات الدخول وكلمات المرور (Supabase Auth)",
@@ -27,25 +28,26 @@ export const EXCLUDED = [
 const PAGE = 1000, CHUNK = 100;
 const UNLISTABLE = "silsila-public-ads";
 
-function referencedPaths(tables: Record<string, Row[]>, bucket: string, companyId: string): string[] {
-  const paths = new Set<string>();
+function referencedPaths(tables: Record<string, Row[]>, bucket: string, companyId: string): { path: string; type: string }[] {
+  const paths = new Map<string, string>();
   const marker = `/object/public/${bucket}/`;
-  const add = (candidate: unknown) => {
+  const add = (candidate: unknown, mime?: unknown) => {
     if (typeof candidate !== "string") return;
     let path = candidate.trim();
     const at = path.indexOf(marker);
     if (at >= 0) path = path.slice(at + marker.length).split("?")[0];
     try { path = decodeURIComponent(path); } catch { /* keep stored path */ }
-    if (path.startsWith(companyId + "/") && !path.includes("..") && /\.\w{2,5}$/.test(path)) paths.add(path);
+    if (path.startsWith(companyId + "/") && !path.includes("..") && /\.\w{2,5}$/.test(path))
+      paths.set(path, typeof mime === "string" && mime ? mime : "application/octet-stream");
   };
-  // erp_app_assets.storage_path is a relative object path in the live schema.
-  if (bucket === "silsila-public-ads") for (const asset of tables.erp_app_assets || []) add(asset.storage_path);
+  // The live erp_app_assets schema stores relative storage_path values.
+  if (bucket === UNLISTABLE) for (const asset of tables.erp_app_assets || []) add(asset.storage_path, asset.mime_type);
   const walk = (v: unknown) => {
     if (typeof v === "string") add(v);
     else if (v && typeof v === "object") Object.values(v).forEach(walk);
   };
   walk(tables);
-  return [...paths];
+  return [...paths].map(([path, type]) => ({ path, type }));
 }
 
 /** Stable serialisation so that the checksum survives download and re-reading. */
@@ -113,9 +115,8 @@ export async function createBackup(source: BackupSource, companyId: string, prog
   for (const bucket of BUCKETS) {
     const found = await listAll(source, bucket, companyId, failures);
     if (bucket === UNLISTABLE) {
-      // No SELECT policy on this bucket: listing returns nothing without an error, so add the paths stored in the rows.
       const known = new Set(found.map(f => f.path));
-      for (const path of referencedPaths(tables, bucket, companyId)) if (!known.has(path)) found.push({ path, type: "application/octet-stream" });
+      for (const f of referencedPaths(tables, bucket, companyId)) if (!known.has(f.path)) found.push(f);
       failures.push({ target: bucket, reason: "لا يمكن سرد كل ملفات الإعلانات بصلاحيات الحالية؛ نُسخت الملفات المذكورة في السجلات فقط" });
     }
     for (const f of found) {
@@ -171,8 +172,9 @@ export async function simulateRestore(source: BackupSource, b: Backup, companyId
   const report = await verifyBackup(b, companyId);
   if (!report.valid) throw new Error(report.errors[0]);
   const current = await createBackup({ ...source, list: async () => ({ entries: [] }) }, companyId);
-  return TABLES.filter(s => b.tables[s.name]).map(spec => {
+  return TABLES.map(spec => {
     const saved = b.tables[spec.name], now = current.tables[spec.name];
+    if (!saved) return { table: spec.name, inBackup: 0, missing: 0, identical: 0, conflicts: 0, onlyCurrent: now?.length ?? 0, error: "الجدول غير موجود في النسخة" };
     const base = { table: spec.name, inBackup: saved.length, missing: 0, identical: 0, conflicts: 0, onlyCurrent: 0 };
     if (!now) return { ...base, error: "تعذر قراءة البيانات الحالية" };
     const keyOf = (r: Row) => stable(spec.key ? spec.key.map(k => r[k]) : r);
