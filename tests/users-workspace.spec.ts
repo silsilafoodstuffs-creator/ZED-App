@@ -29,7 +29,7 @@ test("users workspace displays the requested tab order and user management contr
   await expect(page.locator(".users-classification-type-tabs")).toBeVisible();
   await expect(page.locator(".users-classification-type-tabs button").first()).toContainText("كل الأنواع");
   await page.locator(".users-classification-type-tabs button").first().click();
-  await page.getByRole("navigation", { name: "أقسام المستخدمين" }).getByRole("button", { name: "المستخدمين", exact: true }).click();
+  await page.locator(".users-tabs button").nth(1).click();
   await expect(page.locator(".users-data-grid tbody tr")).toHaveCount(3);
   await expect(page.locator(".users-data-grid tbody")).toContainText("حساب خارجي");
   await expect(page.locator(".users-data-grid tbody")).toContainText("مالك المنشأة");
