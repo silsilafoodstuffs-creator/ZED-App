@@ -4,21 +4,21 @@ import EditDrawer from "./EditDrawer";
 import { Search, RefreshCw, Package, Pencil, Save, X, Boxes, Tags, Award, AlertCircle } from "lucide-react";
 import {useReferenceItemContext} from "./ReferenceItemContext";
 
-type Item = { id:string; company_id:string; item_code:string; item_name:string; barcode:string|null; base_unit:string; purchase_price:number; sale_price:number; reorder_level:number; tax_rate:number; tax_status:'taxable'|'exempt'|'under_review'; vat_rate:number; table_tax_rate:number; tax_source:string|null; tax_effective_from:string|null; discount_limit:number; category_id:string|null; brand_id:string|null; brand_name:string|null; is_active:boolean; expiry_tracking:boolean; show_in_app:boolean };
+type Item = { id:string; company_id:string; tax_classification_id:string|null; item_code:string; item_name:string; barcode:string|null; base_unit:string; purchase_price:number; sale_price:number; reorder_level:number; tax_rate:number; tax_status:'taxable'|'exempt'|'under_review'; vat_rate:number; table_tax_rate:number; tax_source:string|null; tax_effective_from:string|null; discount_limit:number; category_id:string|null; brand_id:string|null; brand_name:string|null; is_active:boolean; expiry_tracking:boolean; show_in_app:boolean };
 type Unit = { id:string; item_id:string; unit_code:string; unit_name:string; conversion_factor:number; is_base_unit:boolean; unit_level:number|null; inner_quantity:number|null; is_active:boolean; is_implicit:boolean; is_selectable:boolean };
-type Ref = { id:string; name:string; code:string };
+type Ref = { id:string; name:string; code:string; activity_code?:string }; type TaxClass={id:string;activity_code:string;tax_code:string;tax_name:string;tax_status:'taxable'|'exempt';vat_rate:number;table_tax_rate:number;legal_reference:string|null;effective_from:string;is_active:boolean};
 type Warehouse={id:string;warehouse_name:string};
 type WarehouseStop={stop_sale:boolean;stop_purchase:boolean};
 const money=(v:number)=>new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2}).format(Number(v)||0);
 export default function LiveItemsWorkspace(){
  const companyId=sessionStorage.getItem("zed-company-id");
  const {referenceItem,clearReferenceItem}=useReferenceItemContext();
- const [items,setItems]=useState<Item[]>([]),[units,setUnits]=useState<Unit[]>([]),[categories,setCategories]=useState<Ref[]>([]),[brands,setBrands]=useState<Ref[]>([]),[warehouses,setWarehouses]=useState<Warehouse[]>([]),[warehouseStops,setWarehouseStops]=useState<Record<string,WarehouseStop>>({}),[warehouseStopsOriginal,setWarehouseStopsOriginal]=useState<Record<string,WarehouseStop>>({});
+ const [items,setItems]=useState<Item[]>([]),[units,setUnits]=useState<Unit[]>([]),[categories,setCategories]=useState<Ref[]>([]),[brands,setBrands]=useState<Ref[]>([]),[taxClasses,setTaxClasses]=useState<TaxClass[]>([]),[taxCategoryMap,setTaxCategoryMap]=useState<Record<string,string>>({}),[warehouses,setWarehouses]=useState<Warehouse[]>([]),[warehouseStops,setWarehouseStops]=useState<Record<string,WarehouseStop>>({}),[warehouseStopsOriginal,setWarehouseStopsOriginal]=useState<Record<string,WarehouseStop>>({});
  const [search,setSearch]=useState(""),[active,setActive]=useState("all"),[columnFilters,setColumnFilters]=useState<Record<string,string>>({}),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [editing,setEditing]=useState<Item|null>(null),[editingOriginal,setEditingOriginal]=useState<Item|null>(null),[saving,setSaving]=useState(false);
  const [showCreate,setShowCreate]=useState(false),[creating,setCreating]=useState(false);
  const [referenceSource,setReferenceSource]=useState<typeof referenceItem>(null);
- const [draft,setDraft]=useState({item_name:"",barcode:"",category_id:"",brand_id:"",base_unit:"وحدة",purchase_price:"0",sale_price:"0",tax_rate:"0",reorder_level:"0"});
+ const [draft,setDraft]=useState({item_name:"",barcode:"",category_id:"",brand_id:"",base_unit:"وحدة",purchase_price:"0",sale_price:"0",tax_rate:"0",tax_classification_id:"",reorder_level:"0"});
  const load=useCallback(async()=>{
   const client=supabase;
   if(!client||!companyId){setLoading(false);setError("سجّل الدخول إلى المنشأة لعرض سجل الأصناف الفعلي. وضع المعاينة لا يعرض بيانات منشأة.");return;}
@@ -28,23 +28,25 @@ export default function LiveItemsWorkspace(){
    while(true){let request=client.from(table).select(selection).eq("company_id",companyId);if(activeOnly)request=request.eq("is_active",true);const {data,error}=await request.order(orderField,{ascending}).order("id",{ascending:true}).range(offset,offset+pageSize-1);if(error)return {data:null,error};const page=(data||[]) as any[];all.push(...page);if(page.length<pageSize)break;offset+=pageSize;}
    return {data:all,error:null};
   };
-  const [ir,ur,cr,br,wr]=await Promise.all([
-   fetchAll("erp_items","id,company_id,item_code,item_name,barcode,base_unit,purchase_price,sale_price,reorder_level,tax_rate,tax_status,vat_rate,table_tax_rate,tax_source,tax_effective_from,discount_limit,category_id,brand_id,brand_name,is_active,expiry_tracking,show_in_app","item_name"),
+  const [ir,ur,cr,br,wr,tr,mr]=await Promise.all([
+   fetchAll("erp_items","id,company_id,item_code,item_name,barcode,base_unit,purchase_price,sale_price,reorder_level,tax_rate,tax_status,vat_rate,table_tax_rate,tax_source,tax_effective_from,tax_classification_id,discount_limit,category_id,brand_id,brand_name,is_active,expiry_tracking,show_in_app","item_name"),
    fetchAll("erp_item_units","id,item_id,unit_code,unit_name,conversion_factor,is_base_unit,unit_level,inner_quantity,is_active,is_implicit,is_selectable","conversion_factor",false),
-   fetchAll("erp_item_categories","id,category_name,category_code","category_name",true,true),
+   fetchAll("erp_item_categories","id,category_name,category_code,activity_code","category_name",true,true),
    fetchAll("erp_brands","id,brand_name,brand_code","brand_name",true,true),
-   fetchAll("erp_warehouses","id,warehouse_name","warehouse_name",true,true)
+   fetchAll("erp_warehouses","id,warehouse_name","warehouse_name",true,true),
+   fetchAll("erp_tax_treatment_classes","id,activity_code,tax_code,tax_name,tax_status,vat_rate,table_tax_rate,legal_reference,effective_from,is_active","tax_code",true,true),
+   fetchAll("erp_tax_treatment_category_map","id,category_id,tax_classification_id","category_id")
   ]);
-  const firstError=ir.error||ur.error||cr.error||br.error||wr.error;
+  const firstError=ir.error||ur.error||cr.error||br.error||wr.error||tr.error||mr.error;
   if(firstError){setError("تعذر تحميل سجل الأصناف أو وحداته أو مراجعه: "+firstError.message);setItems([]);setUnits([]);}
-  else{setItems((ir.data||[]) as Item[]);setUnits((ur.data||[]) as Unit[]);setCategories((cr.data||[]).map((x:any)=>({id:x.id,name:x.category_name,code:x.category_code})));setBrands((br.data||[]).map((x:any)=>({id:x.id,name:x.brand_name,code:x.brand_code})));setWarehouses((wr.data||[]) as Warehouse[]);}
+  else{setItems((ir.data||[]) as Item[]);setUnits((ur.data||[]) as Unit[]);setCategories((cr.data||[]).map((x:any)=>({id:x.id,name:x.category_name,code:x.category_code,activity_code:x.activity_code})));setBrands((br.data||[]).map((x:any)=>({id:x.id,name:x.brand_name,code:x.brand_code})));setWarehouses((wr.data||[]) as Warehouse[]);setTaxClasses((tr.data||[]) as TaxClass[]);setTaxCategoryMap(Object.fromEntries((mr.data||[]).map((x:any)=>[x.category_id,x.tax_classification_id])));}
   setLoading(false);
  },[companyId]);
  useEffect(()=>{void load();},[load]);
  useEffect(()=>{
   if(!referenceItem)return;
   setReferenceSource(referenceItem);
-  setDraft(current=>({...current,item_name:referenceItem.name_ar,barcode:"",category_id:"",brand_id:"",base_unit:"",purchase_price:"",sale_price:"",tax_rate:"",reorder_level:""}));
+  setDraft(current=>({...current,item_name:referenceItem.name_ar,barcode:"",category_id:"",brand_id:"",base_unit:"",purchase_price:"",sale_price:"",tax_rate:"",tax_classification_id:"",reorder_level:""}));
   setShowCreate(true);
   setNotice("اسم مقترح من الدليل المرجعي فقط؛ راجع الصنف والفئة والوحدة قبل الحفظ.");
   clearReferenceItem();
@@ -53,7 +55,7 @@ export default function LiveItemsWorkspace(){
  const unitRows=useMemo(()=>units.filter(u=>editing?.id===u.item_id),[units,editing]);
  const begin=async(item:Item)=>{setNotice("");setEditingOriginal({...item});setEditing({...item});if(!supabase||!companyId)return;const {data,error}=await supabase.from("erp_item_warehouse_settings").select("warehouse_id,stop_sale,stop_purchase").eq("company_id",companyId).eq("item_id",item.id);if(error){setNotice("تعذر تحميل إيقافات المخازن: "+error.message);return;}const nextStops=Object.fromEntries((data||[]).map((x:any)=>[x.warehouse_id,{stop_sale:Boolean(x.stop_sale),stop_purchase:Boolean(x.stop_purchase)}]));setWarehouseStops(nextStops);setWarehouseStopsOriginal(nextStops);};
  const save=async():Promise<boolean>=>{if(!editing||!supabase)return false;if(!editing.item_name.trim()){setNotice("اسم الصنف مطلوب.");return false;}setSaving(true);setNotice("");
-  const payload={item_name:editing.item_name.trim(),barcode:editing.barcode||null,base_unit:editing.base_unit,purchase_price:Number(editing.purchase_price)||0,sale_price:Number(editing.sale_price)||0,reorder_level:Number(editing.reorder_level)||0,tax_rate:Number(editing.tax_rate)||0,tax_status:editing.tax_status,vat_rate:Number(editing.vat_rate)||0,table_tax_rate:Number(editing.table_tax_rate)||0,tax_source:editing.tax_source?.trim()||null,tax_effective_from:editing.tax_effective_from||null,discount_limit:Number(editing.discount_limit)||0,category_id:editing.category_id,brand_id:editing.brand_id,brand_name:brands.find(b=>b.id===editing.brand_id)?.name||editing.brand_name||null,is_active:editing.is_active,expiry_tracking:editing.expiry_tracking,show_in_app:editing.show_in_app};
+  const payload={item_name:editing.item_name.trim(),barcode:editing.barcode||null,base_unit:editing.base_unit,purchase_price:Number(editing.purchase_price)||0,sale_price:Number(editing.sale_price)||0,reorder_level:Number(editing.reorder_level)||0,tax_rate:Number(editing.tax_rate)||0,tax_status:editing.tax_status,vat_rate:Number(editing.vat_rate)||0,table_tax_rate:Number(editing.table_tax_rate)||0,tax_source:editing.tax_source?.trim()||null,tax_effective_from:editing.tax_effective_from||null,tax_classification_id:editing.tax_classification_id||null,discount_limit:Number(editing.discount_limit)||0,category_id:editing.category_id,brand_id:editing.brand_id,brand_name:brands.find(b=>b.id===editing.brand_id)?.name||editing.brand_name||null,is_active:editing.is_active,expiry_tracking:editing.expiry_tracking,show_in_app:editing.show_in_app};
   const {data,error}=await supabase.from("erp_items").update(payload).eq("id",editing.id).eq("company_id",companyId).select("id").maybeSingle();
   setSaving(false);if(error){setNotice("لم يتم الحفظ: "+error.message);return false;}if(!data){setNotice("لم يتم تحديث السجل؛ تحقق من صلاحية التعديل والوصول إلى الشركة.");return false;}
   const stopRows=warehouses.map(w=>({company_id:companyId,item_id:editing.id,warehouse_id:w.id,stop_sale:Boolean(warehouseStops[w.id]?.stop_sale),stop_purchase:Boolean(warehouseStops[w.id]?.stop_purchase),updated_at:new Date().toISOString()}));if(stopRows.length){const {error:stopError}=await supabase.from("erp_item_warehouse_settings").upsert(stopRows,{onConflict:"company_id,item_id,warehouse_id"});if(stopError){setNotice("تم حفظ بيانات الصنف لكن تعذر حفظ إيقافات المخازن: "+stopError.message);setSaving(false);return false;}}setNotice("تم حفظ بيانات الصنف وإيقافات البيع والشراء حسب المخازن.");setEditing(null);setEditingOriginal(null);await load();return true;
@@ -61,6 +63,8 @@ export default function LiveItemsWorkspace(){
  const createItem=async()=>{
   if(!supabase||!companyId)return;
   const category=categories.find(c=>c.id===draft.category_id);
+  const chosenTaxClass=taxClasses.find(t=>t.id===(draft.tax_classification_id||taxCategoryMap[draft.category_id]));
+  if(!chosenTaxClass){setNotice("اختر فئة المعاملة الضريبية؛ تم إعداد فئة افتراضية لكل نشاط.");return;}
   if(!draft.item_name.trim()){setNotice("اسم الصنف مطلوب.");return;}
   if(!category||category.code.length!==8){setNotice("اختر فئة ثانوية مكتملة حتى يتم توليد كود الصنف وفق سياسة التكويد.");return;}
   const unitName=draft.base_unit.trim();
@@ -94,12 +98,12 @@ export default function LiveItemsWorkspace(){
    {showCreate&&<div className="li-create-form"><h3>إضافة صنف جديد</h3>{referenceSource&&<div className="li-note" role="note">النموذج «{referenceSource.name_ar}» مرجعي وغير محفوظ. المسار المقترح: {referenceSource.activity_name} / {referenceSource.category_path.join(" / ")||"غير محدد"}. اختر فئة المنشأة الفعلية، وحدد العبوة والوحدة والتحويل والسعر من بيانات موثوقة؛ لم يُملأ باركود أو براند ولم يُنشأ سجل تلقائيًا.</div>}<div className="li-create-grid">
     <label>اسم الصنف *<input value={draft.item_name} onChange={e=>setDraft(v=>({...v,item_name:e.target.value}))} placeholder="اسم الصنف"/></label>
     <label>الباركود<input value={draft.barcode} onChange={e=>setDraft(v=>({...v,barcode:e.target.value}))}/></label>
-    <label>الفئة الثانوية *<select value={draft.category_id} onChange={e=>setDraft(v=>({...v,category_id:e.target.value}))}><option value="">اختر الفئة الثانوية</option>{categories.filter(c=>c.code.length===8).map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>
+    <label>الفئة الثانوية *<select value={draft.category_id} onChange={e=>setDraft(v=>({...v,category_id:e.target.value,tax_classification_id:taxCategoryMap[e.target.value]||""}))}><option value="">اختر الفئة الثانوية</option>{categories.filter(c=>c.code.length===8).map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>
     <label>البراند / الماركة<select value={draft.brand_id} onChange={e=>setDraft(v=>({...v,brand_id:e.target.value}))}><option value="">بدون براند</option>{brands.map(b=><option key={b.id} value={b.id}>{b.code} · {b.name}</option>)}</select></label>
     <label>الوحدة الأساسية *<input value={draft.base_unit} onChange={e=>setDraft(v=>({...v,base_unit:e.target.value}))} placeholder="وحدة"/></label>
     <label>سعر الشراء<input type="number" min="0" value={draft.purchase_price} onChange={e=>setDraft(v=>({...v,purchase_price:e.target.value}))}/></label>
     <label>سعر البيع<input type="number" min="0" value={draft.sale_price} onChange={e=>setDraft(v=>({...v,sale_price:e.target.value}))}/></label>
-    <label>الضريبة %<input type="number" min="0" value={draft.tax_rate} onChange={e=>setDraft(v=>({...v,tax_rate:e.target.value}))}/></label>
+    <label>فئة المعاملة الضريبية *<select value={draft.tax_classification_id||taxCategoryMap[draft.category_id]||""} onChange={e=>setDraft(v=>({...v,tax_classification_id:e.target.value}))}><option value="">اختر الفئة الضريبية</option>{taxClasses.filter(t=>t.is_active&&(!draft.category_id||t.activity_code===category?.activity_code)).map(t=><option key={t.id} value={t.id}>{t.tax_code} · {t.tax_name}</option>)}</select></label><label>حالة الصنف الضريبية<input readOnly value={chosenTaxClass?.tax_status==="exempt"?"معفى":"خاضع للضريبة"}/></label>
     <label>حد إعادة الطلب<input type="number" min="0" value={draft.reorder_level} onChange={e=>setDraft(v=>({...v,reorder_level:e.target.value}))}/></label>
    </div><div className="li-create-actions"><button className="li-action li-primary" disabled={creating} onClick={()=>void createItem()}><Save size={15}/>{creating?"جارٍ الإنشاء":"حفظ الصنف وتوليد الكود"}</button><button className="li-action" onClick={()=>{setShowCreate(false);setReferenceSource(null);setNotice("");}}><X size={15}/> إلغاء</button></div><div className="li-sub">سيُنشأ الصنف ووحدته الأساسية داخل معاملة واحدة عبر إجراء قاعدة البيانات، ويُولّد كود الصنف من سياسة التكويد الحالية.</div></div>}
    {error&&<div className="li-error"><AlertCircle size={15}/> {error}</div>}
@@ -116,7 +120,7 @@ export default function LiveItemsWorkspace(){
    <label>سعر البيع<input type="number" min="0" value={editing.sale_price} onChange={e=>setEditing(v=>v?{...v,sale_price:Number(e.target.value)}:v)}/></label>
    <label>حد إعادة الطلب<input type="number" min="0" value={editing.reorder_level} onChange={e=>setEditing(v=>v?{...v,reorder_level:Number(e.target.value)}:v)}/></label>
    <label>الضريبة القديمة %<input type="number" min="0" value={editing.tax_rate} onChange={e=>setEditing(v=>v?{...v,tax_rate:Number(e.target.value)}:v)}/></label>
-   <label>الحالة الضريبية<select value={editing.tax_status||'under_review'} onChange={e=>setEditing(v=>v?{...v,tax_status:e.target.value as Item['tax_status']}:v)}><option value="under_review">قيد المراجعة</option><option value="exempt">معفى</option><option value="taxable">خاضع</option></select></label>
+   <label>فئة المعاملة الضريبية<select value={editing.tax_classification_id||""} onChange={e=>{const t=taxClasses.find(x=>x.id===e.target.value);setEditing(v=>v&&t?{...v,tax_classification_id:t.id,tax_status:t.tax_status,vat_rate:Number(t.vat_rate),table_tax_rate:Number(t.table_tax_rate),tax_rate:Number(t.vat_rate)+Number(t.table_tax_rate),tax_source:t.legal_reference,tax_effective_from:t.effective_from}:v)}}><option value="">اختر الفئة الضريبية</option>{taxClasses.filter(t=>t.is_active&&t.activity_code===categories.find(c=>c.id===editing.category_id)?.activity_code).map(t=><option key={t.id} value={t.id}>{t.tax_code} · {t.tax_name}</option>)}</select></label><label>صنف ضريبي<input type="checkbox" checked={editing.tax_status==="taxable"} readOnly disabled/><small>يُحدد تلقائيًا من فئة المعاملة الضريبية.</small></label>
    <label>ضريبة القيمة المضافة %<input type="number" min="0" max="100" step="0.01" value={editing.vat_rate??0} onChange={e=>setEditing(v=>v?{...v,vat_rate:Number(e.target.value)}:v)}/></label>
    <label>ضريبة الجدول %<input type="number" min="0" max="100" step="0.01" value={editing.table_tax_rate??0} onChange={e=>setEditing(v=>v?{...v,table_tax_rate:Number(e.target.value)}:v)}/></label>
    <label>مصدر التصنيف الضريبي<input value={editing.tax_source||''} onChange={e=>setEditing(v=>v?{...v,tax_source:e.target.value}:v)} placeholder="قرار / منشور / مرجع رسمي"/></label>
