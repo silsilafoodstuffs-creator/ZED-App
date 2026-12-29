@@ -8,9 +8,9 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS
 $$ SELECT 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid $$;
 
 CREATE TABLE public.erp_accounts (
-  id uuid PRIMARY KEY, company_id uuid NOT NULL, account_code text NOT NULL,
-  account_name text NOT NULL, account_type text NOT NULL, normal_balance text NOT NULL,
-  is_active boolean NOT NULL, is_postable boolean NOT NULL
+  id uuid PRIMARY KEY, company_id uuid NOT NULL, parent_id uuid,
+  account_code text NOT NULL, account_name text NOT NULL, account_type text NOT NULL,
+  normal_balance text NOT NULL, is_active boolean NOT NULL, is_postable boolean NOT NULL
 );
 CREATE TABLE public.erp_fiscal_periods (
   id uuid PRIMARY KEY, company_id uuid NOT NULL, starts_on date NOT NULL, ends_on date NOT NULL
@@ -121,11 +121,27 @@ begin
        or v_request.withholding_account_id is null then
       raise exception 'لا يمكن اعتماد الخصم دون شهادة وحساب ضريبة مستحقة';
     end if;
+
+    -- Revalidate the exact tax receivable identity at posting time as well as
+    -- when the settlement is first saved; chart-account edits must not redirect it.
     if not exists(
-      select 1 from public.erp_accounts a
-      where a.id=v_request.withholding_account_id and a.company_id=new.company_id
-        and a.account_type='asset' and a.normal_balance='debit' and a.is_active and a.is_postable
-    ) then raise exception 'حساب الضريبة المستقطعة لم يعد صالحًا للترحيل'; end if;
+      select 1
+      from public.erp_accounts a
+      join public.erp_accounts parent
+        on parent.id=a.parent_id and parent.company_id=a.company_id
+      where a.id=v_request.withholding_account_id
+        and a.company_id=new.company_id
+        and a.account_code='11502'
+        and a.account_name='ضرائب خصم وتحصيل مستقطعة لحساب الشركة'
+        and a.account_type='asset'
+        and a.normal_balance='debit'
+        and a.is_active
+        and a.is_postable
+        and parent.account_code='115'
+        and parent.account_type='asset'
+    ) then
+      raise exception 'حساب ضريبة الخصم والتحصيل يجب أن يظل الحساب 11502 تحت مجموعة 115 عند الترحيل';
+    end if;
 
     select m.accounts_payable_account_id into v_payable_account_id
     from public.erp_operational_account_mappings m
@@ -172,6 +188,8 @@ begin
 end;
 $function$;
 
+revoke all on function public.erp_supplier_incentive_apply_posted_cash_settlement() from public,anon,authenticated;
+
 CREATE TRIGGER supplier_incentive_posted_cash_settlement
 AFTER UPDATE OF status ON public.erp_cash_vouchers
 FOR EACH ROW WHEN (NEW.status='posted')
@@ -179,8 +197,9 @@ EXECUTE FUNCTION public.erp_supplier_incentive_apply_posted_cash_settlement();
 
 -- Fixtures: one company, supplier, branch, tax receivable and payable account.
 INSERT INTO public.erp_accounts VALUES
-('00000000-0000-4000-8000-000000000115','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11502','ضرائب خصم وتحصيل مستقطعة لحساب الشركة','asset','debit',true,true),
-('00000000-0000-4000-8000-000000000213','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','21301','حساب الموردين','liability','credit',true,true);
+('00000000-0000-4000-8000-000000000100','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',NULL,'115','ضرائب مدينة','asset','debit',true,false),
+('00000000-0000-4000-8000-000000000115','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','00000000-0000-4000-8000-000000000100','11502','ضرائب خصم وتحصيل مستقطعة لحساب الشركة','asset','debit',true,true),
+('00000000-0000-4000-8000-000000000213','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',NULL,'21301','حساب الموردين','liability','credit',true,true);
 INSERT INTO public.erp_operational_account_mappings VALUES
 ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','00000000-0000-4000-8000-000000000213');
 INSERT INTO public.erp_fiscal_periods VALUES
@@ -201,6 +220,29 @@ INSERT INTO public.erp_supplier_incentive_cash_settlements(
  '10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',
  90,10,'WHT-QA-2026-001','2026-12-29','00000000-0000-4000-8000-000000000115','pending'
 );
+
+-- Changing the tax account identity after saving the settlement must still be rejected at posting.
+UPDATE public.erp_accounts SET account_code='11503'
+WHERE id='00000000-0000-4000-8000-000000000115';
+DO $test$
+DECLARE rejected boolean := false;
+BEGIN
+  BEGIN
+    UPDATE public.erp_cash_vouchers SET status='posted'
+    WHERE id='20000000-0000-4000-8000-000000000001';
+  EXCEPTION WHEN OTHERS THEN
+    IF position('11502' in SQLERRM)>0 THEN rejected := true; ELSE RAISE; END IF;
+  END;
+  IF NOT rejected THEN RAISE EXCEPTION 'FAIL: changed tax account identity was accepted at posting'; END IF;
+  IF (SELECT status FROM public.erp_cash_vouchers WHERE id='20000000-0000-4000-8000-000000000001')<>'draft'
+     OR (SELECT settled_amount FROM public.erp_supplier_incentive_accruals WHERE id='10000000-0000-4000-8000-000000000001')<>0 THEN
+    RAISE EXCEPTION 'FAIL: rejected tax account identity changed voucher or accrual';
+  END IF;
+  RAISE NOTICE 'PASS: changed tax account identity rejected at posting';
+END
+$test$;
+UPDATE public.erp_accounts SET account_code='11502'
+WHERE id='00000000-0000-4000-8000-000000000115';
 
 -- No allocation or withholding journal exists before voucher posting.
 DO $test$
