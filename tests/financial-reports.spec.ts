@@ -75,7 +75,7 @@ test("financial statements aggregate only posted journal lines and balance the t
   await expect(page.getByRole("heading", { name: "ميزان المراجعة" })).toBeVisible();
   await expect(page.getByText("النقدية", { exact: true })).toBeVisible();
   await expect(page.getByText("رأس المال", { exact: true })).toBeVisible();
-  await expect(page.getByText(/١٬٢٠٠٫٠٠|1,200\.00/)).toBeVisible();
+  await expect(page.getByText(/١٬٢٠٠٫٠٠|1,200\.00/).first()).toBeVisible();
   await expect(page.getByText(/فرق حركة الفترة/)).toBeVisible();
 
   await page.getByLabel("نوع التقرير").selectOption("income_statement");
