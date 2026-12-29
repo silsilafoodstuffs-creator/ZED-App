@@ -70,7 +70,8 @@ INSERT INTO public.erp_accounts VALUES
 ('11500000-0000-4000-8000-000000000001','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',NULL,'115','ضرائب مدينة','asset','debit',true,false),
 ('11502000-0000-4000-8000-000000000002','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11500000-0000-4000-8000-000000000001','11502','ضرائب خصم وتحصيل مستقطعة لحساب الشركة','asset','debit',true,true),
 ('11503000-0000-4000-8000-000000000003','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11500000-0000-4000-8000-000000000001','11503','حساب ضريبي بديل','asset','debit',true,true),
-('11602000-0000-4000-8000-000000000004','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',NULL,'11602','حساب خارج مجموعة 115','asset','debit',true,true);
+('11602000-0000-4000-8000-000000000004','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',NULL,'11602','حساب ضريبي بديل','asset','debit',true,true),
+('11502000-0000-4000-8000-000000000005','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',NULL,'11502','ضرائب خصم وتحصيل مستقطعة لحساب الشركة','asset','debit',true,true);
 
 -- The correct 11502 account is accepted.
 INSERT INTO public.erp_supplier_incentive_cash_settlements
@@ -97,7 +98,7 @@ DECLARE rejected boolean := false;
 BEGIN
   BEGIN
     INSERT INTO public.erp_supplier_incentive_cash_settlements
-    VALUES ('aaaaaaaa-0000-4000-8000-000000000003','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',10,'WHT-QA-003','2026-12-29','11602000-0000-4000-8000-000000000004');
+    VALUES ('aaaaaaaa-0000-4000-8000-000000000003','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',10,'WHT-QA-003','2026-12-29','11502000-0000-4000-8000-000000000005');
   EXCEPTION WHEN OTHERS THEN
     IF position('11502' in SQLERRM)>0 THEN rejected := true; ELSE RAISE; END IF;
   END;
