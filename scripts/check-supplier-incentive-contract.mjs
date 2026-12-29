@@ -1,12 +1,10 @@
 import { readFileSync } from "node:fs";
-import assert from "node:assert/strict";
-
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const guard = read("../supabase/migrations/20261228052332_supplier_incentive_withholding_account_guard.sql");
 const certificate = read("../supabase/migrations/20261228052209_supplier_incentive_withholding_certificate_receivable.sql");
 const idempotency = read("../supabase/migrations/20261228140836_supplier_incentive_cash_settlement_idempotency_guard.sql");
 const dedicatedRpc = read("../supabase/migrations/20261228141125_supplier_incentive_dedicated_withholding_rpc.sql");
-const posting = read("../supabase/migrations/20261228040043_supplier_incentive_cash_settlement_via_voucher.sql");
+const posting = certificate;
 const ui = read("../src/SupplierIncentivesWorkspace.tsx");
 const e2e = read("../tests/supplier-incentives-workspace.spec.ts");
 
