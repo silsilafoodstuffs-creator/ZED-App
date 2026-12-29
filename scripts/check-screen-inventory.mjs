@@ -37,7 +37,7 @@ const result = {
   unexpectedDuplicates,
   duplicates,
   targetScreens: 182,
-  uniqueLabelGapToTarget: Math.max(0, 181 - counts.size),
+  uniqueLabelGapToTarget: Math.max(0, 182 - counts.size),
   note: "Navigation inventory only; it does not prove functional completion."
 };
 
