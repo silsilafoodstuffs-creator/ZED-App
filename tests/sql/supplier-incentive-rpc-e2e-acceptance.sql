@@ -1022,7 +1022,7 @@ INSERT INTO public.erp_operational_account_mappings VALUES('aaaaaaaa-aaaa-4aaa-8
 INSERT INTO public.erp_fiscal_periods(id,company_id,period_name,starts_on,ends_on,status) VALUES('00000000-0000-4000-8000-000000000999','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','فترة اختبار','2026-01-01','2026-12-31','open');
 INSERT INTO public.erp_branches(id,company_id,branch_name) VALUES('dddddddd-dddd-4ddd-8ddd-dddddddddddd','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','فرع اختبار');
 INSERT INTO public.erp_company_members(company_id,user_id,member_role,is_active) VALUES('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','owner',true);
-INSERT INTO public.erp_parties VALUES('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','مورد اختبار معزول',true,true);
+INSERT INTO public.erp_parties(id,company_id,party_name,can_be_supplier,is_active) VALUES('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','مورد اختبار معزول',true,true);
 INSERT INTO public.erp_cashboxes VALUES('cccccccc-cccc-4ccc-8ccc-cccccccccccc','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','dddddddd-dddd-4ddd-8ddd-dddddddddddd','00000000-0000-4000-8000-000000000300','خزينة اختبار',false,true);
 INSERT INTO public.erp_supplier_incentive_programs(id,company_id,program_code,program_name,starts_on,ends_on,period_kind,reward_timing,calculation_method,tier_basis,default_rate,tax_treatment,status)
 VALUES('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','QA-INC-001','برنامج اختبار معزول','2026-01-01','2026-12-31','monthly','deferred','percent_of_net','net_value',10,'unconfigured','draft');
