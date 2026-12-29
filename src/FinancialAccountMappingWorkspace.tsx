@@ -31,7 +31,9 @@ export default function FinancialAccountMappingWorkspace(){
  const role=sessionStorage.getItem("zed-member-role")||"viewer";
  const canEdit=roles.includes(role);
  const [accounts,setAccounts]=useState<Account[]>([]);
- const [cashboxes,setCashboxes]=useState<Cashbox[]>([]);\n const [branches,setBranches]=useState<Branch[]>([]);\n const [checkbooks,setCheckbooks]=useState<Checkbook[]>([]);
+ const [cashboxes,setCashboxes]=useState<Cashbox[]>([]);
+ const [branches,setBranches]=useState<Branch[]>([]);
+ const [checkbooks,setCheckbooks]=useState<Checkbook[]>([]);
  const [mapping,setMapping]=useState<Mapping|null>(null);
  const [draft,setDraft]=useState<Partial<Mapping>>({});
  const [editingCashbox,setEditingCashbox]=useState<Cashbox|null>(null);
@@ -48,7 +50,9 @@ export default function FinancialAccountMappingWorkspace(){
   setLoading(true);setError("");setMessage("");
   const [a,c,b,k,m]=await Promise.all([
    supabase.from("erp_accounts").select("id,account_code,account_name,account_type,is_active,is_postable").eq("company_id",companyId).order("account_code"),
-   supabase.from("erp_cashboxes").select("id,cashbox_code,cashbox_name,is_bank_account,bank_name,is_active,account_id,branch_id").eq("company_id",companyId).order("cashbox_code"),\n   supabase.from("erp_branches").select("id,branch_name").eq("company_id",companyId).order("branch_name"),\n   supabase.from("erp_checkbooks").select("id,book_no,book_number,bank_cashbox_id,first_check_number,sheet_count,registered,registered_at").eq("company_id",companyId).order("created_at",{ascending:false}),
+   supabase.from("erp_cashboxes").select("id,cashbox_code,cashbox_name,is_bank_account,bank_name,is_active,account_id,branch_id").eq("company_id",companyId).order("cashbox_code"),
+   supabase.from("erp_branches").select("id,branch_name").eq("company_id",companyId).order("branch_name"),
+   supabase.from("erp_checkbooks").select("id,book_no,book_number,bank_cashbox_id,first_check_number,sheet_count,registered,registered_at").eq("company_id",companyId).order("created_at",{ascending:false}),
    supabase.from("erp_operational_account_mappings").select("id,company_id,accounts_receivable_account_id,accounts_payable_account_id,sales_revenue_account_id,sales_returns_account_id,inventory_account_id,cost_of_goods_sold_account_id,sales_tax_payable_account_id,purchase_tax_credit_account_id,purchase_return_variance_account_id").eq("company_id",companyId).limit(2)
   ]);
   const problem=a.error||c.error||b.error||k.error||m.error;
@@ -61,7 +65,8 @@ export default function FinancialAccountMappingWorkspace(){
  };
  useEffect(()=>{void load();},[companyId]);
  const activePostable=useMemo(()=>accounts.filter(a=>a.is_active&&a.is_postable),[accounts]);
- const byId=(id:string|null|undefined)=>accounts.find(a=>a.id===id);\n const branchName=(id:string|null|undefined)=>branches.find(b=>b.id===id)?.branch_name||"—";
+ const byId=(id:string|null|undefined)=>accounts.find(a=>a.id===id);
+ const branchName=(id:string|null|undefined)=>branches.find(b=>b.id===id)?.branch_name||"—";
  const cashboxRows=useMemo(()=>cashboxes.filter(c=>[c.cashbox_code,c.cashbox_name,c.bank_name||"",c.is_bank_account?"بنك":"خزينة"].join(" ").toLowerCase().includes(query.trim().toLowerCase())),[cashboxes,query]);
  const cashboxHealth=(c:Cashbox)=>{const a=byId(c.account_id);return !c.account_id?"ناقص الربط":!a?"الحساب غير موجود":!a.is_active?"الحساب غير نشط":!a.is_postable?"الحساب غير قابل للترحيل":"سليم";};
  const beginMapping=()=>{setDraft(mapping?{...mapping}:{ });setDrawer("mapping");setError("");};
@@ -100,7 +105,8 @@ export default function FinancialAccountMappingWorkspace(){
   <header className="zam-head"><div><small>الإدارة المالية · بيانات أساسية</small><h2>الربط المحاسبي</h2><p>مركز مستقل لمراجعة وربط الخزائن والدورات التشغيلية بالحسابات الفعلية للشركة.</p></div><button className="zam-btn secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> تحديث البيانات</button></header>
   <div className="zam-summary">
    <article className="zam-stat"><span>إجمالي الخزائن والبنوك</span><b>{cashboxes.length}</b></article>
-   <article className="zam-stat"><span>روابط خزائن سليمة</span><b>{healthyCashboxes}</b></article>\n   <article className="zam-stat"><span>دفاتر الشيكات المسجلة</span><b>{checkbooks.length}</b></article>
+   <article className="zam-stat"><span>روابط خزائن سليمة</span><b>{healthyCashboxes}</b></article>
+   <article className="zam-stat"><span>دفاتر الشيكات المسجلة</span><b>{checkbooks.length}</b></article>
    <article className="zam-stat"><span>روابط خزائن تحتاج مراجعة</span><b>{invalidCashboxes}</b></article>
    <article className="zam-stat"><span>حقول الربط التشغيلي الناقصة/غير الصالحة</span><b>{mapping?fields.filter(f=>f.required&&!mapping[f.key]).length+mappingInvalid:fields.filter(f=>f.required).length}</b></article>
   </div>
