@@ -3,7 +3,7 @@ BEGIN;
 CREATE ROLE anon;
 CREATE ROLE authenticated;
 CREATE SCHEMA auth;
-CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid $$;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $function$$ SELECT 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid $$;
 
 -- Minimal isolated schema for the actual supplier-incentive RPC bodies.
 CREATE TABLE public.erp_accounts(id uuid PRIMARY KEY,company_id uuid NOT NULL,parent_id uuid,account_code text NOT NULL,account_name text NOT NULL,account_type text NOT NULL,normal_balance text NOT NULL,is_postable boolean NOT NULL,is_active boolean NOT NULL);
@@ -33,22 +33,22 @@ CREATE TABLE public.erp_supplier_incentive_cash_settlements(id uuid PRIMARY KEY 
 
 -- Exact production authorization helpers; the fixture seeds a single owner and branch.
 CREATE OR REPLACE FUNCTION public.erp_user_is_company_admin(p_company_id uuid)
-RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' SET row_security TO 'off' AS $
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' SET row_security TO 'off' AS $function$
  select p_company_id is not null and (select auth.uid()) is not null and exists (
   select 1 from public.erp_users u join public.erp_user_types t on t.id=u.user_type_id and t.company_id=u.company_id
   where u.company_id=p_company_id and u.auth_user_id=(select auth.uid()) and u.is_active=true and t.is_active=true
    and lower(btrim(coalesce(t.name_ar,''))) in ('admin','administrator','ادمن','أدمن','مدير النظام','مسؤول النظام')
  );
-$;
+$function$;
 CREATE OR REPLACE FUNCTION public.erp_user_has_company_role(p_company_id uuid,p_allowed_roles text[])
-RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' SET row_security TO 'off' AS $
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' SET row_security TO 'off' AS $function$
  select p_company_id is not null and coalesce(array_length(p_allowed_roles,1),0)>0 and (
   exists(select 1 from public.erp_company_members m where m.company_id=p_company_id and m.user_id=(select auth.uid()) and m.is_active=true and m.member_role=any(p_allowed_roles))
   or (p_allowed_roles && array['admin','ادمن','أدمن','مدير النظام','مسؤول النظام']::text[] and public.erp_user_is_company_admin(p_company_id))
  );
-$;
+$function$;
 CREATE OR REPLACE FUNCTION public.erp_user_can_access_branch_scope(p_company_id uuid,p_branch_id uuid)
-RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO '' SET row_security TO 'off' AS $
+RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO '' SET row_security TO 'off' AS $function$
 declare v_erp_user_id uuid;
 begin
  if auth.uid() is null or p_company_id is null or p_branch_id is null then return false; end if;
@@ -60,7 +60,7 @@ end $;
 
 -- Exact production shared cash movement and journal posting functions.
 CREATE OR REPLACE FUNCTION public.erp_create_cash_movement(p_company_id uuid,p_movement_type text,p_from_type text,p_from_id uuid,p_from_name text,p_to_type text,p_to_id uuid,p_to_name text,p_amount numeric,p_description text DEFAULT '',p_counter_account_id uuid DEFAULT NULL,p_movement_date date DEFAULT CURRENT_DATE)
-RETURNS uuid LANGUAGE plpgsql SET search_path TO 'public' AS $
+RETURNS uuid LANGUAGE plpgsql SET search_path TO 'public' AS $function$
 declare v_movement_id uuid; v_movement_no bigint; v_movement_number text; v_voucher_id uuid; v_source_cashbox uuid; v_destination_cashbox uuid; v_party_id uuid; v_branch uuid;
 begin
  if not public.erp_user_has_company_role(p_company_id,array['owner','admin','manager','operator','accountant']::text[]) then raise exception 'ليست لديك صلاحية تسجيل الحركة النقدية'; end if;
@@ -103,7 +103,7 @@ begin
 end $;
 
 CREATE OR REPLACE FUNCTION public.erp_save_journal_draft(p_company_id uuid,p_entry_date date,p_description text,p_lines jsonb,p_entry_id uuid DEFAULT NULL)
-RETURNS uuid LANGUAGE plpgsql SET search_path TO '' AS $
+RETURNS uuid LANGUAGE plpgsql SET search_path TO '' AS $function$
 declare v_entry_id uuid;v_line jsonb;v_account_id uuid;v_party_id uuid;v_branch_id uuid;v_debit numeric(14,2);v_credit numeric(14,2);v_count integer:=0;v_account record;
 begin
  if p_company_id is null or p_entry_date is null then raise exception 'الشركة وتاريخ القيد مطلوبان'; end if;
@@ -127,7 +127,7 @@ begin
 end $;
 
 CREATE OR REPLACE FUNCTION public.erp_post_journal_entry(p_entry_id uuid)
-RETURNS uuid LANGUAGE plpgsql SET search_path TO '' AS $
+RETURNS uuid LANGUAGE plpgsql SET search_path TO '' AS $function$
 declare v_entry public.erp_journal_entries%rowtype;v_count integer;v_debit numeric(18,2);v_credit numeric(18,2);
 begin
  select * into v_entry from public.erp_journal_entries where id=p_entry_id for update;
@@ -143,7 +143,7 @@ begin
 end $;
 
 CREATE OR REPLACE FUNCTION public.erp_post_cash_voucher(p_voucher_id uuid)
-RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' SET row_security TO 'off' AS $
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' SET row_security TO 'off' AS $function$
 declare v public.erp_cash_vouchers%rowtype;v_source_account uuid;v_target_account uuid;v_source_branch_id uuid;v_target_branch_id uuid;v_journal_id uuid;v_lines jsonb;
 begin
  select * into v from public.erp_cash_vouchers where id=p_voucher_id for update;
@@ -170,7 +170,7 @@ end $;
 
 -- Exact production RPC: approve program.
 CREATE OR REPLACE FUNCTION public.erp_supplier_incentive_approve_program(p_program_id uuid)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$$
 declare v_company_id uuid;
 begin
  if auth.uid() is null then raise exception 'يجب تسجيل الدخول' using errcode='42501'; end if;
@@ -184,7 +184,7 @@ end $$;
 
 -- Exact production RPC: accrue from posted purchase document.
 CREATE OR REPLACE FUNCTION public.erp_supplier_incentive_accrue_purchase(p_document_id uuid)
-RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$$
 declare
  v_doc public.erp_purchase_documents%rowtype; v_program record;
  v_base numeric(18,2); v_qty numeric(18,4); v_period_base numeric(18,2); v_period_qty numeric(18,4);
@@ -240,7 +240,7 @@ end $$;
 
 -- Exact production RPC: confirm accrual.
 CREATE OR REPLACE FUNCTION public.erp_supplier_incentive_confirm_accrual(p_accrual_id uuid)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$$
 declare v_company_id uuid;
 begin
  if auth.uid() is null then raise exception 'يجب تسجيل الدخول' using errcode='42501'; end if;
@@ -254,7 +254,7 @@ end $$;
 
 -- Exact production RPC: settlement allocation.
 CREATE OR REPLACE FUNCTION public.erp_supplier_incentive_allocate_settlement(p_accrual_id uuid,p_amount numeric,p_idempotency_key text,p_adjustment_document_id uuid DEFAULT NULL)
-RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$$
 declare v_accrual public.erp_supplier_incentive_accruals%rowtype;v_allocation_id uuid;
 begin
  if auth.uid() is null then raise exception 'يجب تسجيل الدخول' using errcode='42501'; end if;
@@ -277,7 +277,7 @@ end $$;
 CREATE OR REPLACE FUNCTION public.erp_supplier_incentive_create_cash_settlement_with_withholding(
  p_accrual_id uuid,p_cashbox_id uuid,p_amount numeric,p_movement_date date,p_idempotency_key text,p_description text,
  p_withholding_amount numeric,p_withholding_certificate_number text,p_withholding_certificate_date date,p_withholding_account_id uuid
-) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' SET row_security TO 'off' AS $$
+) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' SET row_security TO 'off' AS $function$$
 declare v_accrual public.erp_supplier_incentive_accruals%rowtype;v_cashbox public.erp_cashboxes%rowtype;v_supplier_name text;
  v_payable_account_id uuid;v_movement_id uuid;v_voucher_id uuid;v_existing_settlement public.erp_supplier_incentive_cash_settlements%rowtype;
  v_existing_voucher public.erp_cash_vouchers%rowtype;v_withholding_amount numeric(18,2);
@@ -336,7 +336,7 @@ end $$;
 
 -- Actual production posted-cash trigger body (same guard and posting sequence).
 CREATE OR REPLACE FUNCTION public.erp_supplier_incentive_apply_posted_cash_settlement()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' SET row_security TO 'off' AS $$
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' SET row_security TO 'off' AS $function$$
 declare v_request public.erp_supplier_incentive_cash_settlements%rowtype;v_allocation_id uuid;v_withholding_entry_id uuid;v_payable_account_id uuid;
 begin
  if new.status is distinct from 'posted' or old.status='posted' then return new; end if;
