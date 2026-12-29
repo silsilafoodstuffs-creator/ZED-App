@@ -13,7 +13,8 @@
     "test:inventory": "node scripts/check-screen-inventory.mjs",
     "test:routes": "node scripts/check-screen-routing.mjs",
     "test:catalog": "node scripts/check-reference-taxonomy.mjs",
-    "test:security": "node scripts/check-directory-security-migration.mjs"
+    "test:security": "node scripts/check-directory-security-migration.mjs",
+    "test:incentives-contract": "node scripts/check-supplier-incentive-contract.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "6.4.0",
