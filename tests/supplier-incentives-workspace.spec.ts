@@ -12,11 +12,15 @@ const corsHeaders = {
 
 async function openIncentives(page: Page) {
   const group = page.locator(".nav-main-toggle").filter({ hasText: "المشتريات" }).first();
+  await expect(group).toBeVisible();
   if ((await group.getAttribute("aria-expanded")) !== "true") await group.click();
   const section = page.locator(".nav-group").filter({ hasText: "المشتريات" })
     .locator(".nav-subgroup-toggle").filter({ hasText: "بيانات أساسية" }).first();
+  await expect(section).toBeVisible();
   if ((await section.getAttribute("aria-expanded")) !== "true") await section.click();
-  await page.locator(".nav-item").filter({ hasText: /^حوافز الموردين$/ }).first().click();
+  const incentiveItem = page.locator(".nav-item").filter({ hasText: /^حوافز الموردين$/ }).first();
+  await expect(incentiveItem).toBeVisible();
+  await incentiveItem.click();
   await expect(page.getByRole("heading", { name: "حوافز الموردين والمؤجلات" })).toBeVisible();
 }
 
