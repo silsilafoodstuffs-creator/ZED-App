@@ -4,7 +4,7 @@ const guard = read("../supabase/migrations/20261228052332_supplier_incentive_wit
 const certificate = read("../supabase/migrations/20261228052209_supplier_incentive_withholding_certificate_receivable.sql");
 const idempotency = read("../supabase/migrations/20261228140836_supplier_incentive_cash_settlement_idempotency_guard.sql");
 const dedicatedRpc = read("../supabase/migrations/20261228141125_supplier_incentive_dedicated_withholding_rpc.sql");
-const posting = certificate;
+const posting = read("../supabase/migrations/20261229023000_supplier_incentive_revalidate_11502_on_post.sql");
 const ui = read("../src/SupplierIncentivesWorkspace.tsx");
 const e2e = read("../tests/supplier-incentives-workspace.spec.ts");
 const postingAcceptance = read("../tests/sql/supplier-incentive-cash-posting-acceptance.sql");
@@ -13,6 +13,7 @@ const checks = [
   ["tax receivable account is fixed to 11502 and its exact identity", /account_code\s*=\s*'11502'/.test(guard) && guard.includes("ضرائب خصم وتحصيل مستقطعة لحساب الشركة")],
   ["tax receivable account must be under group 115", /parent\.account_code\s*=\s*'115'/.test(guard)],
   ["tax account must be active, postable, debit asset", /a\.account_type\s*=\s*'asset'/.test(guard) && /a\.normal_balance\s*=\s*'debit'/.test(guard) && /a\.is_active/.test(guard) && /a\.is_postable/.test(guard)],
+  ["posting trigger revalidates exact 11502 code and parent group 115", posting.includes("account_code='11502'") && posting.includes("parent.account_code='115'")],
   ["withholding certificate fields are constrained by withholding amount", certificate.includes("erp_supplier_incentive_cash_settlements_withholding_certificate_ck") && certificate.includes("withholding_certificate_number") && certificate.includes("withholding_certificate_date")],
   ["dedicated withholding RPC is uniquely named and has no defaulted parameters", /CREATE OR REPLACE FUNCTION public\.erp_supplier_incentive_create_cash_settlement_with_withholding\(/i.test(dedicatedRpc) && !/p_(?:accrual_id|cashbox_id|amount|movement_date|idempotency_key|description|withholding_amount|withholding_certificate_number|withholding_certificate_date|withholding_account_id)[^,\n]*DEFAULT/i.test(dedicatedRpc)],
   ["anonymous execution is revoked and authenticated execution is explicit", /REVOKE ALL ON FUNCTION public\.erp_supplier_incentive_create_cash_settlement_with_withholding[\s\S]*FROM public,anon/i.test(dedicatedRpc) && /GRANT EXECUTE ON FUNCTION public\.erp_supplier_incentive_create_cash_settlement_with_withholding[\s\S]*TO authenticated/i.test(dedicatedRpc)],
