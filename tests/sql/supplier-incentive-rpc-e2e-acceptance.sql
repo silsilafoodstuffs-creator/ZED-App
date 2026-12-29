@@ -40,7 +40,7 @@ CREATE OR REPLACE FUNCTION public.erp_user_is_company_admin(p_company_id uuid)
  STABLE SECURITY DEFINER
  SET search_path TO ''
  SET row_security TO 'off'
-AS $function$
+AS $function$;
   select p_company_id is not null
     and (select auth.uid()) is not null
     and exists (
@@ -56,14 +56,14 @@ AS $function$
         and lower(btrim(coalesce(t.name_ar,''))) in
           ('admin','administrator','ادمن','أدمن','مدير النظام','مسؤول النظام')
     );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.erp_user_has_company_role(p_company_id uuid, p_allowed_roles text[])
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
  SET row_security TO 'off'
-AS $function$
+AS $function$;
   select p_company_id is not null
     and coalesce(array_length(p_allowed_roles, 1), 0) > 0
     and (
@@ -80,14 +80,14 @@ AS $function$
         and public.erp_user_is_company_admin(p_company_id)
       )
     );
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.erp_user_can_access_branch_scope(p_company_id uuid, p_branch_id uuid)
  RETURNS boolean
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO ''
  SET row_security TO 'off'
-AS $function$
+AS $function$;
 declare v_erp_user_id uuid;
 begin
   if auth.uid() is null or p_company_id is null or p_branch_id is null then return false; end if;
@@ -99,12 +99,12 @@ begin
     where a.company_id=p_company_id and a.user_id=v_erp_user_id
       and a.branch_id=p_branch_id and a.is_allowed=true);
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.erp_create_cash_movement(p_company_id uuid, p_movement_type text, p_from_type text, p_from_id uuid, p_from_name text, p_to_type text, p_to_id uuid, p_to_name text, p_amount numeric, p_description text DEFAULT ''::text, p_counter_account_id uuid DEFAULT NULL::uuid, p_movement_date date DEFAULT CURRENT_DATE)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
-AS $function$
+AS $function$;
 declare v_movement_id uuid; v_movement_no bigint; v_movement_number text; v_voucher_id uuid;
   v_source_cashbox uuid; v_destination_cashbox uuid; v_party_id uuid; v_branch uuid;
 begin
@@ -150,12 +150,12 @@ begin
   returning id into v_voucher_id;
   update public.erp_cash_movements set cash_voucher_id=v_voucher_id where id=v_movement_id;
   return v_movement_id;
-end; $function$
+end; $function$;
 CREATE OR REPLACE FUNCTION public.erp_save_journal_draft(p_company_id uuid, p_entry_date date, p_description text, p_lines jsonb, p_entry_id uuid DEFAULT NULL::uuid)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare
   v_entry_id uuid;
   v_line jsonb;
@@ -263,12 +263,12 @@ begin
 
   return v_entry_id;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.erp_post_journal_entry(p_entry_id uuid)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare
   v_entry public.erp_journal_entries%rowtype;
   v_count integer;
@@ -327,14 +327,14 @@ begin
 
   return p_entry_id;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.erp_post_cash_voucher(p_voucher_id uuid)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
  SET row_security TO 'off'
-AS $function$
+AS $function$;
 declare
   v public.erp_cash_vouchers%rowtype;
   v_source_account uuid;
@@ -457,12 +457,12 @@ begin
 
   return v_journal_id;
 end;
-$function$
+$function$;
 CREATE OR REPLACE FUNCTION public.erp_guard_cash_movement_voucher_link()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'public'
-AS $function$
+AS $function$;
 begin
   if old.cash_voucher_id is not null or new.cash_voucher_id is null
     or (to_jsonb(old) - 'cash_voucher_id') <> (to_jsonb(new) - 'cash_voucher_id') then
@@ -470,13 +470,13 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.erp_guard_cash_voucher_update()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'public'
-AS $function$
+AS $function$;
 begin
   if old.status <> 'draft' then
     raise exception 'السند المرحّل غير قابل للتعديل؛ أنشئ مستند تصحيح معتمدًا';
@@ -543,26 +543,26 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.erp_require_cash_voucher_draft()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'public'
-AS $function$
+AS $function$;
 begin
   if new.status <> 'draft' or new.journal_entry_id is not null or new.posted_at is not null then
     raise exception 'يجب إنشاء سند الخزينة كمسودة دون قيد مرتبط';
   end if;
   return new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.erp_validate_cash_voucher_links()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'public'
-AS $function$
+AS $function$;
 declare
   v_source_branch uuid;
 begin
@@ -616,7 +616,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 
 CREATE TRIGGER qa_cash_voucher_draft_insert_guard BEFORE INSERT ON public.erp_cash_vouchers FOR EACH ROW EXECUTE FUNCTION public.erp_require_cash_voucher_draft();
 CREATE TRIGGER qa_cash_voucher_update_guard BEFORE UPDATE ON public.erp_cash_vouchers FOR EACH ROW EXECUTE FUNCTION public.erp_guard_cash_voucher_update();
