@@ -28,12 +28,13 @@ export default function TaxTreatmentWorkspace(){
  const saveClass=async()=>{
   if(!supabase||!companyId)return;if(!draft.tax_name.trim()){setError("اسم فئة المعاملة الضريبية مطلوب.");return;}
   const vat=draft.tax_status==="exempt"?0:Math.max(0,Number(draft.vat_rate)||0),table=Math.max(0,Number(draft.table_tax_rate)||0);
-  if(draft.tax_status==="exempt"&&(vat>0||table>0)){setError("الفئة المعفاة لا يجوز أن تحمل نسب ضريبة.");return;}
+  if(draft.tax_status==="exempt"&&(vat>0||table>0||Number(draft.table_tax_amount)>0)){setError("الفئة المعفاة لا يجوز أن تحمل نسب أو مبالغ ضريبية.");return;}
+  if(Number(draft.table_tax_amount)>0&&!["unit","liter","kg"].includes(draft.collection_unit)){setError("الضريبة الثابتة تتطلب وحدة تحصيل مدعومة: وحدة أو لتر أو كيلوجرام.");return;}
   setSaving(true);setError("");setNotice("");
   const payload={company_id:companyId,activity_code:draft.activity_code,tax_code:editing?(classes.find(x=>x.id===editing)?.tax_code||nextCode):nextCode,tax_name:draft.tax_name.trim(),tax_status:draft.tax_status,vat_rate:vat,table_tax_rate:table,table_tax_amount:Math.max(0,Number(draft.table_tax_amount)||0),collection_unit:draft.collection_unit,legal_reference:draft.legal_reference.trim()||null,effective_from:draft.effective_from,effective_to:draft.effective_to||null,notes:draft.notes.trim()||null,is_active:draft.is_active,updated_at:new Date().toISOString()};
   const result=editing?await supabase.from("erp_tax_treatment_classes").update(payload).eq("id",editing).eq("company_id",companyId).select("id").single():await supabase.from("erp_tax_treatment_classes").insert(payload).select("id").single();
   setSaving(false);if(result.error){setError("لم يتم حفظ الفئة: "+result.error.message);return;}
-  if(editing){const {error:itemSyncError}=await supabase.from("erp_items").update({tax_status:draft.tax_status,vat_rate:vat,table_tax_rate:table,tax_rate:vat+table,tax_source:draft.legal_reference.trim()||null,tax_effective_from:draft.effective_from}).eq("company_id",companyId).eq("tax_classification_id",editing).eq("is_demo_data",false);if(itemSyncError){setError("تم حفظ الفئة لكن تعذر مزامنة ضرائب الأصناف المرتبطة: "+itemSyncError.message);return;}}
+  if(editing){const {error:itemSyncError}=await supabase.from("erp_items").update({tax_status:draft.tax_status,vat_rate:vat,table_tax_rate:table,table_tax_amount:Math.max(0,Number(draft.table_tax_amount)||0),collection_unit:draft.collection_unit,tax_rate:vat+table,tax_source:draft.legal_reference.trim()||null,tax_effective_from:draft.effective_from}).eq("company_id",companyId).eq("tax_classification_id",editing).eq("is_demo_data",false);if(itemSyncError){setError("تم حفظ الفئة لكن تعذر مزامنة ضرائب الأصناف المرتبطة: "+itemSyncError.message);return;}}
   setNotice(editing?"تم تحديث الفئة ومزامنة ضرائب الأصناف المرتبطة.":"تم إنشاء الفئة الضريبية بالكود "+nextCode+".");setEditing(null);setDraft({...empty});await load();
  };
  const editClass=(t:TaxClass)=>{setEditing(t.id);setDraft({activity_code:t.activity_code,tax_name:t.tax_name,tax_status:t.tax_status,vat_rate:String(t.vat_rate),table_tax_rate:String(t.table_tax_rate),table_tax_amount:String(t.table_tax_amount),collection_unit:t.collection_unit,legal_reference:t.legal_reference||"",effective_from:t.effective_from,effective_to:t.effective_to||"",notes:t.notes||"",is_active:t.is_active});setError("");};
@@ -43,7 +44,7 @@ export default function TaxTreatmentWorkspace(){
   setSaving(true);setError("");setNotice("");
   const {error:e}=await supabase.from("erp_tax_treatment_category_map").upsert({company_id:companyId,category_id:mapCategory,tax_classification_id:mapClass},{onConflict:"company_id,category_id"});
   if(e){setSaving(false);setError("تعذر حفظ ربط الفئة: "+e.message);return;}
-  const {data,error:updateError}=await supabase.from("erp_items").update({tax_classification_id:t.id,tax_status:t.tax_status,vat_rate:t.vat_rate,table_tax_rate:t.table_tax_rate,tax_rate:Number(t.vat_rate)+Number(t.table_tax_rate),tax_source:t.legal_reference,tax_effective_from:t.effective_from}).eq("company_id",companyId).eq("category_id",mapCategory).eq("is_demo_data",false).select("id");
+  const {data,error:updateError}=await supabase.from("erp_items").update({tax_classification_id:t.id,tax_status:t.tax_status,vat_rate:t.vat_rate,table_tax_rate:t.table_tax_rate,table_tax_amount:t.table_tax_amount,collection_unit:t.collection_unit,tax_rate:Number(t.vat_rate)+Number(t.table_tax_rate),tax_source:t.legal_reference,tax_effective_from:t.effective_from}).eq("company_id",companyId).eq("category_id",mapCategory).eq("is_demo_data",false).select("id");
   setSaving(false);if(updateError){setError("تم حفظ الربط لكن تعذر تحديث الأصناف: "+updateError.message);return;}
   setNotice("تم ربط الفئة وتحديث "+(data||[]).length+" صنفًا تابعًا لها.");setMaps(v=>({...v,[mapCategory]:mapClass}));
  };
