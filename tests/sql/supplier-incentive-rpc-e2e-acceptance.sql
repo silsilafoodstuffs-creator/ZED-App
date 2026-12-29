@@ -1008,7 +1008,7 @@ begin
  v_allocation_id:=public.erp_supplier_incentive_allocate_settlement(v_request.accrual_id,v_request.amount+v_request.withholding_amount,'cash-voucher:'||new.id::text,null);
  update public.erp_supplier_incentive_cash_settlements set status='settled',allocation_id=v_allocation_id,settled_at=now() where id=v_request.id;
  return new;
-end $$;
+end $function$;
 CREATE TRIGGER supplier_incentive_posted_cash_settlement AFTER UPDATE OF status ON public.erp_cash_vouchers
 FOR EACH ROW WHEN (NEW.status='posted') EXECUTE FUNCTION public.erp_supplier_incentive_apply_posted_cash_settlement();
 
