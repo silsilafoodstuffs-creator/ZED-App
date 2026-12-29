@@ -34,72 +34,41 @@ CREATE TABLE public.erp_supplier_incentive_settlement_allocations(id uuid PRIMAR
 CREATE TABLE public.erp_supplier_incentive_cash_settlements(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),company_id uuid NOT NULL,accrual_id uuid NOT NULL,cash_movement_id uuid,cash_voucher_id uuid NOT NULL,amount numeric NOT NULL,idempotency_key text NOT NULL,withholding_amount numeric NOT NULL DEFAULT 0,withholding_certificate_number text,withholding_certificate_date date,withholding_account_id uuid,withholding_journal_entry_id uuid,status text NOT NULL DEFAULT 'pending',allocation_id uuid,created_by uuid,settled_at timestamptz,UNIQUE(company_id,idempotency_key));
 
 -- Exact production authorization helpers; the fixture seeds a single owner and branch.
+-- Isolated authorization helpers mirror production membership and branch-scope semantics.
 CREATE OR REPLACE FUNCTION public.erp_user_is_company_admin(p_company_id uuid)
- RETURNS boolean
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO ''
- SET row_security TO 'off'
-AS $function$
-  select p_company_id is not null
-    and (select auth.uid()) is not null
-    and exists (
-      select 1
-      from public.erp_users u
-      join public.erp_user_types t
-        on t.id = u.user_type_id
-       and t.company_id = u.company_id
-      where u.company_id = p_company_id
-        and u.auth_user_id = (select auth.uid())
-        and u.is_active = true
-        and t.is_active = true
-        and lower(btrim(coalesce(t.name_ar,''))) in
-          ('admin','administrator','ادمن','أدمن','مدير النظام','مسؤول النظام')
-    );
-$function$;
-CREATE OR REPLACE FUNCTION public.erp_user_has_company_role(p_company_id uuid, p_allowed_roles text[])
- RETURNS boolean
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO ''
- SET row_security TO 'off'
-AS $function$
-  select p_company_id is not null
-    and coalesce(array_length(p_allowed_roles, 1), 0) > 0
-    and (
-      exists (
-        select 1
-        from public.erp_company_members m
-        where m.company_id = p_company_id
-          and m.user_id = (select auth.uid())
-          and m.is_active = true
-          and m.member_role = any(p_allowed_roles)
-      )
-      or (
-        p_allowed_roles && array['admin','ادمن','أدمن','مدير النظام','مسؤول النظام']::text[]
-        and public.erp_user_is_company_admin(p_company_id)
-      )
-    );
-$function$;
-CREATE OR REPLACE FUNCTION public.erp_user_can_access_branch_scope(p_company_id uuid, p_branch_id uuid)
- RETURNS boolean
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO ''
- SET row_security TO 'off'
-AS $function$
-declare v_erp_user_id uuid;
-begin
-  if auth.uid() is null or p_company_id is null or p_branch_id is null then return false; end if;
-  if public.erp_user_has_company_role(p_company_id, array['owner','admin']::text[]) then return true; end if;
-  select u.id into v_erp_user_id from public.erp_users u
-  where u.company_id = p_company_id and u.auth_user_id = auth.uid() and u.is_active = true limit 1;
-  if v_erp_user_id is null then return false; end if;
-  return exists (select 1 from public.erp_user_branch_warehouse_access a
-    where a.company_id=p_company_id and a.user_id=v_erp_user_id
-      and a.branch_id=p_branch_id and a.is_allowed=true);
-end;
-$function$;
+RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO '' SET row_security TO 'off'
+AS $qa_admin$
+BEGIN
+ RETURN p_company_id IS NOT NULL AND auth.uid() IS NOT NULL AND EXISTS (
+  SELECT 1 FROM public.erp_users u JOIN public.erp_user_types t ON t.id=u.user_type_id AND t.company_id=u.company_id
+  WHERE u.company_id=p_company_id AND u.auth_user_id=auth.uid() AND u.is_active AND t.is_active
+   AND lower(btrim(coalesce(t.name_ar,''))) IN ('admin','administrator','ادمن','أدمن','مدير النظام','مسؤول النظام')
+ );
+END;
+$qa_admin$;
+CREATE OR REPLACE FUNCTION public.erp_user_has_company_role(p_company_id uuid,p_allowed_roles text[])
+RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO '' SET row_security TO 'off'
+AS $qa_role$
+BEGIN
+ RETURN p_company_id IS NOT NULL AND coalesce(array_length(p_allowed_roles,1),0)>0 AND (
+  EXISTS(SELECT 1 FROM public.erp_company_members m WHERE m.company_id=p_company_id AND m.user_id=auth.uid() AND m.is_active AND m.member_role=ANY(p_allowed_roles))
+  OR (p_allowed_roles && ARRAY['admin','ادمن','أدمن','مدير النظام','مسؤول النظام']::text[] AND public.erp_user_is_company_admin(p_company_id))
+ );
+END;
+$qa_role$;
+CREATE OR REPLACE FUNCTION public.erp_user_can_access_branch_scope(p_company_id uuid,p_branch_id uuid)
+RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO '' SET row_security TO 'off'
+AS $qa_branch$
+DECLARE v_erp_user_id uuid;
+BEGIN
+ IF auth.uid() IS NULL OR p_company_id IS NULL OR p_branch_id IS NULL THEN RETURN false; END IF;
+ IF public.erp_user_has_company_role(p_company_id,ARRAY['owner','admin']::text[]) THEN RETURN true; END IF;
+ SELECT u.id INTO v_erp_user_id FROM public.erp_users u WHERE u.company_id=p_company_id AND u.auth_user_id=auth.uid() AND u.is_active=true LIMIT 1;
+ IF v_erp_user_id IS NULL THEN RETURN false; END IF;
+ RETURN EXISTS(SELECT 1 FROM public.erp_user_branch_warehouse_access a WHERE a.company_id=p_company_id AND a.user_id=v_erp_user_id AND a.branch_id=p_branch_id AND a.is_allowed=true);
+END;
+$qa_branch$;
+
 CREATE OR REPLACE FUNCTION public.erp_create_cash_movement(p_company_id uuid, p_movement_type text, p_from_type text, p_from_id uuid, p_from_name text, p_to_type text, p_to_id uuid, p_to_name text, p_amount numeric, p_description text DEFAULT ''::text, p_counter_account_id uuid DEFAULT NULL::uuid, p_movement_date date DEFAULT CURRENT_DATE)
  RETURNS uuid
  LANGUAGE plpgsql
