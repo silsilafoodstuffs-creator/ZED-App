@@ -7,6 +7,7 @@ const dedicatedRpc = read("../supabase/migrations/20261228141125_supplier_incent
 const posting = certificate;
 const ui = read("../src/SupplierIncentivesWorkspace.tsx");
 const e2e = read("../tests/supplier-incentives-workspace.spec.ts");
+const postingAcceptance = read("../tests/sql/supplier-incentive-cash-posting-acceptance.sql");
 
 const checks = [
   ["tax receivable account is fixed to 11502 and its exact identity", /account_code\s*=\s*'11502'/.test(guard) && guard.includes("ضرائب خصم وتحصيل مستقطعة لحساب الشركة")],
@@ -21,6 +22,8 @@ const checks = [
   ["browser uses SHA-256 and company/user-scoped session storage for retries", ui.includes("crypto.subtle.digest(\"SHA-256\"") && ui.includes("sessionStorage") && ui.includes("\${companyId}:\${userId}")],
   ["browser only offers the dedicated 11502 debit asset account", /accounts\.filter\(ac=>ac\.account_code==="11502"&&ac\.account_type==="asset"&&ac\.normal_balance==="debit"\)/.test(ui)],
   ["browser E2E verifies the retry survives a full page reload", /await page\.reload\(\);[\s\S]*expect\(cashCalls\[1\]\.p_idempotency_key\)\.toBe\(cashCalls\[0\]\.p_idempotency_key\)/.test(e2e)]
+  ["isolated cash-posting SQL test covers actual withholding journal and allocation flow", postingAcceptance.includes("erp_supplier_incentive_apply_posted_cash_settlement") && postingAcceptance.includes("supplier_incentive_wht") && postingAcceptance.includes("v_request.amount+v_request.withholding_amount") && postingAcceptance.includes("PASS: net cash receipt 90")],
+  ["isolated cash-posting SQL test covers no-premature-allocation, idempotency and supplier mismatch", postingAcceptance.includes("no allocation or tax journal before posting") && postingAcceptance.includes("repeated posted update is idempotent") && postingAcceptance.includes("supplier mismatch rejected without allocation")]
 ];
 
 let failed = 0;
