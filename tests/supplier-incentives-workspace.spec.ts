@@ -344,3 +344,94 @@ test("approved supplier bonus is received through a separate inventory movement 
     p_warehouse_id: warehouseId
   });
 });
+
+test("supplier purchase accrual is initiated from a posted purchase document", async ({ page }) => {
+  await loginAsAdmin(page);
+  const documentId = "purchase-accrual-qa-001";
+  const supplierId = "supplier-accrual-qa-001";
+  const calls: Array<Record<string, unknown>> = [];
+  const respondRows = async (route: import("@playwright/test").Route, rows: unknown[]) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { ...corsHeaders, "content-range": "0-" + Math.max(0, rows.length - 1) + "/" + rows.length },
+      body: JSON.stringify(rows)
+    });
+  };
+  page.route("**/rest/v1/erp_purchase_documents*", route => respondRows(route, [{
+    id: documentId, document_number: "PUR-ACCRUAL-QA", supplier_id: supplierId,
+    document_date: "2026-12-20", document_type: "invoice"
+  }]));
+  page.route("**/rest/v1/erp_parties*", route => respondRows(route, [{
+    id: supplierId, party_name: "مورد اختبار الاستحقاق"
+  }]));
+  page.route("**/rest/v1/rpc/erp_supplier_incentive_accrue_purchase", async route => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    calls.push(route.request().postDataJSON() as Record<string, unknown>);
+    await route.fulfill({ status: 200, contentType: "application/json", headers: corsHeaders, body: "1" });
+  });
+
+  await openIncentives(page);
+  await page.getByRole("button", { name: "الاستحقاقات", exact: true }).click();
+  await page.getByLabel("مستند مشتريات مرحّل").selectOption(documentId);
+  await page.getByRole("button", { name: "احتساب الحوافز" }).click();
+
+  await expect(page.locator('p[role="status"]')).toContainText("تم إنشاء 1 استحقاق جديد");
+  expect(calls).toEqual([{ p_document_id: documentId }]);
+});
+
+test("supplier incentive report displays reconciled totals and exports a CSV workbook", async ({ page }) => {
+  await loginAsAdmin(page);
+  const calls: Array<Record<string, unknown>> = [];
+  const reportRow = {
+    supplier_id: "supplier-report-qa-001",
+    supplier_name: "مورد تقرير تجريبي",
+    program_id: "program-report-qa-001",
+    program_name: "برنامج تقرير تجريبي",
+    period_start: "2026-12-01",
+    period_end: "2026-12-31",
+    eligible_purchase_value: 10000,
+    eligible_quantity: 100,
+    accrued_amount: 500,
+    settled_amount: 300,
+    outstanding_amount: 200,
+    purchase_documents_count: 4
+  };
+  page.route("**/rest/v1/rpc/erp_supplier_incentive_report", async route => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
+    calls.push(route.request().postDataJSON() as Record<string, unknown>);
+    await route.fulfill({
+      status: 200, contentType: "application/json", headers: corsHeaders,
+      body: JSON.stringify([reportRow])
+    });
+  });
+
+  await openIncentives(page);
+  await page.getByRole("button", { name: "التقارير", exact: true }).click();
+  await page.getByRole("button", { name: "عرض التقرير" }).click();
+
+  const row = page.getByRole("row").filter({ hasText: "مورد تقرير تجريبي" });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText("500");
+  await expect(row).toContainText("300");
+  await expect(row).toContainText("200");
+  expect(calls).toHaveLength(1);
+  expect(calls[0].p_company_id).toBe(COMPANY_ID);
+  expect(calls[0].p_period_from).toBeTruthy();
+  expect(calls[0].p_period_to).toBeTruthy();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "تصدير Excel CSV" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("supplier-incentives-report.csv");
+});
