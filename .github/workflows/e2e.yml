@@ -40,6 +40,8 @@ jobs:
         run: npm run test:catalog
       - name: Verify directory security migration contract
         run: npm run test:security
+      - name: Verify supplier incentive accounting and security contracts
+        run: npm run test:incentives-contract
       - name: Install Chromium
         run: npx playwright install chromium
       - name: Run consolidated browser suite
