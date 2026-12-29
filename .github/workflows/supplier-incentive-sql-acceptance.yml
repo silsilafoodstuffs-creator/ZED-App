@@ -32,3 +32,8 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d supplier_incentive_test -v ON_ERROR_STOP=1 -f tests/sql/supplier-incentive-withholding-guard-acceptance.sql
+      - name: Run isolated supplier incentive cash posting integration tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d supplier_incentive_test -v ON_ERROR_STOP=1 -f tests/sql/supplier-incentive-cash-posting-acceptance.sql
