@@ -2,6 +2,7 @@ import { Fragment,useEffect,useMemo,useState } from "react";
 import { CheckCircle2,Eye,FileText,Package,Plus,RefreshCw,RotateCcw,Save,ShoppingCart,ShoppingBag,Trash2 } from "lucide-react";
 import { supabase } from "./supabase";
 import { bindDocumentKeyboardShortcuts } from "./documentKeyboardShortcuts";
+import { calculateLineTax } from "./taxCalculation";
 
 type Kind="sale"|"purchase";
 type Item={id:string;item_code:string;item_name:string;base_unit:string;purchase_price:number;sale_price:number;tax_rate:number;tax_status:'taxable'|'exempt'|'under_review';vat_rate:number;table_tax_rate:number;table_tax_amount:number;collection_unit:string;tax_source?:string|null;tax_effective_from?:string|null;discount_limit?:number};
@@ -105,15 +106,13 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const taxBase=Math.max(0,saleBase-manualDiscount-invoiceShare);
   const taxEnabled=!(kind==="sale"&&documentType==="invoice"&&!isTaxInvoice);
   const status=item?.tax_status||'under_review';
-  const legacyRate=status==='under_review'&&Number(item?.vat_rate||0)===0&&Number(item?.table_tax_rate||0)===0?Math.max(0,Number(item?.tax_rate)||0):0;
-  const vatRate=taxEnabled&&status==='taxable'?Math.max(0,Number(item?.vat_rate)||0):taxEnabled?legacyRate:0;
-  const tableRate=taxEnabled&&status==='taxable'?Math.max(0,Number(item?.table_tax_rate)||0):0;
-  const baseQty=qty*(Number(unit?.conversion_factor)||1);
-  const collectionUnit=String(item?.collection_unit||"value").toLowerCase();
-  const baseUnit=String(item?.base_unit||"").toLowerCase();
-  const fixedTaxUnits=collectionUnit==="unit"?baseQty:collectionUnit==="kg"&&/(كجم|كيلو|kg)/i.test(baseUnit)?baseQty:collectionUnit==="liter"&&/(لتر|liter|litre|^l$)/i.test(baseUnit)?baseQty:0;
-  const vatAmount=round2(taxBase*vatRate/100),tableTaxAmount=round2(taxBase*tableRate/100+(taxEnabled&&status==="taxable"?fixedTaxUnits*Math.max(0,Number(item?.table_tax_amount)||0):0));
-  const tax=round2(vatAmount+tableTaxAmount);
+  const taxResult=calculateLineTax({
+   taxBase,quantity:qty,conversionFactor:Number(unit?.conversion_factor)||1,
+   collectionUnit:item?.collection_unit,baseUnit:item?.base_unit,taxStatus:status,
+   vatRate:item?.vat_rate,tableRate:item?.table_tax_rate,
+   fixedTableAmount:item?.table_tax_amount,legacyTaxRate:item?.tax_rate,taxEnabled
+  });
+  const {vatRate,tableRate,vatAmount,tableTaxAmount,totalTax:tax,baseQuantity:baseQty}=taxResult;
   return {base,discount:disc,invoiceShare,tax,vatAmount,tableTaxAmount,vatRate,tableRate,taxStatus:status,total:round2(taxBase+tax),baseQty,unitName:unit?.unit_name||unit?.unit_code||item?.base_unit||"وحدة"};
  });
  const subtotal=round2(lineTotals.reduce((s,l)=>s+l.base,0));
