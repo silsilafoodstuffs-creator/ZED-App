@@ -971,7 +971,7 @@ $function$;
 
 -- Actual production posted-cash trigger body (same guard and posting sequence).
 CREATE OR REPLACE FUNCTION public.erp_supplier_incentive_apply_posted_cash_settlement()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' SET row_security TO 'off' AS $function$$
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' SET row_security TO 'off' AS $function$
 declare v_request public.erp_supplier_incentive_cash_settlements%rowtype;v_allocation_id uuid;v_withholding_entry_id uuid;v_payable_account_id uuid;
 begin
  if new.status is distinct from 'posted' or old.status='posted' then return new; end if;
