@@ -81,7 +81,7 @@ export default function FinancialReportsWorkspace({ report: initialReport = "tri
       const entryIds = allHeaders.map(entry => entry.id);
       for (let offset = 0; offset < entryIds.length; offset += 2500) {
         const idBatch = entryIds.slice(offset, offset + 2500);
-        const requests: Promise<any>[] = [];
+        const requests = [];
         for (let start = 0; start < idBatch.length; start += 250) {
           requests.push(supabase.from("erp_journal_lines").select("id,entry_id,account_id,description,debit,credit,party_id,branch_id").in("entry_id", idBatch.slice(start, start + 250)));
         }
@@ -152,7 +152,7 @@ export default function FinancialReportsWorkspace({ report: initialReport = "tri
       closingDebit: Math.max(0, closingNet), closingCredit: Math.max(0, -closingNet) };
   }), [accounts, accountTotals, accountId]);
 
-  const periodNetProfit = periodLines.reduce((sum, line) => {
+  const periodNetProfit = detailLines.filter(line => (!branchId || line.effectiveBranchId === branchId) && line.date >= fromDate && line.date <= toDate).reduce((sum, line) => {
     if (line.accountType === "revenue") return sum + Number(line.credit) - Number(line.debit);
     if (line.accountType === "expense") return sum - (Number(line.debit) - Number(line.credit));
     return sum;
@@ -212,13 +212,14 @@ export default function FinancialReportsWorkspace({ report: initialReport = "tri
   const columns = report === "trial_balance"
     ? ["الكود", "الحساب", "النوع", "افتتاحي مدين", "افتتاحي دائن", "حركة مدينة", "حركة دائنة", "ختامي مدين", "ختامي دائن"]
     : report === "income_statement" || report === "balance_sheet" ? ["الكود", "الحساب", "التصنيف", "القيمة"]
-    : ["التاريخ", "رقم القيد", "البيان", "الحساب", "الطرف", "مدين", "دائن", "الرصيد الجاري"];
+    : report === "journal" ? ["التاريخ", "رقم القيد", "البيان", "الحساب", "الطرف", "مدين", "دائن"] : ["التاريخ", "رقم القيد", "البيان", "الحساب", "الطرف", "مدين", "دائن", "الرصيد الجاري"];
 
   const exportCsv = () => {
     const data: (string | number)[][] = [columns];
     for (const row of detailRows) {
       if (report === "trial_balance") data.push([row.accountCode || "", row.accountName, row.accountType || "", row.openingDebit || 0, row.openingCredit || 0, row.periodDebit || 0, row.periodCredit || 0, row.closingDebit || 0, row.closingCredit || 0]);
       else if (report === "income_statement" || report === "balance_sheet") data.push([row.accountCode || "", row.accountName, row.accountType || "", row.amount || 0]);
+      else if (report === "journal") data.push([row.date || "", row.entry || "", row.description || "", (row.accountCode || "") + " " + row.accountName, row.partyName || "", row.debit || 0, row.credit || 0]);
       else data.push([row.date || "", row.entry || "", row.description || "", (row.accountCode || "") + " " + row.accountName, row.partyName || "", row.debit || 0, row.credit || 0, row.balance || 0]);
     }
     const csv = data.map(row => row.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(",")).join("\n");
@@ -241,7 +242,7 @@ export default function FinancialReportsWorkspace({ report: initialReport = "tri
     </header>
 
     <div style={{ ...card, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 10 }}>
-      <label style={{ display: "grid", gap: 5, fontSize: 12 }}>نوع التقرير<select value={report} onChange={event => setReport(event.target.value as ReportKind)} style={{ padding: 9, border: "1px solid #d9cce8", borderRadius: 8, background: "#fff" }}>{Object.entries(reportLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label style={{ display: "grid", gap: 5, fontSize: 12 }}>نوع التقرير<select value={report} onChange={event => { setReport(event.target.value as ReportKind); setAccountId(""); setPartyId(""); setCashboxId(""); }} style={{ padding: 9, border: "1px solid #d9cce8", borderRadius: 8, background: "#fff" }}>{Object.entries(reportLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label style={{ display: "grid", gap: 5, fontSize: 12 }}>من تاريخ<input type="date" value={fromDate} onChange={event => setFromDate(event.target.value)} style={{ padding: 8, border: "1px solid #d9cce8", borderRadius: 8 }}/></label>
       <label style={{ display: "grid", gap: 5, fontSize: 12 }}>إلى تاريخ<input type="date" value={toDate} onChange={event => setToDate(event.target.value)} style={{ padding: 8, border: "1px solid #d9cce8", borderRadius: 8 }}/></label>
       <label style={{ display: "grid", gap: 5, fontSize: 12 }}>الفرع<select value={branchId} onChange={event => setBranchId(event.target.value)} style={{ padding: 9, border: "1px solid #d9cce8", borderRadius: 8, background: "#fff" }}><option value="">كل الفروع</option>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.branch_code} — {branch.branch_name}</option>)}</select></label>
@@ -273,7 +274,7 @@ export default function FinancialReportsWorkspace({ report: initialReport = "tri
           {loading && <tr><td colSpan={columns.length} style={td}>جارٍ تحميل البيانات من دفتر الأستاذ...</td></tr>}
           {!loading && report === "trial_balance" && detailRows.map(row => <tr key={row.key}><td style={td}>{row.accountCode}</td><td style={td}>{row.accountName}</td><td style={td}>{row.accountType}</td><td style={td}>{money(row.openingDebit || 0)}</td><td style={td}>{money(row.openingCredit || 0)}</td><td style={td}>{money(row.periodDebit || 0)}</td><td style={td}>{money(row.periodCredit || 0)}</td><td style={td}>{money(row.closingDebit || 0)}</td><td style={td}>{money(row.closingCredit || 0)}</td></tr>)}
           {!loading && (report === "income_statement" || report === "balance_sheet") && detailRows.map(row => <tr key={row.key}><td style={td}>{row.accountCode || "—"}</td><td style={td}>{row.accountName}</td><td style={td}>{row.accountType === "asset" ? "أصول" : row.accountType === "liability" ? "التزامات" : row.accountType === "equity" ? "حقوق ملكية" : row.accountType === "revenue" ? "إيرادات" : "مصروفات"}</td><td style={td}>{money(row.amount || 0)}</td></tr>)}
-          {!loading && !["trial_balance", "income_statement", "balance_sheet"].includes(report) && detailRows.map(row => <tr key={row.key}><td style={td}>{row.date}</td><td style={td}>{row.entry}</td><td style={td}>{row.description}</td><td style={td}>{row.accountCode} — {row.accountName}</td><td style={td}>{row.partyName}</td><td style={td}>{money(row.debit || 0)}</td><td style={td}>{money(row.credit || 0)}</td><td style={td}>{money(row.balance || 0)}</td></tr>)}
+          {!loading && !["trial_balance", "income_statement", "balance_sheet"].includes(report) && detailRows.map(row => <tr key={row.key}><td style={td}>{row.date}</td><td style={td}>{row.entry}</td><td style={td}>{row.description}</td><td style={td}>{row.accountCode} — {row.accountName}</td><td style={td}>{row.partyName}</td><td style={td}>{money(row.debit || 0)}</td><td style={td}>{money(row.credit || 0)}</td>{report !== "journal" && <td style={td}>{money(row.balance || 0)}</td>}</tr>)}
           {!loading && !needsSelection && detailRows.length === 0 && <tr><td colSpan={columns.length} style={td}>لا توجد قيود مرحلة تطابق نطاق التقرير المحدد.</td></tr>}
           {!loading && report === "trial_balance" && detailRows.length > 0 && <tr><th style={th} colSpan={3}>الإجمالي</th><th style={th}>{money(detailRows.reduce((sum, row) => sum + Number(row.openingDebit || 0), 0))}</th><th style={th}>{money(detailRows.reduce((sum, row) => sum + Number(row.openingCredit || 0), 0))}</th><th style={th}>{money(detailRows.reduce((sum, row) => sum + Number(row.periodDebit || 0), 0))}</th><th style={th}>{money(detailRows.reduce((sum, row) => sum + Number(row.periodCredit || 0), 0))}</th><th style={th}>{money(detailRows.reduce((sum, row) => sum + Number(row.closingDebit || 0), 0))}</th><th style={th}>{money(detailRows.reduce((sum, row) => sum + Number(row.closingCredit || 0), 0))}</th></tr>}
         </tbody>
