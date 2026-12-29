@@ -232,15 +232,28 @@ test("supplier incentive collection creates a draft receipt voucher and waits fo
 
   await openIncentives(page);
   await page.getByRole("button", { name: "التسويات", exact: true }).click();
-  const row = page.getByRole("row").filter({ hasText: "مورد اختبار التسوية" });
+  let row = page.getByRole("row").filter({ hasText: "مورد اختبار التسوية" });
   await row.locator('input[type="number"]').nth(0).fill("25");
   await row.locator('input[type="number"]').nth(1).fill("5");
   await row.getByLabel("رقم شهادة الخصم").fill("WHT-QA-2026-001");
   await row.getByLabel("تاريخ شهادة الخصم").fill("2026-12-28");
   await row.getByLabel("حساب الضريبة المستحقة").selectOption(withholdingAccountId);
-  const createReceiptButton = row.getByRole("button", { name: "إنشاء سند قبض" });
+  let createReceiptButton = row.getByRole("button", { name: "إنشاء سند قبض" });
   await createReceiptButton.click();
   await expect(page.getByRole("alert")).toContainText("temporary network failure");
+
+  // Simulate the exact recovery path: reload after the server/network error,
+  // restore the same request payload, and require the persisted key to be reused.
+  await page.reload();
+  await openIncentives(page);
+  await page.getByRole("button", { name: "التسويات", exact: true }).click();
+  row = page.getByRole("row").filter({ hasText: "مورد اختبار التسوية" });
+  await row.locator('input[type="number"]').nth(0).fill("25");
+  await row.locator('input[type="number"]').nth(1).fill("5");
+  await row.getByLabel("رقم شهادة الخصم").fill("WHT-QA-2026-001");
+  await row.getByLabel("تاريخ شهادة الخصم").fill("2026-12-28");
+  await row.getByLabel("حساب الضريبة المستحقة").selectOption(withholdingAccountId);
+  createReceiptButton = row.getByRole("button", { name: "إنشاء سند قبض" });
   await createReceiptButton.click();
 
   await expect(page.locator('p[role="status"]')).toContainText("سند قبض");
