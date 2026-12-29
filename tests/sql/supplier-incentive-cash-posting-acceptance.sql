@@ -1,6 +1,9 @@
 \set ON_ERROR_STOP on
 BEGIN;
 
+CREATE ROLE anon;
+CREATE ROLE authenticated;
+
 -- Isolated PostgreSQL integration fixture for the actual supplier-incentive
 -- posted-cash-settlement trigger copied from the production migration.
 CREATE SCHEMA auth;
