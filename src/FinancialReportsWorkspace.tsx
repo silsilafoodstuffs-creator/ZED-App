@@ -41,7 +41,7 @@ export default function FinancialReportsWorkspace({ report: initialReport = "tri
   const [warning, setWarning] = useState("");
   const [loadedAt, setLoadedAt] = useState("");
 
-  useEffect(() => { setReport(initialReport); }, [initialReport]);
+  useEffect(() => { setReport(initialReport); setAccountId(""); setPartyId(""); setCashboxId(""); }, [initialReport]);
 
   const load = async () => {
     if (!supabase || !companyId) {
