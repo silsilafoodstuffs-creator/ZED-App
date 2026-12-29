@@ -69,7 +69,7 @@ test("financial account mapping screen reviews cashboxes, operational links and 
 
   await expect(page.getByRole("heading", { name: "الربط المحاسبي" })).toBeVisible();
   await expect(page.getByText("الخزينة الرئيسية", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("فرع القاهرة")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "فرع القاهرة" }).first()).toBeVisible();
   await expect(page.getByText("CHK-01")).toBeVisible();
   await expect(page.getByText("حساب العملاء (المدينون)")).toBeVisible();
   await expect(page.getByText("11301 — العملاء")).toBeVisible();
