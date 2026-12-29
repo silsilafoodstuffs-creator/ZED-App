@@ -21,7 +21,7 @@ const checks = [
   ["cash receipt allocates the cash plus withholding amount only after voucher posting", /v_request\.amount\+v_request\.withholding_amount/.test(posting) && /new\.status is distinct from 'posted'/.test(posting)],
   ["browser uses SHA-256 and company/user-scoped session storage for retries", ui.includes("crypto.subtle.digest(\"SHA-256\"") && ui.includes("sessionStorage") && ui.includes("\${companyId}:\${userId}")],
   ["browser only offers the dedicated 11502 debit asset account", /accounts\.filter\(ac=>ac\.account_code==="11502"&&ac\.account_type==="asset"&&ac\.normal_balance==="debit"\)/.test(ui)],
-  ["browser E2E verifies the retry survives a full page reload", /await page\.reload\(\);[\s\S]*expect\(cashCalls\[1\]\.p_idempotency_key\)\.toBe\(cashCalls\[0\]\.p_idempotency_key\)/.test(e2e)]
+  ["browser E2E verifies the retry survives a full page reload", /await page\.reload\(\);[\s\S]*expect\(cashCalls\[1\]\.p_idempotency_key\)\.toBe\(cashCalls\[0\]\.p_idempotency_key\)/.test(e2e)],
   ["isolated cash-posting SQL test covers actual withholding journal and allocation flow", postingAcceptance.includes("erp_supplier_incentive_apply_posted_cash_settlement") && postingAcceptance.includes("supplier_incentive_wht") && postingAcceptance.includes("v_request.amount+v_request.withholding_amount") && postingAcceptance.includes("PASS: net cash receipt 90")],
   ["isolated cash-posting SQL test covers no-premature-allocation, idempotency and supplier mismatch", postingAcceptance.includes("no allocation or tax journal before posting") && postingAcceptance.includes("repeated posted update is idempotent") && postingAcceptance.includes("supplier mismatch rejected without allocation")]
 ];
