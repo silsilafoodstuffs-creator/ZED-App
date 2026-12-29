@@ -249,6 +249,15 @@ test("supplier incentive collection creates a draft receipt voucher and waits fo
   // Simulate the exact recovery path: reload after the server/network error,
   // restore the same request payload, and require the persisted key to be reused.
   await page.reload();
+  // A full reload may restore either the existing workspace session or the
+  // login screen; wait for the app shell and re-authenticate only if required.
+  await page.waitForFunction(() => Boolean(document.querySelector(".topbar, .login-form")), null, { timeout: 10000 });
+  if (await page.locator(".login-form").isVisible()) {
+    await page.locator('.login-form input[autocomplete="username"]').fill("attymanatty@gmail.com");
+    await page.locator('.login-form input[type="password"]').fill("Test-Password-123!");
+    await page.getByRole("button", { name: "تسجيل الدخول" }).click();
+  }
+  await expect(page.locator(".topbar")).toBeVisible();
   await openIncentives(page);
   await page.getByRole("button", { name: "التسويات", exact: true }).click();
   row = page.getByRole("row").filter({ hasText: "مورد اختبار التسوية" });
