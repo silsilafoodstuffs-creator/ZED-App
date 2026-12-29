@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { RefreshCw, Link2, AlertTriangle, CheckCircle2, Plus, Pencil, Save, X } from "lucide-react";
+import { RefreshCw, AlertTriangle, CheckCircle2, Plus, Pencil } from "lucide-react";
 import { supabase } from "./supabase";
 import EditDrawer from "./EditDrawer";
 
@@ -62,7 +62,6 @@ export default function FinancialAccountMappingWorkspace(){
  const byId=(id:string|null|undefined)=>accounts.find(a=>a.id===id);
  const cashboxRows=useMemo(()=>cashboxes.filter(c=>[c.cashbox_code,c.cashbox_name,c.bank_name||"",c.is_bank_account?"بنك":"خزينة"].join(" ").toLowerCase().includes(query.trim().toLowerCase())),[cashboxes,query]);
  const cashboxHealth=(c:Cashbox)=>{const a=byId(c.account_id);return !c.account_id?"ناقص الربط":!a?"الحساب غير موجود":!a.is_active?"الحساب غير نشط":!a.is_postable?"الحساب غير قابل للترحيل":"سليم";};
- const mappingIssues=fields.filter(f=>f.required&&!draft[f.key]).length+fields.filter(f=>{const id=draft[f.key] as string|null|undefined;const a=byId(id);return Boolean(id)&&(!a||!a.is_active||!a.is_postable);}).length;
  const beginMapping=()=>{setDraft(mapping?{...mapping}:{ });setDrawer("mapping");setError("");};
  const saveMapping=async():Promise<boolean>=>{
   if(!supabase||!companyId||!canEdit){setError("لا تملك صلاحية تعديل الربط.");return false;}
