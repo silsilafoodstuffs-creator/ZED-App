@@ -12,6 +12,7 @@
 - Live item counts at audit time: **1,776 total; 1,776 linked to a tax class; 0 unlinked**.
 - Active tax classes: **13**.
 - Category-to-tax mappings: **315**.
+- Item status distribution: **1,193 taxable; 578 exempt; 5 under review**. The five under-review items are linked to a class but remain explicitly flagged for legal/product-description review; they are not counted as confirmed taxable or exempt.
 
 ## Tax-class table columns
 
