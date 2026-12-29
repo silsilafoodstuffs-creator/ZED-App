@@ -185,7 +185,7 @@ export default function FinancialReportsWorkspace({ report: initialReport = "tri
       const rows = accounts.filter(account => ["asset", "liability", "equity"].includes(account.account_type) && (!accountId || account.id === accountId))
         .map(account => ({ key: account.id, accountCode: account.account_code, accountName: account.account_name, accountType: account.account_type, amount: totals.get(account.id) || 0 }))
         .filter(row => row.amount !== 0);
-      if (!accountId) rows.push({ key: "period-result", accountName: "نتيجة الفترة المحددة", accountType: "equity", amount: periodNetProfit });
+      if (!accountId) rows.push({ key: "period-result", accountCode: "", accountName: "نتيجة الفترة المحددة", accountType: "equity", amount: periodNetProfit });
       return rows;
     }
     const openingNet = source === periodLines ? openingLines.reduce((sum, line) => sum + Number(line.debit) - Number(line.credit), 0) : 0;
