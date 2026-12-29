@@ -30,6 +30,7 @@ CREATE TABLE public.erp_cash_movements(id uuid PRIMARY KEY DEFAULT gen_random_uu
 CREATE TABLE public.erp_cash_vouchers(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),company_id uuid NOT NULL,branch_id uuid,voucher_number text NOT NULL,voucher_date date NOT NULL,voucher_type text NOT NULL,source_cashbox_id uuid NOT NULL,destination_cashbox_id uuid,counter_account_id uuid,party_id uuid,amount numeric NOT NULL,description text NOT NULL,status text NOT NULL,journal_entry_id uuid,created_by uuid,posted_by uuid,posted_at timestamptz,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE public.erp_sales_documents(id uuid PRIMARY KEY,company_id uuid NOT NULL,customer_id uuid,grand_total numeric NOT NULL,paid_total numeric NOT NULL DEFAULT 0,status text NOT NULL,document_type text NOT NULL,document_date date NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE public.erp_cash_voucher_invoice_allocations(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),company_id uuid NOT NULL,cash_voucher_id uuid NOT NULL,sales_document_id uuid NOT NULL,allocated_amount numeric NOT NULL,UNIQUE(cash_voucher_id,sales_document_id));
+CREATE TABLE public.erp_supplier_adjustment_documents(id uuid PRIMARY KEY,company_id uuid NOT NULL,supplier_id uuid NOT NULL,document_kind text NOT NULL,status text NOT NULL);
 CREATE TABLE public.erp_supplier_incentive_settlement_allocations(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),company_id uuid NOT NULL,accrual_id uuid NOT NULL,adjustment_document_id uuid,allocated_amount numeric NOT NULL,idempotency_key text NOT NULL UNIQUE,allocated_by uuid,allocated_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE public.erp_supplier_incentive_cash_settlements(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),company_id uuid NOT NULL,accrual_id uuid NOT NULL,cash_movement_id uuid,cash_voucher_id uuid NOT NULL,amount numeric NOT NULL,idempotency_key text NOT NULL,withholding_amount numeric NOT NULL DEFAULT 0,withholding_certificate_number text,withholding_certificate_date date,withholding_account_id uuid,withholding_journal_entry_id uuid,status text NOT NULL DEFAULT 'pending',allocation_id uuid,created_by uuid,settled_at timestamptz,UNIQUE(company_id,idempotency_key));
 
@@ -594,169 +595,379 @@ CREATE TRIGGER qa_cash_movement_link_guard BEFORE UPDATE ON public.erp_cash_move
 
 -- Exact production RPC: approve program.
 CREATE OR REPLACE FUNCTION public.erp_supplier_incentive_approve_program(p_program_id uuid)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$$
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare v_company_id uuid;
 begin
- if auth.uid() is null then raise exception 'يجب تسجيل الدخول' using errcode='42501'; end if;
- select company_id into v_company_id from public.erp_supplier_incentive_programs where id=p_program_id for update;
- if v_company_id is null then raise exception 'برنامج الحوافز غير موجود'; end if;
- if not public.erp_user_has_company_role(v_company_id,array['owner','admin']::text[]) then raise exception 'اعتماد برامج الحوافز متاح للمالك أو مدير النظام فقط' using errcode='42501'; end if;
- update public.erp_supplier_incentive_programs set status='active',approved_by=auth.uid(),approved_at=now(),updated_at=now() where id=p_program_id and status='draft';
- if not found then raise exception 'يمكن اعتماد البرامج التي ما زالت في حالة مسودة فقط'; end if;
- insert into public.erp_supplier_incentive_approvals(company_id,entity_kind,entity_id,action,actor_user_id) values(v_company_id,'program',p_program_id,'approved',auth.uid());
-end $$;
+  if auth.uid() is null then raise exception 'يجب تسجيل الدخول' using errcode='42501'; end if;
+  select company_id into v_company_id from public.erp_supplier_incentive_programs where id=p_program_id for update;
+  if v_company_id is null then raise exception 'برنامج الحوافز غير موجود'; end if;
+  if not public.erp_user_has_company_role(v_company_id,array['owner','admin']::text[]) then
+    raise exception 'اعتماد برامج الحوافز متاح للمالك أو مدير النظام فقط' using errcode='42501';
+  end if;
+  update public.erp_supplier_incentive_programs
+    set status='active',approved_by=auth.uid(),approved_at=now(),updated_at=now()
+    where id=p_program_id and status='draft';
+  if not found then raise exception 'يمكن اعتماد البرامج التي ما زالت في حالة مسودة فقط'; end if;
+  insert into public.erp_supplier_incentive_approvals(company_id,entity_kind,entity_id,action,actor_user_id)
+    values(v_company_id,'program',p_program_id,'approved',auth.uid());
+end;
+$function$;
 
--- Exact production RPC: accrue from posted purchase document.
 CREATE OR REPLACE FUNCTION public.erp_supplier_incentive_accrue_purchase(p_document_id uuid)
-RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$$
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare
- v_doc public.erp_purchase_documents%rowtype; v_program record;
- v_base numeric(18,2); v_qty numeric(18,4); v_period_base numeric(18,2); v_period_qty numeric(18,4);
- v_previous_reward numeric(18,2); v_rate numeric(18,6); v_total_reward numeric(18,2); v_reward numeric(18,2);
- v_period_start date; v_period_end date; v_inserted integer:=0; v_rows integer;
+  v_doc public.erp_purchase_documents%rowtype;
+  v_program record;
+  v_base numeric(18,2);
+  v_qty numeric(18,4);
+  v_period_base numeric(18,2);
+  v_period_qty numeric(18,4);
+  v_previous_reward numeric(18,2);
+  v_rate numeric(18,6);
+  v_total_reward numeric(18,2);
+  v_reward numeric(18,2);
+  v_period_start date;
+  v_period_end date;
+  v_inserted integer := 0;
+  v_rows integer;
 begin
- if auth.uid() is null then raise exception 'يجب تسجيل الدخول' using errcode='42501'; end if;
- select * into v_doc from public.erp_purchase_documents where id=p_document_id;
- if not found then raise exception 'مستند المشتريات غير موجود'; end if;
- if not public.erp_user_has_company_role(v_doc.company_id,array['owner','admin','manager','accountant']::text[]) then raise exception 'ليست لديك صلاحية احتساب حوافز الموردين' using errcode='42501'; end if;
- if v_doc.status<>'posted' or v_doc.document_type not in ('receipt','invoice') then raise exception 'يتم احتساب الحوافز من مستند استلام أو فاتورة مشتريات مرحلة فقط'; end if;
- for v_program in
-  select p.* from public.erp_supplier_incentive_programs p
-  where p.company_id=v_doc.company_id and p.status='active' and v_doc.document_date between p.starts_on and p.ends_on and p.reward_timing='deferred'
-  and (not exists(select 1 from public.erp_supplier_incentive_scopes s where s.program_id=p.id and s.company_id=p.company_id)
-   or exists(select 1 from public.erp_purchase_lines l join public.erp_items i on i.id=l.item_id left join public.erp_item_categories c on c.id=i.category_id
-    where l.document_id=v_doc.id and exists(select 1 from public.erp_supplier_incentive_scopes s where s.program_id=p.id and s.company_id=p.company_id
-     and (s.supplier_id=v_doc.supplier_id or s.item_id=l.item_id or s.category_id=i.category_id or s.activity_code=c.activity_code))))
- loop
-  select coalesce(sum(greatest(round(l.quantity*l.unit_price,2)-l.discount_amount,0)),0),coalesce(sum(l.quantity),0)
-  into v_base,v_qty from public.erp_purchase_lines l join public.erp_items i on i.id=l.item_id left join public.erp_item_categories c on c.id=i.category_id
-  where l.document_id=v_doc.id and (not exists(select 1 from public.erp_supplier_incentive_scopes s where s.program_id=v_program.id and s.company_id=v_doc.company_id)
-   or exists(select 1 from public.erp_supplier_incentive_scopes s where s.program_id=v_program.id and s.company_id=v_doc.company_id
-    and (s.supplier_id=v_doc.supplier_id or s.item_id=l.item_id or s.category_id=i.category_id or s.activity_code=c.activity_code)));
-  if v_base<=0 and v_qty<=0 then continue; end if;
-  v_period_start:=case v_program.period_kind when 'monthly' then date_trunc('month',v_doc.document_date)::date when 'quarterly' then date_trunc('quarter',v_doc.document_date)::date when 'annual' then date_trunc('year',v_doc.document_date)::date else v_doc.document_date end;
-  v_period_end:=case v_program.period_kind when 'monthly' then (v_period_start+interval '1 month - 1 day')::date when 'quarterly' then (v_period_start+interval '3 months - 1 day')::date when 'annual' then (v_period_start+interval '1 year - 1 day')::date else v_doc.document_date end;
-  perform pg_advisory_xact_lock(hashtextextended(v_program.id::text||':'||v_doc.supplier_id::text||':'||v_period_start::text,0));
-  if v_program.period_kind='per_document' then v_period_base:=v_base;v_period_qty:=v_qty;v_previous_reward:=0;
-  else
-   select coalesce(sum(a.eligible_base),0),coalesce(sum(a.eligible_quantity),0),coalesce(sum(case when v_program.calculation_method='fixed_per_invoice' then 0 else a.accrued_amount end),0)
-   into v_period_base,v_period_qty,v_previous_reward from public.erp_supplier_incentive_accruals a
-   where a.company_id=v_doc.company_id and a.program_id=v_program.id and a.supplier_id=v_doc.supplier_id and a.period_start=v_period_start
-    and a.source_kind='purchase_document' and a.source_document_id is distinct from v_doc.id and a.status<>'reversed';
-   v_period_base:=v_period_base+v_base;v_period_qty:=v_period_qty+v_qty;
+  if auth.uid() is null then raise exception 'يجب تسجيل الدخول' using errcode='42501'; end if;
+  select * into v_doc from public.erp_purchase_documents where id=p_document_id;
+  if not found then raise exception 'مستند المشتريات غير موجود'; end if;
+  if not public.erp_user_has_company_role(v_doc.company_id,array['owner','admin','manager','accountant']::text[]) then
+    raise exception 'ليست لديك صلاحية احتساب حوافز الموردين' using errcode='42501';
   end if;
-  select coalesce((select x.reward_rate from public.erp_supplier_incentive_tiers x where x.program_id=v_program.id and x.company_id=v_doc.company_id
-   and ((v_program.tier_basis='net_value' and v_period_base>=x.minimum_value and (x.maximum_value is null or v_period_base<x.maximum_value))
-    or (v_program.tier_basis='quantity' and v_period_qty>=x.minimum_value and (x.maximum_value is null or v_period_qty<x.maximum_value))
-   ) order by x.minimum_value desc limit 1),v_program.default_rate) into v_rate;
-  v_total_reward:=case v_program.calculation_method when 'percent_of_net' then round(v_period_base*v_rate/100,2) when 'amount_per_unit' then round(v_period_qty*v_rate,2) when 'fixed_per_invoice' then round(v_rate,2) else 0 end;
-  if v_program.maximum_reward is not null then v_total_reward:=least(v_total_reward,v_program.maximum_reward); end if;
-  if v_program.calculation_method='fixed_per_invoice' then v_reward:=v_total_reward; else v_reward:=greatest(v_total_reward-v_previous_reward,0); end if;
-  if v_reward<=0 then continue; end if;
-  insert into public.erp_supplier_incentive_accruals(company_id,program_id,supplier_id,source_kind,source_document_id,source_reference,idempotency_key,period_start,period_end,eligible_base,eligible_quantity,applied_rate,accrued_amount,status,notes)
-  values(v_doc.company_id,v_program.id,v_doc.supplier_id,'purchase_document',v_doc.id,v_doc.document_number,'purchase:'||v_program.id::text||':'||v_doc.id::text,
-   v_period_start,v_period_end,v_base,v_qty,v_rate,v_reward,'estimated',
-   case when v_program.period_kind='per_document' then 'احتساب من مستند مشتريات مرحّل؛ لا يشمل ضريبة القيمة المضافة' else 'احتساب تراكمي للفترة؛ المبلغ هو فرق الاستحقاق بعد خصم ما سبق تسجيله للفترة؛ لا يشمل ضريبة القيمة المضافة' end) on conflict do nothing;
-  get diagnostics v_rows=row_count;v_inserted:=v_inserted+v_rows;
- end loop;
- return v_inserted;
-end $$;
+  if v_doc.status <> 'posted' or v_doc.document_type not in ('receipt','invoice') then
+    raise exception 'يتم احتساب الحوافز من مستند استلام أو فاتورة مشتريات مرحلة فقط';
+  end if;
 
--- Exact production RPC: confirm accrual.
+  for v_program in
+    select p.* from public.erp_supplier_incentive_programs p
+    where p.company_id=v_doc.company_id and p.status='active'
+      and v_doc.document_date between p.starts_on and p.ends_on
+      and p.reward_timing='deferred'
+      and (
+        not exists(select 1 from public.erp_supplier_incentive_scopes s where s.program_id=p.id and s.company_id=p.company_id)
+        or exists(
+          select 1
+          from public.erp_purchase_lines l
+          join public.erp_items i on i.id=l.item_id
+          left join public.erp_item_categories c on c.id=i.category_id
+          where l.document_id=v_doc.id
+            and exists(
+              select 1 from public.erp_supplier_incentive_scopes s
+              where s.program_id=p.id and s.company_id=p.company_id
+                and (s.supplier_id=v_doc.supplier_id or s.item_id=l.item_id
+                  or s.category_id=i.category_id or s.activity_code=c.activity_code)
+            )
+        )
+      )
+  loop
+    select
+      coalesce(sum(greatest(round(l.quantity*l.unit_price,2)-l.discount_amount,0)),0),
+      coalesce(sum(l.quantity),0)
+    into v_base,v_qty
+    from public.erp_purchase_lines l
+    join public.erp_items i on i.id=l.item_id
+    left join public.erp_item_categories c on c.id=i.category_id
+    where l.document_id=v_doc.id
+      and (
+        not exists(select 1 from public.erp_supplier_incentive_scopes s where s.program_id=v_program.id and s.company_id=v_doc.company_id)
+        or exists(
+          select 1 from public.erp_supplier_incentive_scopes s
+          where s.program_id=v_program.id and s.company_id=v_doc.company_id
+            and (s.supplier_id=v_doc.supplier_id or s.item_id=l.item_id
+              or s.category_id=i.category_id or s.activity_code=c.activity_code)
+        )
+      );
+    if v_base <= 0 and v_qty <= 0 then continue; end if;
+
+    v_period_start := case v_program.period_kind
+      when 'monthly' then date_trunc('month',v_doc.document_date)::date
+      when 'quarterly' then date_trunc('quarter',v_doc.document_date)::date
+      when 'annual' then date_trunc('year',v_doc.document_date)::date
+      else v_doc.document_date end;
+    v_period_end := case v_program.period_kind
+      when 'monthly' then (v_period_start + interval '1 month - 1 day')::date
+      when 'quarterly' then (v_period_start + interval '3 months - 1 day')::date
+      when 'annual' then (v_period_start + interval '1 year - 1 day')::date
+      else v_doc.document_date end;
+
+    -- Serialize this supplier/program/period so two simultaneous invoices cannot cross a tier twice.
+    perform pg_advisory_xact_lock(hashtextextended(
+      v_program.id::text||':'||v_doc.supplier_id::text||':'||v_period_start::text,0
+    ));
+
+    if v_program.period_kind='per_document' then
+      v_period_base:=v_base;
+      v_period_qty:=v_qty;
+      v_previous_reward:=0;
+    else
+      select coalesce(sum(a.eligible_base),0),coalesce(sum(a.eligible_quantity),0),
+             coalesce(sum(case when v_program.calculation_method='fixed_per_invoice' then 0 else a.accrued_amount end),0)
+      into v_period_base,v_period_qty,v_previous_reward
+      from public.erp_supplier_incentive_accruals a
+      where a.company_id=v_doc.company_id and a.program_id=v_program.id
+        and a.supplier_id=v_doc.supplier_id and a.period_start=v_period_start
+        and a.source_kind='purchase_document' and a.source_document_id is distinct from v_doc.id
+        and a.status<>'reversed';
+      v_period_base:=v_period_base+v_base;
+      v_period_qty:=v_period_qty+v_qty;
+    end if;
+
+    select coalesce((
+      select x.reward_rate from public.erp_supplier_incentive_tiers x
+      where x.program_id=v_program.id and x.company_id=v_doc.company_id
+        and ((v_program.tier_basis='net_value' and v_period_base>=x.minimum_value
+              and (x.maximum_value is null or v_period_base<x.maximum_value))
+          or (v_program.tier_basis='quantity' and v_period_qty>=x.minimum_value
+              and (x.maximum_value is null or v_period_qty<x.maximum_value)))
+      order by x.minimum_value desc limit 1
+    ),v_program.default_rate) into v_rate;
+
+    v_total_reward := case v_program.calculation_method
+      when 'percent_of_net' then round(v_period_base*v_rate/100,2)
+      when 'amount_per_unit' then round(v_period_qty*v_rate,2)
+      when 'fixed_per_invoice' then round(v_rate,2)
+      else 0 end;
+    if v_program.maximum_reward is not null then
+      v_total_reward:=least(v_total_reward,v_program.maximum_reward);
+    end if;
+
+    if v_program.calculation_method='fixed_per_invoice' then
+      v_reward:=v_total_reward;
+    else
+      v_reward:=greatest(v_total_reward-v_previous_reward,0);
+    end if;
+    if v_reward<=0 then continue; end if;
+
+    insert into public.erp_supplier_incentive_accruals(
+      company_id,program_id,supplier_id,source_kind,source_document_id,source_reference,idempotency_key,
+      period_start,period_end,eligible_base,eligible_quantity,applied_rate,accrued_amount,status,notes
+    ) values (
+      v_doc.company_id,v_program.id,v_doc.supplier_id,'purchase_document',v_doc.id,v_doc.document_number,
+      'purchase:'||v_program.id::text||':'||v_doc.id::text,
+      v_period_start,v_period_end,v_base,v_qty,v_rate,v_reward,'estimated',
+      case when v_program.period_kind='per_document'
+        then 'احتساب من مستند مشتريات مرحّل؛ لا يشمل ضريبة القيمة المضافة'
+        else 'احتساب تراكمي للفترة؛ المبلغ هو فرق الاستحقاق بعد خصم ما سبق تسجيله للفترة؛ لا يشمل ضريبة القيمة المضافة' end
+    ) on conflict do nothing;
+    get diagnostics v_rows = row_count;
+    v_inserted := v_inserted + v_rows;
+  end loop;
+  return v_inserted;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.erp_supplier_incentive_confirm_accrual(p_accrual_id uuid)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$$
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare v_company_id uuid;
 begin
- if auth.uid() is null then raise exception 'يجب تسجيل الدخول' using errcode='42501'; end if;
- select company_id into v_company_id from public.erp_supplier_incentive_accruals where id=p_accrual_id for update;
- if v_company_id is null then raise exception 'الاستحقاق غير موجود'; end if;
- if not public.erp_user_has_company_role(v_company_id,array['owner','admin','manager','accountant']::text[]) then raise exception 'ليست لديك صلاحية اعتماد الاستحقاق' using errcode='42501'; end if;
- update public.erp_supplier_incentive_accruals set status='confirmed',confirmed_by=auth.uid(),confirmed_at=now(),updated_at=now() where id=p_accrual_id and status='estimated';
- if not found then raise exception 'لا يمكن اعتماد هذا الاستحقاق؛ يجب أن يكون تقديريًا'; end if;
- insert into public.erp_supplier_incentive_approvals(company_id,entity_kind,entity_id,action,actor_user_id) values(v_company_id,'accrual',p_accrual_id,'approved',auth.uid());
-end $$;
-
--- Exact production RPC: settlement allocation.
-CREATE OR REPLACE FUNCTION public.erp_supplier_incentive_allocate_settlement(p_accrual_id uuid,p_amount numeric,p_idempotency_key text,p_adjustment_document_id uuid DEFAULT NULL)
-RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$$
-declare v_accrual public.erp_supplier_incentive_accruals%rowtype;v_allocation_id uuid;
-begin
- if auth.uid() is null then raise exception 'يجب تسجيل الدخول' using errcode='42501'; end if;
- if p_amount is null or p_amount<=0 then raise exception 'قيمة التسوية يجب أن تكون أكبر من صفر'; end if;
- if nullif(btrim(p_idempotency_key),'') is null then raise exception 'مفتاح منع التكرار مطلوب'; end if;
- select * into v_accrual from public.erp_supplier_incentive_accruals where id=p_accrual_id for update;
- if not found then raise exception 'الاستحقاق غير موجود'; end if;
- if not public.erp_user_has_company_role(v_accrual.company_id,array['owner','admin','manager','accountant']::text[]) then raise exception 'ليست لديك صلاحية تسوية الاستحقاق' using errcode='42501'; end if;
- if v_accrual.status not in ('confirmed','partially_settled') then raise exception 'يجب اعتماد الاستحقاق قبل التسوية'; end if;
- if p_adjustment_document_id is not null then raise exception 'fixture excludes adjustment documents'; end if;
- if p_amount>v_accrual.accrued_amount-v_accrual.settled_amount then raise exception 'قيمة التسوية أكبر من الرصيد المستحق'; end if;
- insert into public.erp_supplier_incentive_settlement_allocations(company_id,accrual_id,adjustment_document_id,allocated_amount,idempotency_key,allocated_by)
- values(v_accrual.company_id,v_accrual.id,p_adjustment_document_id,p_amount,p_idempotency_key,auth.uid()) returning id into v_allocation_id;
- update public.erp_supplier_incentive_accruals set settled_amount=settled_amount+p_amount,status=case when settled_amount+p_amount>=accrued_amount then 'settled' else 'partially_settled' end,updated_at=now() where id=v_accrual.id;
- return v_allocation_id;
-exception when unique_violation then raise exception 'مفتاح التسوية مستخدم من قبل؛ تم منع التكرار';
-end $$;
-
--- Exact production RPC: create cash settlement with certificate data.
-CREATE OR REPLACE FUNCTION public.erp_supplier_incentive_create_cash_settlement_with_withholding(
- p_accrual_id uuid,p_cashbox_id uuid,p_amount numeric,p_movement_date date,p_idempotency_key text,p_description text,
- p_withholding_amount numeric,p_withholding_certificate_number text,p_withholding_certificate_date date,p_withholding_account_id uuid
-) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' SET row_security TO 'off' AS $function$$
-declare v_accrual public.erp_supplier_incentive_accruals%rowtype;v_cashbox public.erp_cashboxes%rowtype;v_supplier_name text;
- v_payable_account_id uuid;v_movement_id uuid;v_voucher_id uuid;v_existing_settlement public.erp_supplier_incentive_cash_settlements%rowtype;
- v_existing_voucher public.erp_cash_vouchers%rowtype;v_withholding_amount numeric(18,2);
-begin
- if auth.uid() is null then raise exception 'يجب تسجيل الدخول' using errcode='42501'; end if;
- select * into v_accrual from public.erp_supplier_incentive_accruals where id=p_accrual_id for update;
- if not found then raise exception 'الاستحقاق غير موجود'; end if;
- if not public.erp_user_has_company_role(v_accrual.company_id,array['owner','admin','manager','accountant']::text[]) then raise exception 'ليست لديك صلاحية تسجيل تحصيل حافز المورد' using errcode='42501'; end if;
- v_withholding_amount:=coalesce(p_withholding_amount,0);
- if p_amount is null or p_amount<=0 or v_withholding_amount<0 then raise exception 'قيمة التحصيل النقدي أو الضريبة المستقطعة غير صحيحة'; end if;
- if nullif(btrim(p_idempotency_key),'') is null then raise exception 'مفتاح منع التكرار مطلوب'; end if;
- select * into v_existing_settlement from public.erp_supplier_incentive_cash_settlements where company_id=v_accrual.company_id and idempotency_key=p_idempotency_key;
- if found then
-  select * into v_existing_voucher from public.erp_cash_vouchers where id=v_existing_settlement.cash_voucher_id and company_id=v_accrual.company_id;
-  if not found then raise exception 'مفتاح منع التكرار مرتبط بسند قبض غير موجود؛ يلزم فحص الربط المحاسبي'; end if;
-  if v_existing_settlement.accrual_id is distinct from p_accrual_id or v_existing_settlement.amount is distinct from p_amount
-   or v_existing_settlement.withholding_amount is distinct from v_withholding_amount
-   or v_existing_settlement.withholding_certificate_number is distinct from nullif(btrim(p_withholding_certificate_number),'')
-   or v_existing_settlement.withholding_certificate_date is distinct from p_withholding_certificate_date
-   or v_existing_settlement.withholding_account_id is distinct from p_withholding_account_id
-   or v_existing_voucher.voucher_date is distinct from p_movement_date or v_existing_voucher.amount is distinct from p_amount
-   or v_existing_voucher.voucher_type is distinct from 'receipt' or v_existing_voucher.party_id is distinct from v_accrual.supplier_id
-   or coalesce(v_existing_voucher.source_cashbox_id,v_existing_voucher.destination_cashbox_id) is distinct from p_cashbox_id then
-   raise exception 'مفتاح منع التكرار مستخدم لطلب مختلف؛ استخدم مفتاحًا جديدًا';
+  if auth.uid() is null then raise exception 'يجب تسجيل الدخول' using errcode='42501'; end if;
+  select company_id into v_company_id from public.erp_supplier_incentive_accruals where id=p_accrual_id for update;
+  if v_company_id is null then raise exception 'الاستحقاق غير موجود'; end if;
+  if not public.erp_user_has_company_role(v_company_id,array['owner','admin','manager','accountant']::text[]) then
+    raise exception 'ليست لديك صلاحية اعتماد الاستحقاق' using errcode='42501';
   end if;
-  return v_existing_voucher.id;
- end if;
- if v_accrual.status not in ('confirmed','partially_settled') then raise exception 'يجب اعتماد استحقاق المورد قبل التحصيل'; end if;
- if round(p_amount+v_withholding_amount,2)>v_accrual.accrued_amount-v_accrual.settled_amount then raise exception 'إجمالي التحصيل النقدي والضريبة المستقطعة أكبر من الرصيد المستحق أو غير صحيح'; end if;
- if p_movement_date is null or p_movement_date>current_date then raise exception 'تاريخ القبض مطلوب ولا يجوز أن يكون في المستقبل'; end if;
- if v_withholding_amount=0 then
-  if p_withholding_certificate_number is not null or p_withholding_certificate_date is not null or p_withholding_account_id is not null then raise exception 'لا تدخل بيانات شهادة أو حساب ضريبة إذا لم يوجد مبلغ خصم'; end if;
- else
-  if nullif(btrim(p_withholding_certificate_number),'') is null or p_withholding_certificate_date is null or p_withholding_certificate_date>current_date or p_withholding_account_id is null then raise exception 'مبلغ الخصم يتطلب رقم شهادة وتاريخها وحساب ضريبة مستحقة'; end if;
-  if not exists(select 1 from public.erp_accounts a where a.id=p_withholding_account_id and a.company_id=v_accrual.company_id and a.account_type='asset' and a.normal_balance='debit' and a.is_active and a.is_postable) then raise exception 'حساب الضريبة المستقطعة يجب أن يكون أصلًا مدينًا نشطًا وقابلًا للترحيل تابعًا للشركة'; end if;
- end if;
- select party_name into v_supplier_name from public.erp_parties where id=v_accrual.supplier_id and company_id=v_accrual.company_id and can_be_supplier and is_active;
- if v_supplier_name is null then raise exception 'المورد غير نشط أو لا يتبع المنشأة'; end if;
- select * into v_cashbox from public.erp_cashboxes where id=p_cashbox_id and company_id=v_accrual.company_id and is_active;
- if not found or v_cashbox.branch_id is null or v_cashbox.account_id is null then raise exception 'اختر خزينة أو بنكًا نشطًا مرتبطًا بفرع وحساب صالح'; end if;
- if not public.erp_user_can_access_branch_scope(v_accrual.company_id,v_cashbox.branch_id) then raise exception 'ليس لديك تصريح على فرع الخزينة أو البنك' using errcode='42501'; end if;
- select m.accounts_payable_account_id into v_payable_account_id from public.erp_operational_account_mappings m
- join public.erp_accounts a on a.id=m.accounts_payable_account_id and a.company_id=m.company_id and a.is_active and a.is_postable where m.company_id=v_accrual.company_id;
- if v_payable_account_id is null then raise exception 'حساب الموردين غير مضبوط أو غير قابل للترحيل في إعدادات الحسابات التشغيلية'; end if;
- v_movement_id:=public.erp_create_cash_movement(v_accrual.company_id,'receipt','supplier',v_accrual.supplier_id,v_supplier_name,
-  case when v_cashbox.is_bank_account then 'bank' else 'cashbox' end,v_cashbox.id,v_cashbox.cashbox_name,p_amount,
-  coalesce(nullif(btrim(p_description),''),'تحصيل حافز مستحق من المورد - '||coalesce(v_accrual.source_reference,'استحقاق مورد')),v_payable_account_id,p_movement_date);
- select cash_voucher_id into v_voucher_id from public.erp_cash_movements where id=v_movement_id and company_id=v_accrual.company_id;
- if v_voucher_id is null then raise exception 'تعذر إنشاء سند القبض المرتبط بحركة الخزينة'; end if;
- insert into public.erp_supplier_incentive_cash_settlements(company_id,accrual_id,cash_movement_id,cash_voucher_id,amount,idempotency_key,
-  withholding_amount,withholding_certificate_number,withholding_certificate_date,withholding_account_id,created_by)
- values(v_accrual.company_id,v_accrual.id,v_movement_id,v_voucher_id,p_amount,p_idempotency_key,v_withholding_amount,
-  nullif(btrim(p_withholding_certificate_number),''),p_withholding_certificate_date,p_withholding_account_id,auth.uid());
- return v_voucher_id;
-end $$;
+  update public.erp_supplier_incentive_accruals
+    set status='confirmed',confirmed_by=auth.uid(),confirmed_at=now(),updated_at=now()
+    where id=p_accrual_id and status='estimated';
+  if not found then raise exception 'لا يمكن اعتماد هذا الاستحقاق؛ يجب أن يكون تقديريًا'; end if;
+  insert into public.erp_supplier_incentive_approvals(company_id,entity_kind,entity_id,action,actor_user_id)
+    values(v_company_id,'accrual',p_accrual_id,'approved',auth.uid());
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.erp_supplier_incentive_allocate_settlement(p_accrual_id uuid, p_amount numeric, p_idempotency_key text, p_adjustment_document_id uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_accrual public.erp_supplier_incentive_accruals%rowtype;
+  v_allocation_id uuid;
+begin
+  if auth.uid() is null then raise exception 'يجب تسجيل الدخول' using errcode='42501'; end if;
+  if p_amount is null or p_amount <= 0 then raise exception 'قيمة التسوية يجب أن تكون أكبر من صفر'; end if;
+  if nullif(btrim(p_idempotency_key),'') is null then raise exception 'مفتاح منع التكرار مطلوب'; end if;
+  select * into v_accrual from public.erp_supplier_incentive_accruals where id=p_accrual_id for update;
+  if not found then raise exception 'الاستحقاق غير موجود'; end if;
+  if not public.erp_user_has_company_role(v_accrual.company_id,array['owner','admin','manager','accountant']::text[]) then
+    raise exception 'ليست لديك صلاحية تسوية الاستحقاق' using errcode='42501';
+  end if;
+  if v_accrual.status not in ('confirmed','partially_settled') then
+    raise exception 'يجب اعتماد الاستحقاق قبل التسوية';
+  end if;
+  if p_adjustment_document_id is not null and not exists(
+    select 1 from public.erp_supplier_adjustment_documents d
+    where d.id=p_adjustment_document_id and d.company_id=v_accrual.company_id
+      and d.supplier_id=v_accrual.supplier_id and d.document_kind='supplier_settlement'
+      and d.status in ('approved','posted')
+  ) then raise exception 'مستند التسوية غير معتمد أو لا يخص المورد والشركة'; end if;
+  if p_amount > v_accrual.accrued_amount-v_accrual.settled_amount then
+    raise exception 'قيمة التسوية أكبر من الرصيد المستحق';
+  end if;
+  insert into public.erp_supplier_incentive_settlement_allocations(
+    company_id,accrual_id,adjustment_document_id,allocated_amount,idempotency_key,allocated_by
+  ) values (
+    v_accrual.company_id,v_accrual.id,p_adjustment_document_id,p_amount,p_idempotency_key,auth.uid()
+  ) returning id into v_allocation_id;
+  update public.erp_supplier_incentive_accruals
+    set settled_amount=settled_amount+p_amount,
+        status=case when settled_amount+p_amount >= accrued_amount then 'settled' else 'partially_settled' end,
+        updated_at=now()
+    where id=v_accrual.id;
+  return v_allocation_id;
+exception when unique_violation then
+  raise exception 'مفتاح التسوية مستخدم من قبل؛ تم منع التكرار';
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.erp_supplier_incentive_create_cash_settlement_with_withholding(p_accrual_id uuid, p_cashbox_id uuid, p_amount numeric, p_movement_date date, p_idempotency_key text, p_description text, p_withholding_amount numeric, p_withholding_certificate_number text, p_withholding_certificate_date date, p_withholding_account_id uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET row_security TO 'off'
+AS $function$
+declare
+  v_accrual public.erp_supplier_incentive_accruals%rowtype;
+  v_cashbox public.erp_cashboxes%rowtype;
+  v_supplier_name text;
+  v_payable_account_id uuid;
+  v_movement_id uuid;
+  v_voucher_id uuid;
+  v_existing_settlement public.erp_supplier_incentive_cash_settlements%rowtype;
+  v_existing_voucher public.erp_cash_vouchers%rowtype;
+  v_withholding_amount numeric(18,2);
+begin
+  if auth.uid() is null then raise exception 'يجب تسجيل الدخول' using errcode='42501'; end if;
+  select * into v_accrual from public.erp_supplier_incentive_accruals where id=p_accrual_id for update;
+  if not found then raise exception 'الاستحقاق غير موجود'; end if;
+  if not public.erp_user_has_company_role(v_accrual.company_id,array['owner','admin','manager','accountant']::text[]) then
+    raise exception 'ليست لديك صلاحية تسجيل تحصيل حافز المورد' using errcode='42501';
+  end if;
+
+  v_withholding_amount := coalesce(p_withholding_amount,0);
+  if p_amount is null or p_amount<=0 or v_withholding_amount<0 then
+    raise exception 'قيمة التحصيل النقدي أو الضريبة المستقطعة غير صحيحة';
+  end if;
+  if nullif(btrim(p_idempotency_key),'') is null then
+    raise exception 'مفتاح منع التكرار مطلوب';
+  end if;
+
+  -- Resolve an existing key before checking the current accrual balance/status:
+  -- a legitimate retry after posting must return the original voucher.
+  select * into v_existing_settlement
+  from public.erp_supplier_incentive_cash_settlements
+  where company_id=v_accrual.company_id and idempotency_key=p_idempotency_key;
+  if found then
+    select * into v_existing_voucher
+    from public.erp_cash_vouchers
+    where id=v_existing_settlement.cash_voucher_id
+      and company_id=v_accrual.company_id;
+    if not found then
+      raise exception 'مفتاح منع التكرار مرتبط بسند قبض غير موجود؛ يلزم فحص الربط المحاسبي';
+    end if;
+
+    if v_existing_settlement.accrual_id is distinct from p_accrual_id
+       or v_existing_settlement.amount is distinct from p_amount
+       or v_existing_settlement.withholding_amount is distinct from v_withholding_amount
+       or v_existing_settlement.withholding_certificate_number is distinct from nullif(btrim(p_withholding_certificate_number),'')
+       or v_existing_settlement.withholding_certificate_date is distinct from p_withholding_certificate_date
+       or v_existing_settlement.withholding_account_id is distinct from p_withholding_account_id
+       or v_existing_voucher.voucher_date is distinct from p_movement_date
+       or v_existing_voucher.amount is distinct from p_amount
+       or v_existing_voucher.voucher_type is distinct from 'receipt'
+       or v_existing_voucher.party_id is distinct from v_accrual.supplier_id
+       or coalesce(v_existing_voucher.source_cashbox_id,v_existing_voucher.destination_cashbox_id) is distinct from p_cashbox_id then
+      raise exception 'مفتاح منع التكرار مستخدم لطلب مختلف؛ استخدم مفتاحًا جديدًا';
+    end if;
+    return v_existing_voucher.id;
+  end if;
+
+  if v_accrual.status not in ('confirmed','partially_settled') then
+    raise exception 'يجب اعتماد استحقاق المورد قبل التحصيل';
+  end if;
+  if round(p_amount+v_withholding_amount,2)>v_accrual.accrued_amount-v_accrual.settled_amount then
+    raise exception 'إجمالي التحصيل النقدي والضريبة المستقطعة أكبر من الرصيد المستحق أو غير صحيح';
+  end if;
+  if p_movement_date is null or p_movement_date>current_date then
+    raise exception 'تاريخ القبض مطلوب ولا يجوز أن يكون في المستقبل';
+  end if;
+
+  if v_withholding_amount=0 then
+    if p_withholding_certificate_number is not null or p_withholding_certificate_date is not null or p_withholding_account_id is not null then
+      raise exception 'لا تدخل بيانات شهادة أو حساب ضريبة إذا لم يوجد مبلغ خصم';
+    end if;
+  else
+    if nullif(btrim(p_withholding_certificate_number),'') is null or p_withholding_certificate_date is null
+       or p_withholding_certificate_date>current_date or p_withholding_account_id is null then
+      raise exception 'مبلغ الخصم يتطلب رقم شهادة وتاريخها وحساب ضريبة مستحقة';
+    end if;
+    if not exists(
+      select 1 from public.erp_accounts a
+      where a.id=p_withholding_account_id and a.company_id=v_accrual.company_id
+        and a.account_type='asset' and a.normal_balance='debit' and a.is_active and a.is_postable
+    ) then
+      raise exception 'حساب الضريبة المستقطعة يجب أن يكون أصلًا مدينًا نشطًا وقابلًا للترحيل تابعًا للشركة';
+    end if;
+  end if;
+
+  select party_name into v_supplier_name from public.erp_parties
+    where id=v_accrual.supplier_id and company_id=v_accrual.company_id and can_be_supplier and is_active;
+  if v_supplier_name is null then raise exception 'المورد غير نشط أو لا يتبع المنشأة'; end if;
+  select * into v_cashbox from public.erp_cashboxes
+    where id=p_cashbox_id and company_id=v_accrual.company_id and is_active;
+  if not found or v_cashbox.branch_id is null or v_cashbox.account_id is null then
+    raise exception 'اختر خزينة أو بنكًا نشطًا مرتبطًا بفرع وحساب صالح';
+  end if;
+  if not public.erp_user_can_access_branch_scope(v_accrual.company_id,v_cashbox.branch_id) then
+    raise exception 'ليس لديك تصريح على فرع الخزينة أو البنك' using errcode='42501';
+  end if;
+
+  select m.accounts_payable_account_id into v_payable_account_id
+  from public.erp_operational_account_mappings m
+  join public.erp_accounts a on a.id=m.accounts_payable_account_id and a.company_id=m.company_id and a.is_active and a.is_postable
+  where m.company_id=v_accrual.company_id;
+  if v_payable_account_id is null then
+    raise exception 'حساب الموردين غير مضبوط أو غير قابل للترحيل في إعدادات الحسابات التشغيلية';
+  end if;
+
+  v_movement_id := public.erp_create_cash_movement(
+    v_accrual.company_id,'receipt','supplier',v_accrual.supplier_id,v_supplier_name,
+    case when v_cashbox.is_bank_account then 'bank' else 'cashbox' end,
+    v_cashbox.id,v_cashbox.cashbox_name,p_amount,
+    coalesce(nullif(btrim(p_description),''),'تحصيل حافز مستحق من المورد - '||coalesce(v_accrual.source_reference,'استحقاق مورد')),
+    v_payable_account_id,p_movement_date
+  );
+  select cash_voucher_id into v_voucher_id
+  from public.erp_cash_movements where id=v_movement_id and company_id=v_accrual.company_id;
+  if v_voucher_id is null then raise exception 'تعذر إنشاء سند القبض المرتبط بحركة الخزينة'; end if;
+
+  insert into public.erp_supplier_incentive_cash_settlements(
+    company_id,accrual_id,cash_movement_id,cash_voucher_id,amount,idempotency_key,
+    withholding_amount,withholding_certificate_number,withholding_certificate_date,withholding_account_id,created_by
+  ) values (
+    v_accrual.company_id,v_accrual.id,v_movement_id,v_voucher_id,p_amount,p_idempotency_key,
+    v_withholding_amount,nullif(btrim(p_withholding_certificate_number),''),p_withholding_certificate_date,p_withholding_account_id,auth.uid()
+  );
+  return v_voucher_id;
+end;
+$function$;
 
 -- Actual production posted-cash trigger body (same guard and posting sequence).
 CREATE OR REPLACE FUNCTION public.erp_supplier_incentive_apply_posted_cash_settlement()
