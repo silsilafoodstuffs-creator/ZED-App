@@ -16,6 +16,13 @@ type CashSettlementLink = { accrual_id:string; cash_voucher_id:string; cash_move
 type IncentiveJournalLink = { adjustment_document_id:string; journal_entry_id:string };
 type IncentiveReportRow = { supplier_id:string; supplier_name:string; program_id:string; program_name:string; period_start:string; period_end:string; eligible_purchase_value:number; eligible_quantity:number; accrued_amount:number; settled_amount:number; outstanding_amount:number; purchase_documents_count:number };
 
+const hashSettlementRequest = async (request: Record<string,unknown>): Promise<string> => {
+  if (typeof crypto === "undefined" || !crypto.subtle) throw new Error("Secure hashing unavailable");
+  const bytes = new TextEncoder().encode(JSON.stringify(request));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,"0")).join("");
+};
+
 const money = (value: unknown) => new Intl.NumberFormat("ar-EG", { style: "currency", currency: "EGP", maximumFractionDigits: 2 }).format(Number(value || 0));
 const statusName: Record<string,string> = { draft: "مسودة", active: "نشط", suspended: "موقوف", closed: "مغلق", estimated: "تقديري", confirmed: "مؤكد", partially_settled: "مسدد جزئيًا", settled: "تمت التسوية", reversed: "معكوس", approved: "معتمد", posted: "مرحّل", cancelled: "ملغي", pending: "معلق", received: "تم الاستلام", issued: "تم الصرف" };
 const today = () => new Date().toISOString().slice(0,10);
@@ -40,7 +47,16 @@ export default function SupplierIncentivesWorkspace() {
   const [cashboxes,setCashboxes] = useState<CashboxOption[]>([]);
   const [cashSettlementLinks,setCashSettlementLinks] = useState<CashSettlementLink[]>([]);
   const [settlementCashboxId,setSettlementCashboxId] = useState("");
-  const [settlementIdempotencyKeys,setSettlementIdempotencyKeys] = useState<Record<string,{fingerprint:string;key:string}>>({});
+  const settlementKeyStorageKey = `zed:supplier-incentive:settlement-keys:${companyId}:${userId}`;
+  const [settlementIdempotencyKeys,setSettlementIdempotencyKeys] = useState<Record<string,{fingerprint:string;key:string}>>(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      const stored = window.sessionStorage.getItem(settlementKeyStorageKey);
+      return stored ? JSON.parse(stored) as Record<string,{fingerprint:string;key:string}> : {};
+    } catch {
+      return {};
+    }
+  });
   const [bonusReceiptForm,setBonusReceiptForm] = useState({warehouse_id:"",receipt_date:today(),batch_number:"",expiry_date:"",notes:""});
   const [adjustments,setAdjustments] = useState<any[]>([]);
   const [accounts,setAccounts] = useState<Account[]>([]);
@@ -92,6 +108,18 @@ export default function SupplierIncentivesWorkspace() {
   },[companyId]);
 
   useEffect(()=>{ void load(); },[load]);
+  useEffect(()=>{
+    if (typeof window === "undefined") return;
+    try {
+      if (Object.keys(settlementIdempotencyKeys).length) {
+        window.sessionStorage.setItem(settlementKeyStorageKey, JSON.stringify(settlementIdempotencyKeys));
+      } else {
+        window.sessionStorage.removeItem(settlementKeyStorageKey);
+      }
+    } catch {
+      // Keep the in-memory retry key if browser storage is unavailable or full.
+    }
+  },[settlementIdempotencyKeys,settlementKeyStorageKey]);
   const supplierName = useMemo(()=>new Map(suppliers.map(x=>[x.id,x.party_name])),[suppliers]);
   const programName = useMemo(()=>new Map(programs.map(x=>[x.id,x.program_name])),[programs]);
 
@@ -180,7 +208,13 @@ export default function SupplierIncentivesWorkspace() {
     const withholdingAccount=accounts.find(a=>a.id===withholdingAccountId);
     if(withholding>0&&(!withholdingAccount||withholdingAccount.account_type!=="asset"||withholdingAccount.normal_balance!=="debit")){setError("اختر حساب أصل ضريبي ذي رصيد مدين.");return;}
     const request = {p_accrual_id:row.id,p_cashbox_id:settlementCashboxId,p_amount:amount,p_movement_date:today(),p_description:"تحصيل حافز مستحق من المورد - "+(row.source_reference||row.id),p_withholding_amount:withholding,p_withholding_certificate_number:withholding>0?certificateNumber:null,p_withholding_certificate_date:withholding>0?certificateDate:null,p_withholding_account_id:withholding>0?withholdingAccountId:null};
-    const fingerprint=JSON.stringify(request);
+    let fingerprint:string;
+    try {
+      fingerprint = await hashSettlementRequest(request);
+    } catch {
+      setError("تعذر تأمين بصمة طلب التسوية على هذا الجهاز؛ لم يتم إنشاء سند. حاول مرة أخرى في متصفح يدعم التشفير الآمن.");
+      return;
+    }
     const cachedKey=settlementIdempotencyKeys[row.id];
     const idempotencyKey=cachedKey?.fingerprint===fingerprint?cachedKey.key:"zed-cash-incentive-"+crypto.randomUUID();
     setSettlementIdempotencyKeys(current=>({...current,[row.id]:{fingerprint,key:idempotencyKey}}));
