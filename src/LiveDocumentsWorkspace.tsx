@@ -4,7 +4,7 @@ import { supabase } from "./supabase";
 import { bindDocumentKeyboardShortcuts } from "./documentKeyboardShortcuts";
 
 type Kind="sale"|"purchase";
-type Item={id:string;item_code:string;item_name:string;base_unit:string;purchase_price:number;sale_price:number;tax_rate:number;tax_status:'taxable'|'exempt'|'under_review';vat_rate:number;table_tax_rate:number;tax_source?:string|null;tax_effective_from?:string|null;discount_limit?:number};
+type Item={id:string;item_code:string;item_name:string;base_unit:string;purchase_price:number;sale_price:number;tax_rate:number;tax_status:'taxable'|'exempt'|'under_review';vat_rate:number;table_tax_rate:number;table_tax_amount:number;collection_unit:string;tax_source?:string|null;tax_effective_from?:string|null;discount_limit?:number};
 type Unit={id:string;item_id:string;unit_code:string;unit_name:string;conversion_factor:number;is_base_unit:boolean;is_selectable:boolean};
 type Party={id:string;party_code:string;party_name:string;party_kind:string;can_be_customer:boolean;can_be_supplier:boolean;transaction_type?:string;credit_limit?:number;credit_days?:number;credit_method?:string;credit_invoice_count?:number;credit_notes?:string;opening_balance?:number};
 type Wh={id:string;warehouse_code:string;warehouse_name:string;branch_id:string;branchName:string};
@@ -108,9 +108,13 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const legacyRate=status==='under_review'&&Number(item?.vat_rate||0)===0&&Number(item?.table_tax_rate||0)===0?Math.max(0,Number(item?.tax_rate)||0):0;
   const vatRate=taxEnabled&&status==='taxable'?Math.max(0,Number(item?.vat_rate)||0):taxEnabled?legacyRate:0;
   const tableRate=taxEnabled&&status==='taxable'?Math.max(0,Number(item?.table_tax_rate)||0):0;
-  const vatAmount=round2(taxBase*vatRate/100),tableTaxAmount=round2(taxBase*tableRate/100);
+  const baseQty=qty*(Number(unit?.conversion_factor)||1);
+  const collectionUnit=String(item?.collection_unit||"value").toLowerCase();
+  const baseUnit=String(item?.base_unit||"").toLowerCase();
+  const fixedTaxUnits=collectionUnit==="unit"?baseQty:collectionUnit==="kg"&&/(كجم|كيلو|kg)/i.test(baseUnit)?baseQty:collectionUnit==="liter"&&/(لتر|liter|litre|^l$)/i.test(baseUnit)?baseQty:0;
+  const vatAmount=round2(taxBase*vatRate/100),tableTaxAmount=round2(taxBase*tableRate/100+(taxEnabled&&status==="taxable"?fixedTaxUnits*Math.max(0,Number(item?.table_tax_amount)||0):0));
   const tax=round2(vatAmount+tableTaxAmount);
-  return {base,discount:disc,invoiceShare,tax,vatAmount,tableTaxAmount,vatRate,tableRate,taxStatus:status,total:round2(taxBase+tax),baseQty:qty*(Number(unit?.conversion_factor)||1),unitName:unit?.unit_name||unit?.unit_code||item?.base_unit||"وحدة"};
+  return {base,discount:disc,invoiceShare,tax,vatAmount,tableTaxAmount,vatRate,tableRate,taxStatus:status,total:round2(taxBase+tax),baseQty,unitName:unit?.unit_name||unit?.unit_code||item?.base_unit||"وحدة"};
  });
  const subtotal=round2(lineTotals.reduce((s,l)=>s+l.base,0));
  const discountTotal=round2(lineTotals.reduce((s,l)=>s+l.discount,0));
@@ -150,7 +154,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const [br,wh,it,un,pa,bal,res,documents,journals,purchaseOrders,deliveryRows,campaignRowsResult,discountLimitResult,shortageRows,datePermissionResult,stockRows]=await Promise.all([
    supabase.from("erp_branches").select("id,branch_name").eq("company_id",companyId).eq("is_active",true),
    supabase.from("erp_warehouses").select("id,warehouse_code,warehouse_name,branch_id").eq("company_id",companyId).eq("is_active",true).order("warehouse_code"),
-   supabase.from("erp_items").select("id,item_code,item_name,base_unit,purchase_price,sale_price,tax_rate,tax_status,vat_rate,table_tax_rate,tax_source,tax_effective_from,discount_limit").eq("company_id",companyId).eq("is_active",true).order("item_code"),
+   supabase.from("erp_items").select("id,item_code,item_name,base_unit,purchase_price,sale_price,tax_rate,tax_status,vat_rate,table_tax_rate,table_tax_amount,collection_unit,tax_source,tax_effective_from,discount_limit").eq("company_id",companyId).eq("is_active",true).order("item_code"),
    supabase.from("erp_item_units").select("id,item_id,unit_code,unit_name,conversion_factor,is_base_unit,is_selectable").eq("company_id",companyId).eq("is_active",true).eq("is_selectable",true).order("conversion_factor"),
    supabase.from("erp_parties").select("id,party_code,party_name,party_kind,can_be_customer,can_be_supplier,transaction_type,credit_limit,credit_days,credit_method,credit_invoice_count,credit_notes,opening_balance").eq("company_id",companyId).eq("is_active",true).order("party_name"),
    supabase.from("erp_stock_balances").select("warehouse_id,item_id,quantity_on_hand,average_unit_cost").eq("company_id",companyId),
