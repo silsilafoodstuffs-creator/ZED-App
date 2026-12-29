@@ -422,9 +422,9 @@ test("supplier incentive report displays reconciled totals and exports a CSV wor
 
   const row = page.getByRole("row").filter({ hasText: "مورد تقرير تجريبي" });
   await expect(row).toBeVisible();
-  await expect(row).toContainText("500");
-  await expect(row).toContainText("300");
-  await expect(row).toContainText("200");
+  await expect(row).toContainText(/٥٠٠|500/);
+  await expect(row).toContainText(/٣٠٠|300/);
+  await expect(row).toContainText(/٢٠٠|200/);
   expect(calls).toHaveLength(1);
   expect(calls[0].p_company_id).toBe(COMPANY_ID);
   expect(calls[0].p_period_from).toBeTruthy();
