@@ -101,7 +101,7 @@ export default function FinancialAccountMappingWorkspace(){
    <article className="zam-stat"><span>إجمالي الخزائن والبنوك</span><b>{cashboxes.length}</b></article>
    <article className="zam-stat"><span>روابط خزائن سليمة</span><b>{healthyCashboxes}</b></article>
    <article className="zam-stat"><span>روابط خزائن تحتاج مراجعة</span><b>{invalidCashboxes}</b></article>
-   <article className="zam-stat"><span>حقول الربط التشغيلي الناقصة/غير الصالحة</span><b>{mapping?mappingInvalid+(mappingComplete?0:1):fields.filter(f=>f.required).length}</b></article>
+   <article className="zam-stat"><span>حقول الربط التشغيلي الناقصة/غير الصالحة</span><b>{mapping?fields.filter(f=>f.required&&!mapping[f.key]).length+mappingInvalid:fields.filter(f=>f.required).length}</b></article>
   </div>
   {error&&!drawer&&<div className="zam-error" role="alert">{error}</div>}
   {message&&<div className="zam-success" role="status">{message}</div>}
