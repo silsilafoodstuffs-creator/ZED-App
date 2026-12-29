@@ -76,7 +76,7 @@ export default function LiveItemsWorkspace(){
     company_id:companyId,item_name:draft.item_name.trim(),
     category_id:draft.category_id,brand_id:draft.brand_id||null,barcode:draft.barcode.trim()||null,
     base_unit:unitName,purchase_price:Number(draft.purchase_price)||0,sale_price:Number(draft.sale_price)||0,
-    tax_rate:Number(draft.tax_rate)||0,tax_status:'under_review',vat_rate:0,table_tax_rate:0,reorder_level:Number(draft.reorder_level)||0,expiry_tracking:false
+    tax_classification_id:chosenTaxClass.id,tax_rate:Number(chosenTaxClass.vat_rate)+Number(chosenTaxClass.table_tax_rate),tax_status:chosenTaxClass.tax_status,vat_rate:Number(chosenTaxClass.vat_rate),table_tax_rate:Number(chosenTaxClass.table_tax_rate),tax_source:chosenTaxClass.legal_reference,tax_effective_from:chosenTaxClass.effective_from,reorder_level:Number(draft.reorder_level)||0,expiry_tracking:false
    },
    p_units:[{unit_code:"Unt001",unit_name:unitName,conversion_factor:1,is_base_unit:true,unit_level:3,inner_quantity:null,is_implicit:false,is_selectable:true}]
   });
