@@ -3,7 +3,7 @@ BEGIN;
 CREATE ROLE anon;
 CREATE ROLE authenticated;
 CREATE SCHEMA auth;
-CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $function$$ SELECT 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid $$;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $function$ SELECT 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid $function$;
 
 -- Minimal isolated schema for the actual supplier-incentive RPC bodies.
 CREATE TABLE public.erp_accounts(id uuid PRIMARY KEY,company_id uuid NOT NULL,parent_id uuid,account_code text NOT NULL,account_name text NOT NULL,account_type text NOT NULL,normal_balance text NOT NULL,is_postable boolean NOT NULL,is_active boolean NOT NULL);
