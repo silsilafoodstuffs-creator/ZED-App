@@ -24,7 +24,7 @@ const checks = [
   ["browser only offers the dedicated 11502 debit asset account", /accounts\.filter\(ac=>ac\.account_code==="11502"&&ac\.account_type==="asset"&&ac\.normal_balance==="debit"\)/.test(ui)],
   ["browser E2E verifies the retry survives a full page reload", /await page\.reload\(\);[\s\S]*expect\(cashCalls\[1\]\.p_idempotency_key\)\.toBe\(cashCalls\[0\]\.p_idempotency_key\)/.test(e2e)],
   ["isolated cash-posting SQL test covers actual withholding journal and allocation flow", postingAcceptance.includes("erp_supplier_incentive_apply_posted_cash_settlement") && postingAcceptance.includes("supplier_incentive_wht") && postingAcceptance.includes("v_request.amount+v_request.withholding_amount") && postingAcceptance.includes("PASS: net cash receipt 90")],
-  ["isolated cash-posting SQL test covers no-premature-allocation, idempotency and supplier mismatch", postingAcceptance.includes("no allocation or tax journal before posting") && postingAcceptance.includes("repeated posted update is idempotent") && postingAcceptance.includes("supplier mismatch rejected without allocation")]
+  ["isolated cash-posting SQL test covers no-premature-allocation, idempotency and supplier mismatch", postingAcceptance.includes("no allocation or tax journal before posting") && postingAcceptance.includes("repeated posted update is idempotent") && postingAcceptance.includes("supplier mismatch rejected without allocation")],
   ["isolated cash-posting SQL test rejects account identity changes after settlement creation", postingAcceptance.includes("Changing the tax account identity after saving the settlement") && postingAcceptance.includes("changed tax account identity rejected at posting")]
 ];
 
