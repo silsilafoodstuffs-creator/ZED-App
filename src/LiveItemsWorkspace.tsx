@@ -86,7 +86,7 @@ export default function LiveItemsWorkspace(){
   setNotice("تم إنشاء الصنف وربط وحدته الأساسية. كود الصنف: "+(created?.item_code||"تم توليده مركزيًا"));
   setReferenceSource(null);
   setShowCreate(false);
-  setDraft({item_name:"",barcode:"",category_id:"",brand_id:"",base_unit:"وحدة",purchase_price:"0",sale_price:"0",tax_rate:"0",reorder_level:"0"});
+  setDraft({item_name:"",barcode:"",category_id:"",brand_id:"",base_unit:"وحدة",purchase_price:"0",sale_price:"0",tax_rate:"0",tax_classification_id:"",reorder_level:"0"});
   await load();
  };
  const countActive=items.filter(i=>i.is_active).length;
