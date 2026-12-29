@@ -35,7 +35,10 @@ test("financial account mapping screen reviews cashboxes, operational links and 
         { id: "acc-var", account_code: "5102", account_name: "فروق المشتريات", account_type: "expense", is_active: true, is_postable: true }
       ];
     } else if (table === "erp_cashboxes") {
-      data = [\n        { id: "cash-1", cashbox_code: "CSH-0001", cashbox_name: "الخزينة الرئيسية", is_bank_account: false, bank_name: null, is_active: true, account_id: "acc-bank", branch_id: "branch-1" },\n        { id: "cash-bank", cashbox_code: "BNK-0001", cashbox_name: "حساب البنك التجريبي", is_bank_account: true, bank_name: "بنك اختباري", is_active: true, account_id: "acc-bank", branch_id: "branch-1" }\n      ];
+      data = [
+        { id: "cash-1", cashbox_code: "CSH-0001", cashbox_name: "الخزينة الرئيسية", is_bank_account: false, bank_name: null, is_active: true, account_id: "acc-bank", branch_id: "branch-1" },
+        { id: "cash-bank", cashbox_code: "BNK-0001", cashbox_name: "حساب البنك التجريبي", is_bank_account: true, bank_name: "بنك اختباري", is_active: true, account_id: "acc-bank", branch_id: "branch-1" }
+      ];
     } else if (table === "erp_branches") {
       data = [{ id: "branch-1", branch_name: "فرع القاهرة" }];
     } else if (table === "erp_checkbooks") {
