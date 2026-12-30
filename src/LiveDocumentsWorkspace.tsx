@@ -10,7 +10,7 @@ type Unit={id:string;item_id:string;unit_code:string;unit_name:string;conversion
 type Party={id:string;party_code:string;party_name:string;party_kind:string;can_be_customer:boolean;can_be_supplier:boolean;transaction_type?:string;credit_limit?:number;credit_days?:number;credit_method?:string;credit_invoice_count?:number;credit_notes?:string;opening_balance?:number};
 type Wh={id:string;warehouse_code:string;warehouse_name:string;branch_id:string;branchName:string};
 type Line={id:string;itemId:string;unitId:string;qty:string;price:string;discount:string;policyPrice?:number;pricingLimit?:number;sourceLineId?:string};
-type ReturnSourceLine={id:string;item_id:string;quantity:number;unit_price:number;discount_amount:number;tax_amount:number;tax_rate?:number;tax_status:string;vat_rate:number;table_tax_rate:number;vat_amount:number;table_tax_amount:number;unit_id:string|null;unit_code:string;conversion_factor?:number;base_quantity?:number|null};
+type ReturnSourceLine={id:string;item_id:string;quantity:number;unit_price:number;discount_amount:number;tax_amount:number;tax_rate?:number;tax_status:string;vat_rate:number;table_tax_rate:number;vat_amount:number;table_tax_amount:number;unit_id:string|null;unit_code:string;base_quantity?:number|null};
 type Doc={id:string;document_number:string;document_date:string;document_type:string;status:string;subtotal:number;discount_total:number;tax_total:number;grand_total:number;customer_id?:string;supplier_id?:string;warehouse_id:string;branch_id:string;notes?:string;created_at:string;document_timestamp?:string;posted_at?:string;delivery_period_id?:string;delivery_date?:string;invoice_expenses?:number;fiscal_year?:string|number;paid_total?:number};
 type DeliveryPeriod={id:string;period_code:string;period_name:string;starts_at:string;ends_at:string};
 type PurchaseOrderSource={id:string;document_number:string;supplier_id:string;status:string};
@@ -103,15 +103,15 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const unit=units.find(u=>u.id===l.unitId);
   const sourceLine=isReturn?sourceLines.find(source=>source.id===l.sourceLineId):undefined;
   if(isReturn){
-   const qty=Math.max(0,Number(l.qty)||0),factor=Number(sourceLine?.conversion_factor)||Number(units.find(unit=>unit.id===sourceLine?.unit_id)?.conversion_factor)||1;
-   const sourceBase=Number(sourceLine?.base_quantity)||Number(sourceLine?.quantity||0)*factor;
-   const ratio=sourceBase>0?Math.min(1,qty*factor/sourceBase):0;
+   const qty=Math.max(0,Number(l.qty)||0);
+   const sourceQty=Number(sourceLine?.quantity)||0;
+   const ratio=sourceQty>0?Math.min(1,qty/sourceQty):0;
    const base=round2(qty*Number(sourceLine?.unit_price||0));
    const discount=round2(Number(sourceLine?.discount_amount||0)*ratio);
    const vatAmount=round2(Number(sourceLine?.vat_amount||0)*ratio);
    const tableTaxAmount=round2(Number(sourceLine?.table_tax_amount||0)*ratio);
    const tax=round2(vatAmount+tableTaxAmount);
-   return {base,discount,invoiceShare:0,tax,vatAmount,tableTaxAmount,vatRate:Number(sourceLine?.vat_rate)||0,tableRate:Number(sourceLine?.table_tax_rate)||0,taxStatus:sourceLine?.tax_status||"under_review",total:round2(base-discount+tax),baseQty:qty*factor,unitName:sourceLine?.unit_code||item?.base_unit||"وحدة"};
+   return {base,discount,invoiceShare:0,tax,vatAmount,tableTaxAmount,vatRate:Number(sourceLine?.vat_rate)||0,tableRate:Number(sourceLine?.table_tax_rate)||0,taxStatus:sourceLine?.tax_status||"under_review",total:round2(base-discount+tax),baseQty:qty,unitName:sourceLine?.unit_code||item?.base_unit||"وحدة"};
   }
   const qty=Math.max(0,Number(l.qty)||0),price=Math.max(0,Number(l.price)||0),policyPrice=Math.max(0,Number(l.policyPrice??l.price)||0),manualDiscount=Math.max(0,Number(l.discount)||0);
   const saleBase=round2(qty*price),base=round2(qty*Math.max(policyPrice,price));
