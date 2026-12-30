@@ -9,8 +9,8 @@
 - `public.erp_tax_treatment_classes` exists with company/activity-scoped tax class definitions.
 - `public.erp_tax_treatment_category_map` exists and maps a company/category pair to a tax class.
 - `public.erp_items` has tax classification, VAT, table-tax rate, fixed table-tax amount, collection unit, source, and effective-date fields.
-- Latest live item counts: **1,985 total; 1,985 linked to a tax class; 0 unlinked**.
-- Latest item status distribution: **1,404 taxable; 581 exempt; 0 under review**. The five formerly under-review Lifebuoy solid bath-soap and liquid hand-wash SKUs were reviewed against Law 149/2026 and the Egyptian Tax Authority's clarification that household-use soap and industrial detergents are subject to the standard 14% rate; they now inherit the active general VAT class `TXC01001`.
+- Latest live item counts: **2,085 total; 2,085 linked to a tax class; 0 unlinked**.
+- Latest item status distribution: **1,504 taxable; 581 exempt; 0 under review**. The five formerly under-review Lifebuoy solid bath-soap and liquid hand-wash SKUs were reviewed against Law 149/2026 and the Egyptian Tax Authority's clarification that household-use soap and industrial detergents are subject to the standard 14% rate; they now inherit the active general VAT class `TXC01001`.
 - Active tax classes: **13**.
 - Category-to-tax mappings: **317**.
 - Referential integrity audit after the latest category mapping and item updates: **0** item/company mismatches, **0** item/activity mismatches, **0** item/category-map mismatches, **0** invalid TXC code formats, and **0** unlinked items.
