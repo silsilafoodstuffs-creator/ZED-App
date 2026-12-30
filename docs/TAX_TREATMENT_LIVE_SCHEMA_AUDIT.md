@@ -1,6 +1,6 @@
 # Tax Treatment — Live Schema Audit
 
-**Audit date:** 2026-12-30  
+**Audit date:** 2026-12-30 (refreshed after latest catalog and CI checks)  
 **Scope:** Read-only inspection of the connected Supabase production schema and GitHub Actions verification.  
 **Important:** This document is an audit record, not a replayable SQL migration. It intentionally contains no company UUIDs, customer data, item data, or seed statements.
 
@@ -9,10 +9,11 @@
 - `public.erp_tax_treatment_classes` exists with company/activity-scoped tax class definitions.
 - `public.erp_tax_treatment_category_map` exists and maps a company/category pair to a tax class.
 - `public.erp_items` has tax classification, VAT, table-tax rate, fixed table-tax amount, collection unit, source, and effective-date fields.
-- Live item counts at audit time: **1,776 total; 1,776 linked to a tax class; 0 unlinked**.
+- Latest live item counts: **1,864 total; 1,864 linked to a tax class; 0 unlinked**.
+- Latest item status distribution: **1,280 taxable; 579 exempt; 5 under review**. The five under-review items are linked to a class but remain explicitly flagged for legal/product-description review; they are not counted as confirmed taxable or exempt.
 - Active tax classes: **13**.
 - Category-to-tax mappings: **315**.
-- Item status distribution: **1,193 taxable; 578 exempt; 5 under review**. The five under-review items are linked to a class but remain explicitly flagged for legal/product-description review; they are not counted as confirmed taxable or exempt.
+- No items currently have a positive fixed table-tax amount; the fixed-amount calculation path is covered by automated unit tests but is not currently exercised by a live item.
 
 ## Tax-class table columns
 
@@ -83,3 +84,22 @@ For commit `d81cad0cb8f858fa55af9b7c5705fcd1dc4eca5a`:
 - Supplier Incentive SQL Acceptance: successful.
 
 No production rows were inserted or updated for this audit. Earlier transactional tax-trigger checks were rolled back. No RLS/Auth changes or destructive database operations were performed.
+
+
+## Official legal-source follow-up
+
+The Egyptian Tax Authority's current VAT legislation index lists Law 149/2026 and a separate official **erratum** for Laws 149, 150, and 151 of 2026. The erratum appears in Official Gazette issue 32 (bis), dated 8 August 2026, pages 7–8. It must be included in the legal review before tax-class rates or descriptions are treated as final. The initial review did not identify a reason to change the current food-item classifications solely from the erratum's listing; the relevant provisions should be checked against the complete Gazette text.
+
+- ETA VAT legislation index: https://www.eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft
+- Official Gazette erratum PDF: https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.150.151.of_.2026.retractation.pdf
+- Ministry of Finance Law 149/2026 record: https://mof.gov.eg/ar/legislation/legislation-6a731e1163496600085dd856
+
+## Latest CI verification
+
+After the documentation update commits, GitHub Actions ran against commit `1b96afb432e9f5987ca600cc1585a6358c111c81`:
+- ZED End-to-End Tests: success.
+- Deploy ZED to GitHub Pages: success.
+- Free SQL Acceptance - Operational Returns: success.
+- Supplier Incentive SQL Acceptance: success.
+
+The 119-test Playwright result, including all 8 tax calculation tests, belongs to the preceding tested code commit `d81cad0cb8f858fa55af9b7c5705fcd1dc4eca5a`. The later commits only updated documentation.
