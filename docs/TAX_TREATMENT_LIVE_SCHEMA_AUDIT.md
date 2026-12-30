@@ -69,7 +69,7 @@ A read-only review of the current application and live database RPC definitions 
 - Sales invoice header totals persist `tax_total`, `vat_total`, and `table_tax_total`. Non-invoice document headers also receive VAT and table-tax totals after line creation.
 
 This was a static source/function review, not a new production invoice transaction or a new end-to-end test run. No invoice data was created or modified during this review.
-## Migration provenance gap
+## Migration source recovery
 
 The live Supabase migration history includes these tax-treatment migrations:
 
@@ -87,7 +87,7 @@ The audit also found earlier item-tax breakdown/document migrations in the live 
 - `20261228035817 add_item_tax_breakdown_fields`
 - `20261228040800 persist_item_tax_breakdown_on_documents`
 
-**Repository limitation:** the corresponding tax migration SQL files were not present in the inspected GitHub `main` tree. The live database is therefore ahead of the repository's replayable migration history for this feature. This audit does not fabricate replacement historical migrations or claim a fresh database can be reconstructed from this document. The original migration SQL should be recovered from an authoritative source before creating a replayable migration chain.
+**Recovered and restored:** the original SQL statements were retrieved directly from `supabase_migrations.schema_migrations` in the live Supabase project, then restored as the ten timestamped files under `supabase/migrations/` in ZED-App. Each restored file was compared against its exact live-ledger `statements` value; all ten comparisons passed byte-for-byte (including the company-specific data migration as originally recorded). No SQL was rewritten or invented. The repository now contains the original historical migration sequence for the tax breakdown, tax classes/category mappings, item defaults, enforcement trigger, fixed-unit tax support, trigger consolidation, and 12-decimal unit conversion precision.
 
 ## Verification recorded on 2026-12-30
 
@@ -123,8 +123,13 @@ The earlier 119-test Playwright result, including the original 8 tax calculation
 
 On 2026-12-30 the live database returned 2,162 items, all 2,162 linked to a tax class; 1,581 taxable, 581 exempt, and zero under review. Active tax classes: 13. Category mappings: 317. Integrity checks returned zero unlinked items, zero missing tax-class rows, zero company mismatches, zero category/activity mismatches, zero mapping mismatches, and zero invalid TXC codes. The live `erp_item_units` table contained 3,136 active unit rows, zero non-positive conversion factors, and 72 factors that require more than six decimal places; the conversion factor column is `numeric(18,12)`.
 
-## Scope exclusions and remaining limitation
+## Scope exclusions and final status
 
 The Supabase project-wide advisor scan returned existing warnings for SECURITY DEFINER RPC execute grants, Auth leaked-password protection, RLS init-plan performance, and multiple permissive policies. These findings span unrelated ERP and Auth surfaces. They were not changed as part of this tax-treatment task because the approved scope excludes RLS/Auth policy changes. They are not evidence that the tax mapping integrity checks failed.
 
-The sole unresolved deliverable for a fully reproducible fresh-database implementation is the original tax migration SQL provenance. The historical migration names and live schema are known, but their exact original SQL source is not present in the inspected repository branches. No reconstructed file is being mislabeled as the original. This does not block the currently deployed live application, but it does prevent honestly certifying a 100% replayable migration chain.
+Tax migration provenance is now closed: all ten original SQL migration files have been restored from the authoritative live migration ledger and verified byte-for-byte. A fresh-database reset/replay was intentionally not run against production because that would be destructive; the source chain is restored, while replay on a disposable clean database remains a separate validation step. No production data, RLS, Auth, or existing unit conversion values were reset or altered by this source recovery.
+
+
+## Source recovery verification (2026-12-30)
+
+Restored exact migration files: 10/10. Every GitHub file content matched the corresponding live `supabase_migrations.schema_migrations.statements` payload byte-for-byte. Latest source commit containing the complete restored chain: `9414d82803d318ec578d49dc3ca9873def0b2abd`. CI workflows were automatically queued for that commit at the time of this documentation update; final results must be recorded after they complete. The last fully successful application/test/deploy commit before the migration-source restoration was `b597f8c6b8c8b632e0a2dd4463e2fbd7fd775a15`.
