@@ -9,8 +9,8 @@
 - `public.erp_tax_treatment_classes` exists with company/activity-scoped tax class definitions.
 - `public.erp_tax_treatment_category_map` exists and maps a company/category pair to a tax class.
 - `public.erp_items` has tax classification, VAT, table-tax rate, fixed table-tax amount, collection unit, source, and effective-date fields.
-- Latest live item counts: **2,085 total; 2,085 linked to a tax class; 0 unlinked**.
-- Latest item status distribution: **1,504 taxable; 581 exempt; 0 under review**. The five formerly under-review Lifebuoy solid bath-soap and liquid hand-wash SKUs were reviewed against Law 149/2026 and the Egyptian Tax Authority's clarification that household-use soap and industrial detergents are subject to the standard 14% rate; they now inherit the active general VAT class `TXC01001`.
+- Latest live item counts (2026-12-30): **2,162 total; 2,162 linked to a tax class; 0 unlinked**.
+- Latest item status distribution (2026-12-30): **1,581 taxable; 581 exempt; 0 under review**. The five formerly under-review Lifebuoy solid bath-soap and liquid hand-wash SKUs were reviewed against Law 149/2026 and the Egyptian Tax Authority's clarification that household-use soap and industrial detergents are subject to the standard 14% rate; they now inherit the active general VAT class `TXC01001`.
 - Active tax classes: **13**.
 - Category-to-tax mappings: **317**.
 - Referential integrity audit after the latest category mapping and item updates: **0** item/company mismatches, **0** item/activity mismatches, **0** item/category-map mismatches, **0** invalid TXC code formats, and **0** unlinked items.
@@ -81,6 +81,8 @@ The live Supabase migration history includes these tax-treatment migrations:
 - `20261229145912 attach_automatic_tax_treatment_trigger_to_items`
 - `20261229145938 consolidate_item_tax_treatment_trigger`
 
+A subsequent live migration, `20261230003206 increase_item_unit_conversion_precision`, expanded `erp_item_units.conversion_factor` to `numeric(18,12)`. A live schema read confirmed that precision. This matters to fixed-per-unit / per-kg / per-liter tax calculations because the tax helper multiplies the selected quantity by the selected unit's conversion factor. The latest application E2E workflow completed successfully after this migration; however, the tax helper's current automated cases do not explicitly assert a 12-decimal conversion-factor edge case.
+
 The audit also found earlier item-tax breakdown/document migrations in the live history:
 - `20261228035817 add_item_tax_breakdown_fields`
 - `20261228040800 persist_item_tax_breakdown_on_documents`
@@ -109,10 +111,10 @@ The Egyptian Tax Authority's current VAT legislation index lists Law 149/2026 an
 
 ## Latest CI verification
 
-After the documentation update commits, GitHub Actions ran against commit `1b96afb432e9f5987ca600cc1585a6358c111c81`:
-- ZED End-to-End Tests: success.
-- Deploy ZED to GitHub Pages: success.
-- Free SQL Acceptance - Operational Returns: success.
-- Supplier Incentive SQL Acceptance: success.
+Latest verification for `main` commit `a77b7063e7400ac02646130d0f545b6b17796b3d`:
+- ZED End-to-End Tests: completed successfully (run `52659259157`); build, reference parity, screen inventory, routing, taxonomy, security-contract checks, and consolidated browser suite all passed.
+- Free SQL Acceptance - Operational Returns: completed successfully (run `52659259011`).
+- Supplier Incentive SQL Acceptance: completed successfully (run `52659258999`).
+- Deploy ZED to GitHub Pages: was still in progress at the time of this audit refresh (run `52659259070`); deployment success is not claimed here.
 
-The 119-test Playwright result, including all 8 tax calculation tests, belongs to the preceding tested code commit `d81cad0cb8f858fa55af9b7c5705fcd1dc4eca5a`. The later commits only updated documentation.
+The earlier 119-test Playwright result, including all 8 tax calculation tests, belongs to tested code commit `d81cad0cb8f858fa55af9b7c5705fcd1dc4eca5a`. The latest E2E run passed after the unit conversion precision migration, but the tax test file still lacks an explicit 12-decimal conversion-factor boundary case.
