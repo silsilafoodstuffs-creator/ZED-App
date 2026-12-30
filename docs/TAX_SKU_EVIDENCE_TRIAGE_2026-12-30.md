@@ -135,3 +135,73 @@ The 29 additional records are therefore a historical/inactive general-rate catal
 **Important provenance correction:** 87 items are missing `source_url`; all 87 are active general-14% items. The earlier 100% source-field statement applied to the 1,192 items in the exempt / 0.5% / 5% review scope, not to every item in the full 2,659-item catalog. Missing URLs do not mean missing tax source/effective date. This is a catalog-provenance gap to resolve separately; it does not change the zero missing tax-source/date integrity results.
 
 The 29 new records and 87 missing source URLs must not be silently folded into the prior legal candidate totals. The focused 24-record queue above is still the currently identified name-based ambiguity queue, not proof that no other SKU needs review.
+
+
+## Risk-based review of all 92 active schedule-tax SKUs — live refresh
+
+A fresh grouping of the live 34 active 0.5% items and 58 active 5% items was completed by product category. This makes the next evidence request smaller and more precise.
+
+### 0.5% schedule tax — 34 active SKUs
+
+| Product family | Count | Legal evidence gap |
+|---|---:|---|
+| Corn oils | 10 | Verify 100% edible corn oil vs blends/additives; aerosol SKU needs propellant/carrier details |
+| Sunflower oils | 7 | Verify composition and edible use |
+| Mixed/frying oils | 4 | Highest priority: identify every oil component and blend proportions |
+| Vegetable ghee | 13 | Highest priority: verify whether vegetable fat/oil, hydrogenated fat, milk fat, or a blend; brand/flavour wording is not enough |
+| **Total** | **34** | |
+
+All 34 are currently stored as VAT 14% + 0.5% schedule tax. That is the recorded DB state, not independent proof that each SKU meets the exact statutory description. Serial 3 of the attached table covers edible vegetable oils and vegetable ghee; serial 4 separately covers animal/partially or wholly hydrogenated vegetable oils and fats, including specified frozen/purified forms. The distinction makes ingredient declarations and process specs essential.
+
+### 5% schedule tax — 58 active SKUs
+
+| Product family | Count | Legal evidence gap |
+|---|---:|---|
+| Potato chips | 14 | Strong direct fit to serial 6 (processed potatoes / chips and substitutes), subject to confirming potato base |
+| Pretzels | 13 | Confirm flour basis and manufacturing form under serial 5 |
+| Biscuits / wafer biscuits | 5 | Confirm dough/flour composition and exact product type under serial 5 |
+| Date biscuits / maamoul | 4 | Confirm dough and filling composition under serial 5 |
+| Croissants / pastries | 4 | Confirm dough-based pastry identity under serial 5 |
+| Cakes / roll cakes | 5 | Confirm flour/dough basis and whether the legal description captures this product form |
+| Protein / nut snacks | 4 | Highest priority: product identity alone does not establish flour-based product |
+| Puffed corn snacks | 2 | Highest priority: corn puff is not automatically a potato crisp or flour product |
+| Baked crisps / bread rolls | 4 | Confirm dough/flour basis and product identity |
+| Wafers / wafer rolls | 3 | Confirm wafer dough composition |
+| **Total** | **58** | |
+
+The 14 potato chips have the clearest textual route to serial 6. The other 44 are not automatically confirmed by their retail category labels; they require product composition/process evidence against serial 5. This is a prioritization, not a proposed tax change.
+
+## Evidence decision matrix for immediate execution
+
+For each of the 92 active schedule SKUs and 24 focused ambiguity candidates, require:
+- Exact manufacturer SKU / EAN barcode and package size.
+- Full ingredient declaration (descending order; distinguish vegetable oil, palm oil, milk fat, starch, flour, corn, potato, sugar, flavours and additives).
+- Product specification and process (fried, baked, extruded, puffed, hydrogenated, refined, blended, aerosol, etc.).
+- Manufacturer/importer declaration of intended product identity and Egyptian tax treatment.
+- Recent Egyptian e-invoice/tax invoice showing the supplier's tax treatment (corroboration only; invoice treatment does not override law).
+- Reviewer outcome and source timestamp/effective date.
+
+Decision labels:
+- `confirmed_by_statutory_text_and_composition`
+- `requires_written_ETA_ruling`
+- `evidence_incomplete`
+- `DB_tax_fields_inconsistent` (currently 0 in live integrity check)
+
+No automatic bulk changes based on category names. The safest accelerated workflow is one manufacturer dossier per brand containing a SKU appendix, rather than 116 separate emails. Group the request by supplier/brand and ask for one signed technical pack covering every listed barcode.
+
+## Updated scope and progress
+
+The full live catalog has 2,659 SKUs; all have a tax class, consistent item/class tax fields, a tax source and effective date, a category, and a category tax mapping. There are 1,558 active SKUs, including 34 active 0.5% and 58 active 5% items. 87 active general-14% SKUs have no product source URL and should be repaired as catalog provenance, but their tax source and effective date are present.
+
+Completed in this pass:
+- Reconciled latest live tax distribution and all 2,659 item/class links.
+- Rechecked active schedule groups: 34 oil/ghee SKUs and 58 schedule-5/6 SKUs.
+- Prioritized 14 potato chips as the clearest serial-6 textual matches and isolated the other 44 schedule-5 candidates for ingredient/process proof.
+- Confirmed that the current ETA legal index lists Law 149/2026 and its corrigendum; the Ministry of Finance describes Law 149/2026 as in force and says Official Gazette publication is the controlling legal source.
+
+Not completed and not safely substitutable by automation:
+- Manufacturer-signed composition/process packs for all affected SKUs.
+- Written ETA rulings for products whose legal category depends on formulation/process interpretation.
+- Independent Egyptian tax counsel sign-off and approved production corrections.
+
+**Status:** technical data-integrity audit is 100% complete for the checks listed above. SKU-level legal substantiation is not complete. No production tax records were changed.
