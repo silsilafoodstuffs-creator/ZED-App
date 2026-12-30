@@ -100,3 +100,38 @@ The Ministry of Finance page states that its online legislation text is guidance
 | Approved production tax corrections and post-change tests | Not started; intentionally blocked pending evidence/approval |
 
 **Overall legal completion is not 100%.** The audit, statutory-source and candidate-identification work is complete for the defined scope, but ingredient-level evidence and professional/ETA decisions remain external dependencies. Production tax data remains unchanged.
+
+
+## Live-database correction — final refresh on 2026-12-30
+
+A subsequent live query after the first triage found **2,659 items**, not 2,630. The extra 29 records are inactive items assigned to the general 14% class; active inventory remains 1,558. Current reconciled class totals:
+
+| Tax code | Treatment | Total | Active | Inactive |
+|---|---|---:|---:|---:|
+| TXC01001 | VAT 14%, no schedule tax | 1,467 | 992 | 475 |
+| TXC01002 | Exempt | 582 | 474 | 108 |
+| TXC01003 | VAT 14% + schedule 0.5% | 34 | 34 | 0 |
+| TXC01004 | VAT 14% + schedule 5% | 576 | 58 | 518 |
+| **Total** | | **2,659** | **1,558** | **1,101** |
+
+The 29 additional records are therefore a historical/inactive general-rate catalog addition, not an increase in active 0.5% or 5% items.
+
+### Re-run integrity checks
+
+| Check | Latest result |
+|---|---:|
+| Total items | 2,659 |
+| Missing tax class | 0 |
+| Broken tax-class link | 0 |
+| Item tax fields inconsistent with linked class | 0 |
+| Missing tax source | 0 |
+| Missing tax effective date | 0 |
+| Items without category | 0 |
+| Items missing company/category tax mapping | 0 |
+| Active items | 1,558 |
+| Active 0.5% items | 34 |
+| Active 5% items | 58 |
+
+**Important provenance correction:** 87 items are missing `source_url`; all 87 are active general-14% items. The earlier 100% source-field statement applied to the 1,192 items in the exempt / 0.5% / 5% review scope, not to every item in the full 2,659-item catalog. Missing URLs do not mean missing tax source/effective date. This is a catalog-provenance gap to resolve separately; it does not change the zero missing tax-source/date integrity results.
+
+The 29 new records and 87 missing source URLs must not be silently folded into the prior legal candidate totals. The focused 24-record queue above is still the currently identified name-based ambiguity queue, not proof that no other SKU needs review.
