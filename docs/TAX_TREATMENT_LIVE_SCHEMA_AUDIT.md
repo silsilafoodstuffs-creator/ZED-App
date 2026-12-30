@@ -154,3 +154,34 @@ The current GitHub Actions workflows for final source commit `c30f715d1e7c544eba
 - Deploy ZED to GitHub Pages: run `52662991382` — success.
 
 No Supabase development branches currently exist. A clean migration replay on a disposable branch was not created because Supabase development branches can incur compute charges; no new billing or paid resources were authorized. Production was not reset. The legal classification of individual products still requires a competent Egyptian tax professional's confirmation against the complete current legislation, schedules, and the official 2026 erratum. Database completeness (all items linked and sourced) is not a substitute for that product-by-product legal opinion.
+
+
+## Legal classification gap discovered in deeper category audit — 2026-12-30
+
+A deeper read-only review of all 13 active tax-class definitions and the 319 live category mappings found that technical completeness must not be confused with legal validation. Only four classes currently carry mapped items:
+- `TXC01001`: general VAT 14% — 172 mapped categories / 1,397 items.
+- `TXC01002`: exempt food products — 116 mapped categories / 582 items.
+- `TXC01003`: food oils/fats — 0.5% schedule tax — 11 mapped categories / 34 items.
+- `TXC01004`: snacks/flour/potato processed products — 5% schedule tax — 20 mapped categories / 495 items.
+- `TXC01005`: bread exempt — currently 0 mapped categories / 0 items.
+- The remaining eight activity-specific general-rate classes currently have no category mappings or items.
+
+The current class legal references for the 0.5% and 5% table-tax groups are descriptive summaries, not exact schedule serial/item citations. The 116-category exemption group also contains many different product families; a category label alone cannot prove that every brand/SKU/formulation/packaging variant meets the precise statutory exemption description. Likewise, broad categories such as biscuits, wafers, pastries and snacks require matching against the exact table wording and product characteristics. This is now the principal unresolved correctness risk.
+
+The official Gazette copy of Law 149/2026 confirms:
+- General VAT remains 14% (Article 1, amending Article 3).
+- Exemption-list items 19, 20, 28, 32, 35 and 36 were replaced (Article 2).
+- Natural gas was added to the schedule at EGP 20 per 1,000 cubic feet (Article 3).
+- Schedule-tax serials 8 and 10 were repealed (Article 4).
+- The law takes effect the day after publication (Article 5).
+The official Gazette corrigendum dated 8 August 2026 corrects wording in Article 28 bis concerning the medical equipment suspension period and the phrase “in حكم الأجهزة الطبية”; it does not itself provide product-by-product food exemption classifications. The official Egyptian Customs Authority tariff circular 48/2026 transmits this corrigendum.
+
+Therefore, the remaining closeout is not another blanket SQL update. It is a SKU-level legal evidence matrix for all 2,508 items: exact statutory annex/article/serial, product description/ingredients/use and relevant packaging/unit, effective date, decision/reviewer, and confidence. Items that cannot be resolved from the statutory text and authoritative ETA guidance must be marked “requires tax-professional confirmation” rather than assigned a guessed rate. No mass tax changes were made during this review.
+
+Official primary references checked:
+- ETA VAT legislation index: https://eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft
+- Official Gazette Law 149/2026 copy hosted by Egyptian Customs Authority: https://customs.gov.eg/Upload/ECAAdminace/ECAAdminace004722645.pdf
+- Official Gazette corrigendum, issue 32 (bis), 8 August 2026, hosted by Egyptian Customs Authority: https://customs.gov.eg/Upload/ECAAdminace/ECAAdminace264310747.pdf
+- Ministry of Finance legal notice states that its online text is for guidance and the Official Gazette is the sole legal reference: https://mof.gov.eg/ar/legislation/legislation-6a731e1163496600085dd856
+
+**Status:** Technical/data completeness is verified on the live database. Product-level legal correctness and clean disposable-database migration replay remain open; do not label the entire tax project “100% legally complete” until those two gates are closed.
