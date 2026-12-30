@@ -13,6 +13,7 @@
 - Latest item status distribution: **1,280 taxable; 579 exempt; 5 under review**. The five under-review items are linked to a class but remain explicitly flagged for legal/product-description review; they are not counted as confirmed taxable or exempt.
 - Active tax classes: **13**.
 - Category-to-tax mappings: **315**.
+- Referential integrity audit: **0** item/company mismatches, **0** item/activity mismatches, **0** category-map company/activity mismatches, **0** invalid TXC code formats, and **0** unlinked items.
 - No items currently have a positive fixed table-tax amount; the fixed-amount calculation path is covered by automated unit tests but is not currently exercised by a live item.
 
 ## Tax-class table columns
