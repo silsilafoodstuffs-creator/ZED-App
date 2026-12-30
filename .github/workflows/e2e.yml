@@ -42,6 +42,8 @@ jobs:
         run: npm run test:security
       - name: Verify supplier incentive accounting and security contracts
         run: npm run test:incentives-contract
+      - name: Verify return tax source-line snapshots and over-return guards
+        run: npm run test:return-tax
       - name: Install Chromium
         run: npx playwright install chromium
       - name: Run consolidated browser suite
