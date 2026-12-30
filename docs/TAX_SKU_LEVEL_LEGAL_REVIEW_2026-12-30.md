@@ -45,6 +45,8 @@ The Egyptian Tax Authority's VAT-law index publishes Law 149/2026 and the corrig
 - Law 149/2026 repealed schedule serials 8 (gypsum) and 10 (household soap/detergents); it does not itself resolve food SKU classifications.
 
 Sources:
+- ETA official English translation of Law 67/2016, pages 40–41: exemption list items 1, 4, 14 and 15; table serials 3–6 on page 37: https://www.eta.gov.eg/sites/default/files/2024-02/Law-english-no.67-2016.pdf.pdf
+- ETA official Arabic text of Law 3/2022 amendment (replacement wording for table serials 3 and 4 and exemption list): https://eta.gov.eg/sites/default/files/2022-02/law-03-2022.pdf
 - Egyptian Tax Authority VAT legislation index: https://www.eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft
 - Official VAT Law 67/2016 PDF hosted by ETA: https://portal.eta.gov.eg/sites/default/files/2024-03/vat-law_no.67-2016.pdf
 - Ministry of Finance Law 149/2026 page and legal-reference disclaimer: https://mof.gov.eg/ar/legislation/legislation-6a731e1163496600085dd856
@@ -55,17 +57,19 @@ Sources:
 
 ### A. Exempt class — 78 name-pattern candidates across 12 categories
 
-A deterministic product-name scan flagged 78 of the 582 exempt-class records for manual legal review. This is a conservative queue, not a finding that all 78 are taxable.
+A deterministic name scan identified 78 records for evidence checking, but legal reading of the ETA-published exemption list materially narrows the genuine ambiguity. The 78 are **not 78 presumed misclassifications**. Breakdown:
 
-Highest-priority subsets visible in the live records:
+| Name-pattern group | Items | Legal triage |
+|---|---:|---|
+| Flavoured dairy / yoghurt / milk drinks | 45 | The law expressly exempts milk and milk products. These are likely within the exemption if genuinely milk-based dairy products; verify ingredient panel/product identity. Not a presumed exception. |
+| Coffee powder / instant coffee identity check | 9 | Coffee powder is expressly exempt. Likely within exemption if the product is coffee powder; check whether flavoured or blended SKUs remain coffee powder. |
+| Composite coffee mixes (2-in-1, 3-in-1, cappuccino, coffee with milk) | 8 | Higher-priority ambiguity: a prepared composite beverage mix is not automatically equivalent to coffee powder. Obtain ingredients and supplier tax invoice/ETA position. |
+| Flavoured ready-to-eat popcorn | 9 | Higher-priority ambiguity between processed grains exemption and schedule 5 crisps/products made from flour. Confirm process, ingredients and product identity. |
+| Nut/seed spreads | 4 | Higher-priority ambiguity: pistachio butter (1), peanut butter with chocolate (1), almond butter (2). Not expressly named in exemption list; verify composition and obtain tax opinion if needed. |
+| Granola / muesli | 2 | Higher-priority ambiguity: potentially processed grains under exemption item 15, but ingredient blend and processing need confirmation. |
+| Mastic | 1 | Confirm it is sold as a spice/food ingredient within exemption item 15, rather than confectionery or another preparation. |
 
-1. **4 nut/seed spreads:** pistachio butter (1), peanut butter with chocolate (1), almond butter (2). These are not plainly named in the statutory exemption list; obtain product composition and a tax/legal ruling before retaining exemption.
-2. **8 prepared coffee/beverage mixes:** 2-in-1, 3-in-1, cappuccino variants, and French coffee with milk. The statutory phrase “coffee powder” does not by itself conclusively settle composite beverage mixes.
-3. **Flavoured popcorn, 9 products:** caramel, salted caramel, caramel/chocolate, cinnamon, peanut-butter, candy/cola and related prepared variants. Determine whether each is legally within processed grains or another schedule entry; do not assume.
-4. **Flavoured yoghurt / yoghurt drinks / flavoured dairy products:** product names show fruit/flavour additions. The exemption for milk and dairy products may apply, but composition and product registration should be checked; a name-only scan cannot decide.
-5. **Granola/muesli and mastic:** confirm ingredients and legal category rather than relying on the broad parent category.
-
-The 78 flags were generated from the following live product-name patterns: prepared coffee mixes, nut butters, granola/muesli, flavoured popcorn, flavoured yoghurt/dairy, and mastic. They are retained as an explicit human-review queue.
+**Immediate ambiguity queue: 24 items** (8 composite coffee + 9 popcorn + 4 nut/seed spreads + 2 granola/muesli + 1 mastic). The remaining 54 name matches (45 dairy + 9 coffee powder) are evidence checks for products that appear to correspond to express exemption wording, not automatic reclassification candidates. This classification is still provisional until ingredients/product specifications are checked.
 
 ### B. Schedule 0.5% — 34 items across 4 categories
 
@@ -75,7 +79,7 @@ All 34 live records are in:
 - Sunflower oil: 7
 - Vegetable ghee: 13
 
-The item names generally align with edible oils/fats, but confirm each SKU is within the statutory wording. In particular, distinguish edible fats/oils from non-food uses and check any blends or spray products against the actual formulation and legal schedule wording.
+The ETA-published Arabic amendment and English translation confirm serial 3 includes edible vegetable oils whether fixed, liquid, solid, frozen, refined or blended; serial 4 covers edible animal/vegetable fats, including partially/fully hydrogenated fats, but not further processed. All 34 live records are active. The 4 mixed-oil SKUs and 1 corn-oil spray deserve formulation/packaging evidence review; the 13 vegetable-ghee SKUs need confirmation of their exact fat composition against serial 3 or 4. A brand/product name alone is not enough.
 
 ### C. Schedule 5% — 576 items across 11 categories
 
@@ -92,7 +96,23 @@ Live categories include:
 - Protein snacks: 4
 - Puffed-corn snacks: 2
 
-The biscuits, wafers, cakes, pastries, pretzels and baked products require confirmation against the precise phrase “products made from flour” / “pastries from dough” and the product's ingredients/process. Potato chips have a more direct schedule-serial-6 fit. Protein bars, nut bars, puffed corn and mixed snacks need separate item-by-item review; do not automatically infer that every product in a broad “snacks” category belongs to serial 5.
+**Operational priority is the 58 active SKUs**; the remaining 518 records are inactive and should be retained for historical document integrity, but need not block the first active-catalog review. Of the 58 active items, 14 potato-chip SKUs have a direct textual fit with schedule serial 6 (processed potatoes/chips and substitutes). The other 44 active SKUs fall under schedule-serial-5 candidate families: 13 pretzels, 3 biscuits, 4 date biscuits/maamoul, 4 croissants/pastries, 5 packaged cakes, 4 baked crisps/bread rolls, 5 wafer products, 4 protein snacks, and 2 puffed-corn snacks. The legal wording covers crisps, products made from flour and pastries from dough (except bread); confirm actual flour/starch base and manufacturing process for each SKU. Protein snacks and puffed corn are the least clear fits and should be first in the 44-item evidence queue.
+
+The active 58-item names were checked directly against the live DB. The complete group breakdown is:
+- Potato chips (serial 6 candidate): 14.
+- Pretzels: 13.
+- Packaged cakes: 5.
+- Croissants/pastries: 4.
+- Date biscuits/maamoul: 4.
+- Baked crisps/bread rolls: 4.
+- Protein snacks: 4.
+- Biscuits: 3.
+- Wafer products: 5.
+- Puffed-corn snacks: 2.
+
+## Source-field coverage (live DB)
+
+For all 582 exempt-class items, all 34 schedule-0.5% items and all 576 schedule-5% items, the database fields `source_name`, `source_url`, `package_description` and `brand_name` are populated (100% field coverage). This is product identity/packaging provenance only; it is **not** proof of ingredients or tax treatment. A source URL may be a category or retailer listing rather than a manufacturer specification. The evidence matrix must distinguish official ingredient/specification sheets from retail listings and internally compiled references.
 
 ## Required closure work
 
