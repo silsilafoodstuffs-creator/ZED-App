@@ -81,7 +81,7 @@ The live Supabase migration history includes these tax-treatment migrations:
 - `20261229145912 attach_automatic_tax_treatment_trigger_to_items`
 - `20261229145938 consolidate_item_tax_treatment_trigger`
 
-A subsequent live migration, `20261230003206 increase_item_unit_conversion_precision`, expanded `erp_item_units.conversion_factor` to `numeric(18,12)`. A live schema read confirmed that precision. This matters to fixed-per-unit / per-kg / per-liter tax calculations because the tax helper multiplies the selected quantity by the selected unit's conversion factor. The latest application E2E workflow completed successfully after this migration; however, the tax helper's current automated cases do not explicitly assert a 12-decimal conversion-factor edge case.
+A subsequent live migration, `20261230003206 increase_item_unit_conversion_precision`, expanded `erp_item_units.conversion_factor` to `numeric(18,12)`. A live schema read confirmed that precision. This matters to fixed-per-unit / per-kg / per-liter tax calculations because the tax helper multiplies the selected quantity by the selected unit's conversion factor. The latest application E2E workflow completed successfully after this migration. Two explicit automated tests were subsequently added for a 12-decimal conversion-factor edge case and fixed-per-liter conversion.
 
 The audit also found earlier item-tax breakdown/document migrations in the live history:
 - `20261228035817 add_item_tax_breakdown_fields`
@@ -111,10 +111,20 @@ The Egyptian Tax Authority's current VAT legislation index lists Law 149/2026 an
 
 ## Latest CI verification
 
-Latest verification for `main` commit `a77b7063e7400ac02646130d0f545b6b17796b3d`:
-- ZED End-to-End Tests: completed successfully (run `52659259157`); build, reference parity, screen inventory, routing, taxonomy, security-contract checks, and consolidated browser suite all passed.
-- Free SQL Acceptance - Operational Returns: completed successfully (run `52659259011`).
-- Supplier Incentive SQL Acceptance: completed successfully (run `52659258999`).
-- Deploy ZED to GitHub Pages: was still in progress at the time of this audit refresh (run `52659259070`); deployment success is not claimed here.
+Latest tested source commit: `b597f8c6b8c8b632e0a2dd4463e2fbd7fd775a15`.
+- ZED End-to-End Tests: **success**, run `52659698167`; build and consolidated browser suite passed with the two added conversion precision cases.
+- Free SQL Acceptance - Operational Returns: **success**, run `52659698143`.
+- Supplier Incentive SQL Acceptance: **success**, run `52659698179`; withholding, cash-posting integration, and actual supplier incentive RPC end-to-end checks passed.
+- GitHub Pages deployment: **success**, run `52659698150`; test, build, and deploy jobs all completed successfully.
 
-The earlier 119-test Playwright result, including all 8 tax calculation tests, belongs to tested code commit `d81cad0cb8f858fa55af9b7c5705fcd1dc4eca5a`. The latest E2E run passed after the unit conversion precision migration, but the tax test file still lacks an explicit 12-decimal conversion-factor boundary case.
+The earlier 119-test Playwright result, including the original 8 tax calculation tests, belongs to code commit `d81cad0cb8f858fa55af9b7c5705fcd1dc4eca5a`. The latest successful E2E run includes the subsequently added unit conversion precision cases. The two new test cases are committed in `tests/tax-calculation.spec.ts`.
+
+## Final live-data integrity check
+
+On 2026-12-30 the live database returned 2,162 items, all 2,162 linked to a tax class; 1,581 taxable, 581 exempt, and zero under review. Active tax classes: 13. Category mappings: 317. Integrity checks returned zero unlinked items, zero missing tax-class rows, zero company mismatches, zero category/activity mismatches, zero mapping mismatches, and zero invalid TXC codes. The live `erp_item_units` table contained 3,136 active unit rows, zero non-positive conversion factors, and 72 factors that require more than six decimal places; the conversion factor column is `numeric(18,12)`.
+
+## Scope exclusions and remaining limitation
+
+The Supabase project-wide advisor scan returned existing warnings for SECURITY DEFINER RPC execute grants, Auth leaked-password protection, RLS init-plan performance, and multiple permissive policies. These findings span unrelated ERP and Auth surfaces. They were not changed as part of this tax-treatment task because the approved scope excludes RLS/Auth policy changes. They are not evidence that the tax mapping integrity checks failed.
+
+The sole unresolved deliverable for a fully reproducible fresh-database implementation is the original tax migration SQL provenance. The historical migration names and live schema are known, but their exact original SQL source is not present in the inspected repository branches. No reconstructed file is being mislabeled as the original. This does not block the currently deployed live application, but it does prevent honestly certifying a 100% replayable migration chain.
