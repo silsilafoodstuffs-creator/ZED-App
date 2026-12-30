@@ -9,11 +9,11 @@
 - `public.erp_tax_treatment_classes` exists with company/activity-scoped tax class definitions.
 - `public.erp_tax_treatment_category_map` exists and maps a company/category pair to a tax class.
 - `public.erp_items` has tax classification, VAT, table-tax rate, fixed table-tax amount, collection unit, source, and effective-date fields.
-- Latest live item counts: **1,864 total; 1,864 linked to a tax class; 0 unlinked**.
-- Latest item status distribution: **1,280 taxable; 579 exempt; 5 under review**. The five under-review items are linked to a class but remain explicitly flagged for legal/product-description review; they are not counted as confirmed taxable or exempt.
+- Latest live item counts: **1,985 total; 1,985 linked to a tax class; 0 unlinked**.
+- Latest item status distribution: **1,404 taxable; 581 exempt; 0 under review**. The five formerly under-review Lifebuoy solid bath-soap and liquid hand-wash SKUs were reviewed against Law 149/2026 and the Egyptian Tax Authority's clarification that household-use soap and industrial detergents are subject to the standard 14% rate; they now inherit the active general VAT class `TXC01001`.
 - Active tax classes: **13**.
-- Category-to-tax mappings: **315**.
-- Referential integrity audit: **0** item/company mismatches, **0** item/activity mismatches, **0** category-map company/activity mismatches, **0** invalid TXC code formats, and **0** unlinked items.
+- Category-to-tax mappings: **317**.
+- Referential integrity audit after the latest category mapping and item updates: **0** item/company mismatches, **0** item/activity mismatches, **0** item/category-map mismatches, **0** invalid TXC code formats, and **0** unlinked items.
 - No items currently have a positive fixed table-tax amount; the fixed-amount calculation path is covered by automated unit tests but is not currently exercised by a live item.
 
 ## Tax-class table columns
@@ -84,16 +84,17 @@ For commit `d81cad0cb8f858fa55af9b7c5705fcd1dc4eca5a`:
 - Free SQL Acceptance - Operational Returns: successful.
 - Supplier Incentive SQL Acceptance: successful.
 
-No production rows were inserted or updated for this audit. Earlier transactional tax-trigger checks were rolled back. No RLS/Auth changes or destructive database operations were performed.
+This follow-up made a narrowly scoped production-data correction: two existing category-to-tax mappings were added for the solid bath-soap and liquid hand-wash categories, and the five previously under-review items were assigned the existing active general VAT class. The database trigger populated the 14% VAT rate, zero table-tax rates/amounts, legal source, and effective date (2026-07-29). No item units, conversion factors, prices, barcodes, visibility flags, or other item fields were changed. No RLS/Auth changes, schema changes, or destructive database operations were performed. Earlier transactional tax-trigger checks were rolled back.
 
 
 ## Official legal-source follow-up
 
-The Egyptian Tax Authority's current VAT legislation index lists Law 149/2026 and a separate official **erratum** for Laws 149, 150, and 151 of 2026. The erratum appears in Official Gazette issue 32 (bis), dated 8 August 2026, pages 7–8. It must be included in the legal review before tax-class rates or descriptions are treated as final. The initial review did not identify a reason to change the current food-item classifications solely from the erratum's listing; the relevant provisions should be checked against the complete Gazette text.
+The Egyptian Tax Authority's current VAT legislation index lists Law 149/2026 and a separate official **erratum** for Laws 149, 150, and 151 of 2026. The Ministry of Finance's published Law 149/2026 states that it was published in Official Gazette issue 30 (bis A) on 28 July 2026, cancels schedule serials 8 and 10, and takes effect the day after publication (29 July 2026). The ETA's published clarification states that household-use soap and industrial detergents are subject to the standard 14% VAT rate. The erratum appears in Official Gazette issue 32 (bis), dated 8 August 2026, pages 7–8. It must be included in the legal review before tax-class rates or descriptions are treated as final. The initial review did not identify a reason to change the current food-item classifications solely from the erratum's listing; the relevant provisions should be checked against the complete Gazette text.
 
 - ETA VAT legislation index: https://www.eta.gov.eg/ar/content/qwanyn-aldrybt-ly-alqymt-almdaft
 - Official Gazette erratum PDF: https://eta.gov.eg/sites/default/files/2026-08/law.no_.149.150.151.of_.2026.retractation.pdf
-- Ministry of Finance Law 149/2026 record: https://mof.gov.eg/ar/legislation/legislation-6a731e1163496600085dd856
+- Ministry of Finance Law 149/2026 official Gazette PDF: https://media.mof.gov.eg/mof-prd/qanwn_rqm_149_lsnt_2026_btedyl_bed_ahkam_qanwn_aldrybt_ela_alqymt_almdaft_alsadr_balqanwn_rqm_67_lsnt_2016_1740f9dc17.pdf
+- ETA clarification on household-use soap and industrial detergents: https://www.incometax.gov.eg/ar/news/altws-fy-altshylat-aldrybyt-wdm-alqtaat-alhywyt
 
 ## Latest CI verification
 
