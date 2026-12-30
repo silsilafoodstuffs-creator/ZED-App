@@ -67,6 +67,23 @@ test("purchase return draft must link to one posted original purchase receipt", 
     is_base_unit: true,
     is_selectable: true
   };
+  const sourceLine = {
+    id: "purchase-line-1",
+    item_id: "item-1",
+    quantity: 5,
+    unit_price: 80,
+    discount_amount: 0,
+    tax_amount: 15,
+    tax_status: "taxable",
+    vat_rate: 14,
+    table_tax_rate: 1,
+    vat_amount: 14,
+    table_tax_amount: 1,
+    unit_id: "unit-1",
+    unit_code: "قطعة",
+    base_quantity: 5,
+    conversion_factor: 1
+  };
   const returnDocs: Record<string, any>[] = [];
   let insertedHeader: Record<string, any> | null = null;
 
@@ -85,7 +102,7 @@ test("purchase return draft must link to one posted original purchase receipt", 
         status: 200,
         contentType: "application/json",
         headers,
-        body: JSON.stringify(rpc === "erp_add_operational_document_lines_v2" ? 1 : null)
+        body: JSON.stringify(["erp_add_operational_document_lines_v2","erp_add_return_document_lines_v1"].includes(rpc || "") ? 1 : null)
       });
       return;
     }
@@ -102,6 +119,7 @@ test("purchase return draft must link to one posted original purchase receipt", 
     else if (table === "erp_warehouses") data = [warehouse];
     else if (table === "erp_items") data = [item];
     else if (table === "erp_item_units") data = [unit];
+    else if (table === "erp_purchase_lines") data = [sourceLine];
     else if (table === "erp_parties") data = [party];
     else if (table === "erp_purchase_documents") {
       const type = url.searchParams.get("document_type") || "";
@@ -130,7 +148,7 @@ test("purchase return draft must link to one posted original purchase receipt", 
   expect(insertedHeader).toBeNull();
 
   await page.getByLabel("المستند الأصلي").selectOption("original-purchase-1");
-  await page.locator(".sales-invoice-lines select.item-name").first().selectOption("item-1");
+  await page.locator(".sales-invoice-lines select.item-name").first().selectOption(sourceLine.id);
   await page.getByRole("button", { name: "حفظ مسودة فعلية" }).click();
   await expect.poll(() => insertedHeader?.source_document_ids).toEqual(["original-purchase-1"]);
   await expect(page.getByText(/تم حفظ مرتجع المشتريات/)).toBeVisible();
