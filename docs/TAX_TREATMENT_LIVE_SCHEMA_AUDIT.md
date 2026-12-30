@@ -133,3 +133,24 @@ Tax migration provenance is now closed: all ten original SQL migration files hav
 ## Source recovery verification (2026-12-30)
 
 Restored exact migration files: 10/10. Every GitHub file content matched the corresponding live `supabase_migrations.schema_migrations.statements` payload byte-for-byte. Latest source commit containing the complete restored chain: `9414d82803d318ec578d49dc3ca9873def0b2abd`. CI workflows were automatically queued for that commit at the time of this documentation update; final results must be recorded after they complete. The last fully successful application/test/deploy commit before the migration-source restoration was `b597f8c6b8c8b632e0a2dd4463e2fbd7fd775a15`.
+
+
+## Final follow-up audit — 2026-12-30
+
+A second live audit found two recently added item categories whose items already carried a consistent active tax class but whose category-level inheritance rows had not yet been created. The categories were **حلوى جيلي ومضغ** (131 items) and **لبان مغلف** (52 items). Each category had one uniform existing treatment across its items: active general VAT class `TXC01001`, taxable, VAT 14%, and zero table-tax rate. Two category mapping rows were therefore inserted by copying the existing uniform class assignment; no item tax values were altered.
+
+Post-change read-only verification returned:
+- **2,508** total items; **2,508/2,508** linked to an active tax-class reference.
+- **0** under-review items; **0** missing tax sources; **0** missing effective dates.
+- **13** active tax classes and **319** category mappings.
+- **0** items without a category mapping (for items with a category); **0** invalid/non-positive active unit conversion factors.
+- **3,523** active item-unit rows.
+- Item tax distribution: **1,926 taxable** (1,397 at 14% VAT with no table tax; 34 at 14% VAT plus 0.5% table tax; 495 at 14% VAT plus 5% table tax) and **582 exempt**.
+
+The current GitHub Actions workflows for final source commit `c30f715d1e7c544ebaa3d59a25760a9d62a081f7` all completed successfully:
+- ZED End-to-End Tests: run `52662991288` — success.
+- Supplier Incentive SQL Acceptance: run `52662991268` — success.
+- Free SQL Acceptance - Operational Returns: run `52662991296` — success.
+- Deploy ZED to GitHub Pages: run `52662991382` — success.
+
+No Supabase development branches currently exist. A clean migration replay on a disposable branch was not created because Supabase development branches can incur compute charges; no new billing or paid resources were authorized. Production was not reset. The legal classification of individual products still requires a competent Egyptian tax professional's confirmation against the complete current legislation, schedules, and the official 2026 erratum. Database completeness (all items linked and sourced) is not a substitute for that product-by-product legal opinion.
