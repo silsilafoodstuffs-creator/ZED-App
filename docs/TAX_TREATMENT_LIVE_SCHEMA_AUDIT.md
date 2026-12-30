@@ -58,6 +58,17 @@ The live function:
 
 The live item table also retains its other independent category, hierarchical-code, updated-at, and referenced-delete triggers.
 
+## Invoice calculation and persistence follow-up
+
+A read-only review of the current application and live database RPC definitions confirmed:
+- `src/LiveDocumentsWorkspace.tsx` loads item tax status, VAT rate, table-tax rate, fixed amount, collection unit, and selectable unit conversion factors.
+- Line tax calculation is delegated to `calculateLineTax` and keeps VAT and table tax as separate amounts before combining the line tax total.
+- Non-tax sales invoices suppress tax through the explicit `taxEnabled` flag; purchase documents continue to calculate the item treatment supplied by the item record.
+- The save payload persists `tax_status`, `vat_rate`, `table_tax_rate`, `vat_amount`, `table_tax_amount`, and `tax_amount` to the line-creation RPC.
+- The live `erp_add_operational_document_lines_v2` function persists the separate tax breakdown fields to both sales and purchase lines. The base line RPC writes the combined tax amount to `tax_amount` and includes it in the line total.
+- Sales invoice header totals persist `tax_total`, `vat_total`, and `table_tax_total`. Non-invoice document headers also receive VAT and table-tax totals after line creation.
+
+This was a static source/function review, not a new production invoice transaction or a new end-to-end test run. No invoice data was created or modified during this review.
 ## Migration provenance gap
 
 The live Supabase migration history includes these tax-treatment migrations:
