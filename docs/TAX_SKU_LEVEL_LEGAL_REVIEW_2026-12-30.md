@@ -81,13 +81,13 @@ The item names generally align with edible oils/fats, but confirm each SKU is wi
 
 Live categories include:
 - Wrapped biscuits: 274 (only 3 active; 271 inactive)
-- Wafer/wafer rolls: 169 combined (5 active; 164 inactive)
+- Wafer rolls / assorted wafer products: 162 (2 active; 160 inactive)
 - Packaged cakes: 51 (5 active; 46 inactive)
 - Baked crisps/bread rolls: 30 (4 active; 26 inactive)
 - Pretzels: 13
 - Croissants/pastries: 15 (4 active; 11 inactive)
 - Potato chips: 14
-- Wrapped wafers: 7
+- Wrapped wafers: 7 (3 active; 4 inactive)
 - Date biscuits: 4
 - Protein snacks: 4
 - Puffed-corn snacks: 2
