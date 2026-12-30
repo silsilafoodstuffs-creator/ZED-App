@@ -9,7 +9,8 @@ type Item={id:string;item_code:string;item_name:string;base_unit:string;purchase
 type Unit={id:string;item_id:string;unit_code:string;unit_name:string;conversion_factor:number;is_base_unit:boolean;is_selectable:boolean};
 type Party={id:string;party_code:string;party_name:string;party_kind:string;can_be_customer:boolean;can_be_supplier:boolean;transaction_type?:string;credit_limit?:number;credit_days?:number;credit_method?:string;credit_invoice_count?:number;credit_notes?:string;opening_balance?:number};
 type Wh={id:string;warehouse_code:string;warehouse_name:string;branch_id:string;branchName:string};
-type Line={id:string;itemId:string;unitId:string;qty:string;price:string;discount:string;policyPrice?:number;pricingLimit?:number};
+type Line={id:string;itemId:string;unitId:string;qty:string;price:string;discount:string;policyPrice?:number;pricingLimit?:number;sourceLineId?:string};
+type ReturnSourceLine={id:string;item_id:string;quantity:number;unit_price:number;discount_amount:number;tax_amount:number;tax_rate?:number;tax_status:string;vat_rate:number;table_tax_rate:number;vat_amount:number;table_tax_amount:number;unit_id:string|null;unit_code:string;conversion_factor:number;base_quantity:number|null};
 type Doc={id:string;document_number:string;document_date:string;document_type:string;status:string;subtotal:number;discount_total:number;tax_total:number;grand_total:number;customer_id?:string;supplier_id?:string;warehouse_id:string;branch_id:string;notes?:string;created_at:string;document_timestamp?:string;posted_at?:string;delivery_period_id?:string;delivery_date?:string;invoice_expenses?:number;fiscal_year?:string|number;paid_total?:number};
 type DeliveryPeriod={id:string;period_code:string;period_name:string;starts_at:string;ends_at:string};
 type PurchaseOrderSource={id:string;document_number:string;supplier_id:string;status:string};
@@ -48,6 +49,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const [purchaseOrderSources,setPurchaseOrderSources]=useState<PurchaseOrderSource[]>([]);
  const [sourceDocuments,setSourceDocuments]=useState<SourceDocument[]>([]);
  const [sourceDocumentId,setSourceDocumentId]=useState("");
+ const [sourceLines,setSourceLines]=useState<ReturnSourceLine[]>([]);
  const [purchaseOrderId,setPurchaseOrderId]=useState("");
  const [date,setDate]=useState(today());
  const [deliveryDate,setDeliveryDate]=useState(today());
@@ -99,6 +101,18 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  const lineTotals=lines.map((l,index)=>{
   const item=selectedItems[index];
   const unit=units.find(u=>u.id===l.unitId);
+  const sourceLine=isReturn?sourceLines.find(source=>source.id===l.sourceLineId):undefined;
+  if(isReturn){
+   const qty=Math.max(0,Number(l.qty)||0),factor=Number(sourceLine?.conversion_factor)||1;
+   const sourceBase=Number(sourceLine?.base_quantity)||Number(sourceLine?.quantity||0)*factor;
+   const ratio=sourceBase>0?Math.min(1,qty*factor/sourceBase):0;
+   const base=round2(qty*Number(sourceLine?.unit_price||0));
+   const discount=round2(Number(sourceLine?.discount_amount||0)*ratio);
+   const vatAmount=round2(Number(sourceLine?.vat_amount||0)*ratio);
+   const tableTaxAmount=round2(Number(sourceLine?.table_tax_amount||0)*ratio);
+   const tax=round2(vatAmount+tableTaxAmount);
+   return {base,discount,invoiceShare:0,tax,vatAmount,tableTaxAmount,vatRate:Number(sourceLine?.vat_rate)||0,tableRate:Number(sourceLine?.table_tax_rate)||0,taxStatus:sourceLine?.tax_status||"under_review",total:round2(base-discount+tax),baseQty:qty*factor,unitName:sourceLine?.unit_code||item?.base_unit||"وحدة"};
+  }
   const qty=Math.max(0,Number(l.qty)||0),price=Math.max(0,Number(l.price)||0),policyPrice=Math.max(0,Number(l.policyPrice??l.price)||0),manualDiscount=Math.max(0,Number(l.discount)||0);
   const saleBase=round2(qty*price),base=round2(qty*Math.max(policyPrice,price));
   const priceDiscount=Math.max(0,base-saleBase),disc=Math.min(base,priceDiscount+manualDiscount);
@@ -194,6 +208,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
  };
  useEffect(()=>{void loadData();},[companyId,live,kind,documentType,docPage,docPageSize,query,docColumnFilters]);
  useEffect(()=>{let active=true;if(!isReturn||!live||!supabase||!companyId||!partyId){setSourceDocuments([]);setSourceDocumentId("");return()=>{active=false;};}const partyColumn=kind==="sale"?"customer_id":"supplier_id";const sourceTypes=kind==="sale"?["delivery","invoice"]:["receipt","invoice"];void supabase.from(docTable).select("id,document_number,document_date,document_type,grand_total").eq("company_id",companyId).eq(partyColumn,partyId).eq("status","posted").in("document_type",sourceTypes).order("document_date",{ascending:false}).limit(500).then(({data,error})=>{if(!active)return;if(error){setSourceDocuments([]);setSourceDocumentId("");setMessage("تعذر تحميل المستندات الأصلية للمرتجع: "+error.message);return;}const rows=(data||[]) as SourceDocument[];setSourceDocuments(rows);setSourceDocumentId(old=>rows.some(row=>row.id===old)?old:"");});return()=>{active=false;};},[isReturn,live,companyId,kind,docTable,partyId]);
+ useEffect(()=>{let active=true;if(!isReturn||!live||!supabase||!sourceDocumentId){setSourceLines([]);if(isReturn)setLines([blankLine()]);return()=>{active=false;};}const table=kind==="sale"?"erp_sales_lines":"erp_purchase_lines";const fields=kind==="sale"?"id,item_id,quantity,unit_price,discount_amount,tax_amount,tax_rate,tax_status,vat_rate,table_tax_rate,vat_amount,table_tax_amount,unit_id,unit_code,conversion_factor,base_quantity":"id,item_id,quantity,unit_price,discount_amount,tax_amount,tax_status,vat_rate,table_tax_rate,vat_amount,table_tax_amount,unit_id,unit_code,conversion_factor,base_quantity";void supabase.from(table).select(fields).eq("document_id",sourceDocumentId).order("created_at",{ascending:true}).then(({data,error})=>{if(!active)return;if(error){setSourceLines([]);setMessage("تعذر تحميل بنود المستند الأصلي: "+error.message);return;}const rows=(data||[]) as ReturnSourceLine[];setSourceLines(rows);setLines(rows.map(source=>({...blankLine(),itemId:source.item_id,unitId:source.unit_id||"",qty:String(source.quantity),price:String(source.unit_price),policyPrice:source.unit_price,discount:String(source.discount_amount),sourceLineId:source.id})));});return()=>{active=false;};},[isReturn,live,kind,sourceDocumentId]);
  useEffect(()=>{const lastPage=Math.max(0,Math.ceil(docTotal/docPageSize)-1);if(docPage>lastPage)setDocPage(lastPage);},[docTotal,docPage,docPageSize]);
  useEffect(()=>{
   let active=true;
@@ -283,6 +298,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   }
   return next;
  }));
+ const chooseSourceLine=(line:Line,sourceLineId:string)=>{const source=sourceLines.find(row=>row.id===sourceLineId);if(!source){updateLine(line.id,{itemId:"",unitId:"",qty:"1",price:"0",discount:"0",sourceLineId:undefined});return;}updateLine(line.id,{itemId:source.item_id,unitId:source.unit_id||"",qty:String(source.quantity),price:String(source.unit_price),policyPrice:source.unit_price,discount:String(source.discount_amount),sourceLineId:source.id});};
  const chooseItem=async(line:Line,itemId:string)=>{
   const item=items.find(i=>i.id===itemId);if(!item){updateLine(line.id,{itemId:"",unitId:"",price:"0",policyPrice:0,pricingLimit:0});return;}
   const itemUnits=units.filter(u=>u.item_id===itemId);
@@ -312,6 +328,7 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   if(!canCreate){setMessage("إنشاء مستندات التشغيل في هذه المرحلة متاح لمالك المنشأة أو مدير النظام فقط، وفق سياسات قاعدة البيانات الحالية.");return;}
   if(!selectedParty){setMessage("أضف واختر "+(kind==="sale"?"عميلًا":"موردًا")+" فعليًا من شاشة "+(kind==="sale"?"العملاء":"الموردين")+" أولًا.");return;}
   if(isReturn&&!sourceDocuments.some(source=>source.id===sourceDocumentId)){setMessage("اختر مستندًا أصليًا مرحّلًا لنفس "+(kind==="sale"?"العميل":"المورد")+" قبل حفظ المرتجع.");return;}
+  if(isReturn&&(lines.some(line=>!line.sourceLineId)||lines.some(line=>!sourceLines.some(source=>source.id===line.sourceLineId)))){setMessage("كل بند مرتجع يجب أن يكون مربوطًا بسطر محدد من المستند الأصلي.");return;}
   if(requiresPurchaseOrder&&!availablePurchaseOrders.some(p=>p.id===purchaseOrderId)){setMessage("اختر أمر شراء معتمدًا أو مسودة من نفس المورد قبل إنشاء فاتورة الشراء؛ لا يمكن تخطي أمر الشراء.");return;}
   if(!selectedWarehouse){setMessage("لا يوجد مخزن نشط متاح في نطاق صلاحيتك.");return;}
   if(!date||date>today()){setMessage("تاريخ المستند مطلوب ولا يجوز أن يكون مستقبليًا.");return;}
@@ -352,7 +369,9 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   const {data:doc,error:headerError}=await supabase.from(docTable).insert(header).select("id,document_number").single();
   if(headerError||!doc){setMessage("تعذر إنشاء المسودة: "+(headerError?.message||"لم يتم إرجاع رقم المستند."));setSaving(false);return;}
   const payload=lines.map((l,i)=>({item_id:l.itemId,quantity:Number(l.qty),unit_price:Number(l.policyPrice??l.price),discount:lineTotals[i].discount+lineTotals[i].invoiceShare,tax:lineTotals[i].tax,unit_id:l.unitId||null,policy_unit_price:Number(l.policyPrice??l.price),pricing_limit:Number(l.pricingLimit)||0,tax_rate:Number(items.find(x=>x.id===l.itemId)?.tax_rate)||0,tax_status:lineTotals[i].taxStatus,vat_rate:lineTotals[i].vatRate,table_tax_rate:lineTotals[i].tableRate,vat_amount:lineTotals[i].vatAmount,table_tax_amount:lineTotals[i].tableTaxAmount,discount_percent:lineTotals[i].base?lineTotals[i].discount*100/lineTotals[i].base:0,invoice_discount_share:lineTotals[i].invoiceShare}));
-  const {data:lineCount,error:linesError}=await supabase.rpc("erp_add_operational_document_lines_v2",{p_document_id:doc.id,p_kind:kind==="sale"?"sales":"purchase",p_lines:payload});
+  const {data:lineCount,error:linesError}=isReturn
+   ?await supabase.rpc("erp_add_return_document_lines_v1",{p_document_id:doc.id,p_kind:kind==="sale"?"sales":"purchase",p_source_document_id:sourceDocumentId,p_lines:lines.map(line=>({source_line_id:line.sourceLineId,item_id:line.itemId,quantity:Number(line.qty),unit_id:line.unitId||null}))})
+   :await supabase.rpc("erp_add_operational_document_lines_v2",{p_document_id:doc.id,p_kind:kind==="sale"?"sales":"purchase",p_lines:payload});
   if(linesError||Number(lineCount)!==lines.length){
    const reason=linesError?.message||"لم يؤكد الخادم إضافة جميع البنود ("+String(lineCount??0)+" من "+lines.length+").";
    const {data:cleanupData,error:cleanupError}=await supabase.from(docTable).delete().eq("id",doc.id).eq("company_id",companyId).eq("document_type",documentType).eq("status","draft").select("id").maybeSingle();
@@ -514,17 +533,17 @@ export default function LiveDocumentsWorkspace({kind,documentType:requestedDocum
   </div>
   {partyOptions.length===0&&<div className="operation-feedback warning">لا يوجد {kind==="sale"?"عملاء":"موردون"} مسجلون في قاعدة المنشأة حاليًا. أضف الطرف أولًا من شاشة {kind==="sale"?"العملاء":"الموردين"}.</div>}
   {warehouses.length===0&&<div className="operation-feedback warning">لا توجد مخازن نشطة ضمن نطاق صلاحيتك.</div>}
-  <div className="operation-table-card"><div className="operation-table-head"><div><b><Package size={16}/> بنود المستند</b><small>{lines.length} بند · الوحدات والأسعار تُقرأ من بيانات الصنف</small></div><div className="treasury-row-actions"><button className="operation-add" onClick={()=>setItemPickerOpen(true)}>اختيار متعدد الأصناف F11</button><button className="operation-add" onClick={()=>setLines(old=>[...old,blankLine()])}><Plus size={16}/> إضافة صنف</button></div></div>
+  <div className="operation-table-card"><div className="operation-table-head"><div><b><Package size={16}/> بنود المستند</b><small>{lines.length} بند · الوحدات والأسعار تُقرأ من بيانات الصنف</small></div><div className="treasury-row-actions">{!isReturn&&<button className="operation-add" onClick={()=>setItemPickerOpen(true)}>اختيار متعدد الأصناف F11</button>}<button className="operation-add" onClick={()=>setLines(old=>[...old,blankLine()])}><Plus size={16}/> {isReturn?"إضافة سطر مصدر":"إضافة صنف"}</button></div></div>
    <div className="operation-table-scroll"><table className="invoice-grid-totals"><tbody><tr><th colSpan={2}>الإجماليات</th><th>عدد الأصناف: {lines.filter(x=>x.itemId).length}</th><th>—</th><th>{money(lines.reduce((s,l)=>s+(Number(l.qty)||0),0))}</th><th>{money(lines.reduce((s,l)=>{const i=items.find(x=>x.id===l.itemId),u=units.find(x=>x.id===l.unitId);return s+(Number(i?.sale_price)||0)*(Number(u?.conversion_factor)||1)*(Number(l.qty)||0);},0))}</th><th>{money(lines.reduce((s,l)=>s+(Number(l.policyPrice??l.price)||0)*(Number(l.qty)||0),0))}</th><th>—</th><th>{money(lines.reduce((s,l)=>s+(Number(l.price)||0)*(Number(l.qty)||0),0))}</th><th>—</th><th>{money(taxTotal)}</th><th>—</th><th>{money(discountTotal)}</th><th>{money(lineTotals.reduce((s,l)=>s+l.total,0))}</th><th colSpan={2}>—</th></tr></tbody></table></div><div className="operation-table-scroll"><table className="sales-invoice-lines">
    <thead><tr><th>م</th><th>كود صنف</th><th>اسم صنف</th><th>الوحدة</th><th>الكمية</th><th>سعر الصنف</th><th>سعر سياسة</th><th>حد التسعير</th><th>سعر البيع</th><th>نسبة ضريبة</th><th>قيمة ضريبة</th><th>خصم %</th><th>قيمة خصم</th><th>إجمالي القيمة</th><th>رصيد المخزن</th><th></th></tr></thead>
    <tbody>{lines.map((l,i)=>{const item=items.find(x=>x.id===l.itemId),unitList=units.filter(u=>u.item_id===l.itemId),selectedUnit=units.find(u=>u.id===l.unitId),factor=Number(selectedUnit?.conversion_factor)||1,baseItemPrice=Number(item?.sale_price)||0,policyPrice=Number(l.policyPrice??baseItemPrice*factor),discountPercent=lineTotals[i].base>0?lineTotals[i].discount*100/lineTotals[i].base:0;return <tr key={l.id}>
     <td>{i+1}</td>
     <td>{item?.item_code||"—"}</td>
-    <td><select className="cell-input item-name" value={l.itemId} onChange={e=>void chooseItem(l,e.target.value)}><option value="">اختر الصنف</option>{items.map(it=><option key={it.id} value={it.id}>{it.item_code} — {it.item_name}</option>)}</select></td>
-    <td><select className="cell-input" value={l.unitId} onChange={e=>chooseUnit(l,e.target.value)} disabled={!item}><option value="">الوحدة الأساسية</option>{unitList.map(u=><option key={u.id} value={u.id}>{u.unit_name||u.unit_code} × {u.conversion_factor}</option>)}</select></td>
-    <td><input className="cell-input number-input" type="number" min="0.001" step="0.001" value={l.qty} onChange={e=>updateLine(l.id,{qty:e.target.value})}/></td>
+    <td>{isReturn?<select className="cell-input item-name" value={l.sourceLineId||""} onChange={e=>chooseSourceLine(l,e.target.value)}><option value="">اختر سطرًا أصليًا</option>{sourceLines.map(source=>{const sourceItem=items.find(x=>x.id===source.item_id);return <option key={source.id} value={source.id}>{sourceItem?.item_code||"—"} — {sourceItem?.item_name||"صنف"} · {source.quantity} {source.unit_code}</option>;})}</select>:<select className="cell-input item-name" value={l.itemId} onChange={e=>void chooseItem(l,e.target.value)}><option value="">اختر الصنف</option>{items.map(it=><option key={it.id} value={it.id}>{it.item_code} — {it.item_name}</option>)}</select>}</td>
+    <td><select className="cell-input" value={l.unitId} onChange={e=>chooseUnit(l,e.target.value)} disabled={!item||isReturn}><option value="">الوحدة الأساسية</option>{unitList.map(u=><option key={u.id} value={u.id}>{u.unit_name||u.unit_code} × {u.conversion_factor}</option>)}</select></td>
+    <td><input className="cell-input number-input" type="number" min="0.001" step="0.001" value={l.qty} onChange={e=>updateLine(l.id,{qty:e.target.value})} disabled={isReturn&&!l.sourceLineId}/></td>
     <td>{money(baseItemPrice*factor)}</td><td>{money(policyPrice)}</td><td>{money(l.pricingLimit||item?.discount_limit||0)}</td>
-    <td><input className="cell-input number-input" type="number" min={Math.max(0,policyPrice-(Number(l.pricingLimit)||Number(item?.discount_limit)||0))} step="0.01" value={l.price} disabled={!canCreate&&!canEditInvoiceDate} onChange={e=>updateLine(l.id,{price:e.target.value})}/></td>
+    <td><input className="cell-input number-input" type="number" min={Math.max(0,policyPrice-(Number(l.pricingLimit)||Number(item?.discount_limit)||0))} step="0.01" value={l.price} disabled={isReturn||(!canCreate&&!canEditInvoiceDate)} onChange={e=>updateLine(l.id,{price:e.target.value})}/></td>
     <td>{money(Number(item?.tax_rate)||0)}%</td><td>{money(lineTotals[i].tax)}</td>
     <td><span>{money(discountPercent)}%</span></td>
     <td><span>{money(lineTotals[i].discount)}</span></td>
