@@ -83,3 +83,23 @@ test("legacy rate is used only for under-review items without split rates", () =
   expect(result.vatRate).toBe(14);
   expect(result.totalTax).toBe(14);
 });
+
+test("12-decimal unit conversion precision is retained for fixed per-unit tax", () => {
+  const result = calculateLineTax({
+    taxBase: 0, quantity: 3, conversionFactor: 0.333333333333,
+    collectionUnit: "unit", baseUnit: "قطعة", taxStatus: "taxable",
+    vatRate: 0, tableRate: 0, fixedTableAmount: 0.07
+  });
+  expect(result.baseQuantity).toBeCloseTo(0.999999999999, 12);
+  expect(result.tableTaxAmount).toBe(0.07);
+});
+
+test("fixed per-liter table tax uses the selected unit conversion", () => {
+  const result = calculateLineTax({
+    taxBase: 0, quantity: 2, conversionFactor: 0.75,
+    collectionUnit: "liter", baseUnit: "لتر", taxStatus: "taxable",
+    vatRate: 0, tableRate: 0, fixedTableAmount: 1.25
+  });
+  expect(result.baseQuantity).toBe(1.5);
+  expect(result.tableTaxAmount).toBe(1.88);
+});
